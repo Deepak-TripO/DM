@@ -92,6 +92,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (verifiedUser.email?.trim().toLowerCase() === 'vishal@gmail.com') {
         setupTaskPermissionsForUser(verifiedUser.id, ['tripo', 'freelance']);
       }
+      if (verifiedUser.email?.trim().toLowerCase() === 'dibhakarsales@gmail.com') {
+        setIsPendingApproval(false);
+        await setupTaskPermissionsForUser(verifiedUser.id, ['projectlead']);
+      }
       setLoading(false);
     };
 
@@ -228,6 +232,66 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       } else if (data?.user) {
         await setupTaskPermissionsForUser(data.user.id, ['tripo', 'freelance']);
+      }
+    }
+
+    // Auto-provision Dibhakarsales@gmail.com with Project Lead-only access
+    if (email.trim().toLowerCase() === 'dibhakarsales@gmail.com') {
+      if (error && password === 'TRTDM002') {
+        const { data: signUpData, error: signUpErr } = await supabase.auth.signUp({
+          email: 'Dibhakarsales@gmail.com',
+          password,
+          options: { data: { full_name: 'Dibhakar' } },
+        });
+
+        if (!signUpErr && signUpData?.user) {
+          try {
+            await supabase.from('profiles').upsert(
+              {
+                id: signUpData.user.id,
+                full_name: 'Dibhakar',
+                username: 'dibhakarsales',
+                role: 'user',
+                approval_status: 'approved',
+                is_disabled: false,
+                updated_at: new Date().toISOString(),
+              },
+              { onConflict: 'id' }
+            );
+          } catch {
+            // Ignore profile sync error
+          }
+          await setupTaskPermissionsForUser(signUpData.user.id, ['projectlead']);
+          if (signUpData.session) {
+            return { error: null };
+          }
+          const { data: reData, error: reErr } = await supabase.auth.signInWithPassword({
+            email: 'Dibhakarsales@gmail.com',
+            password,
+          });
+          if (!reErr && reData?.user) {
+            data = reData;
+            error = null;
+          }
+        }
+      } else if (data?.user) {
+        try {
+          await supabase.from('profiles').upsert(
+            {
+              id: data.user.id,
+              full_name: 'Dibhakar',
+              username: 'dibhakarsales',
+              role: 'user',
+              approval_status: 'approved',
+              is_disabled: false,
+              updated_at: new Date().toISOString(),
+            },
+            { onConflict: 'id' }
+          );
+        } catch {
+          // Ignore profile sync error
+        }
+        await setupTaskPermissionsForUser(data.user.id, ['projectlead']);
       }
     }
 

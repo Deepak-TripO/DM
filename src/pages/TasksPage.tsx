@@ -14,6 +14,8 @@ import { MidFinanceView } from '@/pages/midfinance/MidFinanceView';
 import { TripoLeadView } from '@/pages/tripolead/TripoLeadView';
 import { FreelanceLeadView } from '@/pages/freelancelead/FreelanceLeadView';
 import { ProofView } from '@/pages/proof/ProofView';
+import { ProjectLeadView } from '@/pages/projectlead/ProjectLeadView';
+import { isProjectLeadTaskName } from '@/services/projectLeadService';
 import { formatBytes, formatRelativeTime } from '@/utils';
 import { CheckSquare, Grid3X3, List, Eye, Download, MoreVertical, HardDrive } from 'lucide-react';
 import { getSignedUrl } from '@/services/fileService';
@@ -59,9 +61,10 @@ export default function TasksPage() {
     selectedTask.name.trim().toLowerCase().replace(/\s+/g, '').includes('proof') ||
     selectedTask.name.trim().toLowerCase().includes('proof')
   );
+  const isProjectLeadTask = !!selectedTask && isProjectLeadTaskName(selectedTask.name);
 
   useEffect(() => {
-    if (isTripoLeadTask || isFreelanceLeadTask || isProofTask || isMidFinanceTask) {
+    if (isTripoLeadTask || isFreelanceLeadTask || isProofTask || isMidFinanceTask || isProjectLeadTask) {
       setHideSidebarOverride?.(true);
     } else {
       setHideSidebarOverride?.(false);
@@ -69,12 +72,20 @@ export default function TasksPage() {
     return () => {
       setHideSidebarOverride?.(false);
     };
-  }, [isTripoLeadTask, isFreelanceLeadTask, isProofTask, isMidFinanceTask, setHideSidebarOverride]);
+  }, [isTripoLeadTask, isFreelanceLeadTask, isProofTask, isMidFinanceTask, isProjectLeadTask, setHideSidebarOverride]);
 
   const { data: taskFiles = [], isLoading: loadingFiles } = useQuery({
     queryKey: ['taskFiles', taskId],
     queryFn: () => getTaskFiles(taskId!),
-    enabled: !!taskId && !!selectedTask && !isFinanceTask && !isMidFinanceTask && !isTripoLeadTask && !isFreelanceLeadTask && !isProofTask,
+    enabled:
+      !!taskId &&
+      !!selectedTask &&
+      !isFinanceTask &&
+      !isMidFinanceTask &&
+      !isTripoLeadTask &&
+      !isFreelanceLeadTask &&
+      !isProofTask &&
+      !isProjectLeadTask,
   });
 
   const handleDownload = async (file: FileItem) => {
@@ -109,6 +120,10 @@ export default function TasksPage() {
 
   if (selectedTask && isProofTask) {
     return <ProofView task={selectedTask} />;
+  }
+
+  if (selectedTask && isProjectLeadTask) {
+    return <ProjectLeadView task={selectedTask} />;
   }
 
 

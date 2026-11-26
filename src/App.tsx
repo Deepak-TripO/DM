@@ -37,6 +37,7 @@ const ForgotPasswordPage = lazyRetry(() => import('@/features/auth/ForgotPasswor
 const ResetPasswordPage = lazyRetry(() => import('@/features/auth/ResetPasswordPage'));
 const HomePage = lazyRetry(() => import('@/pages/HomePage'));
 const TasksPage = lazyRetry(() => import('@/pages/TasksPage'));
+const ProjectLeadRoutePage = lazyRetry(() => import('@/pages/projectlead/ProjectLeadRoutePage'));
 const FilesPage = lazyRetry(() => import('@/pages/FilesPage'));
 const RecentPage = lazyRetry(() => import('@/pages/RecentPage'));
 const StarredPage = lazyRetry(() => import('@/pages/StarredPage'));
@@ -101,6 +102,9 @@ export default function App() {
                   <Route index element={<Navigate to="/home" replace />} />
                   <Route path="tasks" element={<TasksPage />} />
                   <Route path="tasks/:taskId" element={<TasksPage />} />
+                  <Route path="tasks/:taskId/home" element={<TasksPage />} />
+                  <Route path="project-lead" element={<ProjectLeadRoutePage />} />
+                  <Route path="project-lead/home" element={<ProjectLeadRoutePage />} />
                   <Route path="home" element={<HomePage />} />
                   <Route path="files" element={<FilesPage />} />
                   <Route path="folders" element={<Navigate to="/tasks" replace />} />

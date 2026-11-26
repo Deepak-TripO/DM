@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Outlet, useOutletContext, useLocation } from 'react-router-dom';
+import { Outlet, useOutletContext, useLocation, Navigate } from 'react-router-dom';
 import { Sidebar } from '@/components/Sidebar';
 import { MobileBottomNav } from '@/components/MobileBottomNav';
+import { useAuth } from '@/features/auth/AuthProvider';
 import { cn } from '@/lib/utils';
 
 export interface AppLayoutContext {
@@ -15,10 +16,26 @@ export function AppLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [hideSidebarOverride, setHideSidebarOverride] = useState(false);
   const location = useLocation();
+  const { user } = useAuth();
 
-  // The Select Task page ("/tasks") must NOT display the sidebar
+  // Enforce Project Lead-only access for Dibhakarsales@gmail.com across manual/direct routes
+  const isProjectLeadOnlyUser =
+    user?.email?.trim().toLowerCase() === 'dibhakarsales@gmail.com';
+  const isAllowedProjectLeadPath =
+    location.pathname === '/tasks' ||
+    location.pathname.startsWith('/tasks/') ||
+    location.pathname === '/project-lead' ||
+    location.pathname.startsWith('/project-lead/');
+
+  if (isProjectLeadOnlyUser && !isAllowedProjectLeadPath) {
+    return <Navigate to="/project-lead" replace />;
+  }
+
+  // The Select Task page ("/tasks") and dedicated Project Lead routes must NOT display the global sidebar
   const isSelectTaskPage = location.pathname === '/tasks' || location.pathname === '/tasks/';
-  const hasSidebar = !isSelectTaskPage && !hideSidebarOverride;
+  const isProjectLeadRoute =
+    location.pathname === '/project-lead' || location.pathname.startsWith('/project-lead/');
+  const hasSidebar = !isSelectTaskPage && !isProjectLeadRoute && !hideSidebarOverride;
 
   const toggleSidebar = () => {
     setSidebarOpen((prev) => !prev);

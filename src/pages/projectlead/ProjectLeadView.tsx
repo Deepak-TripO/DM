@@ -1,0 +1,635 @@
+import { useState, useMemo } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import {
+  getProjectLeadEntries,
+  addProjectLeadEntry,
+  updateProjectLeadEntry,
+  deleteProjectLeadEntry,
+  PROJECT_LEAD_STATUS_OPTIONS,
+  PROJECT_LEAD_YEAR_OPTIONS,
+  type ProjectLeadEntry,
+  type ProjectLeadStatus,
+} from '@/services/projectLeadService';
+import type { TaskItem } from '@/services/taskService';
+import { useAuth } from '@/features/auth/AuthProvider';
+import { Header } from '@/components/Header';
+import { EmptyState } from '@/components/EmptyState';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { ProjectLeadEntryModal, type ProjectLeadFormValues } from './ProjectLeadEntryModal';
+import { ProjectLeadUpdateModal } from './ProjectLeadUpdateModal';
+import {
+  Search,
+  Plus,
+  X,
+  RotateCcw,
+  Building2,
+  Phone,
+  Pencil,
+  Edit2,
+  Trash2,
+  Users,
+} from 'lucide-react';
+import { toast } from 'sonner';
+
+interface ProjectLeadViewProps {
+  task: TaskItem;
+}
+
+const STATUS_BADGE_STYLES: Record<string, { badge: string; dot: string }> = {
+  Confirm: {
+    badge: 'bg-emerald-500/10 text-emerald-500 border-emerald-500/30',
+    dot: 'bg-emerald-500',
+  },
+  'Follow Up': {
+    badge: 'bg-pink-500/10 text-pink-500 border-pink-500/30',
+    dot: 'bg-pink-500',
+  },
+  'N/A': {
+    badge: 'bg-slate-500/10 text-slate-400 border-slate-500/30',
+    dot: 'bg-slate-400',
+  },
+};
+
+function formatTelUri(phone: string): string {
+  const cleaned = phone.trim().replace(/(?!^\+)[^\d]/g, '');
+  return `tel:${cleaned}`;
+}
+
+/**
+ * Main Project Lead workspace view without any sidebar, featuring Search, Filters, Entry,
+ * single-line tabular display (Name, Mobile Number, College Name, Year, Status), and Status updates.
+ */
+export function ProjectLeadView({ task }: ProjectLeadViewProps) {
+  const { user } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedStatus, setSelectedStatus] = useState<string>('All');
+  const [selectedYear, setSelectedYear] = useState<string>('All');
+
+  const [entryModalOpen, setEntryModalOpen] = useState(false);
+  const [editingEntry, setEditingEntry] = useState<ProjectLeadEntry | null>(null);
+  const [updateModalOpen, setUpdateModalOpen] = useState(false);
+  const [updatingEntry, setUpdatingEntry] = useState<ProjectLeadEntry | null>(null);
+  const [deletingEntry, setDeletingEntry] = useState<ProjectLeadEntry | null>(null);
+
+  // Dedicated Project Lead Home route (never points to /home or Finance)
+  const homeRoute = location.pathname.startsWith('/project-lead')
+    ? '/project-lead'
+    : `/tasks/${task.id}`;
+
+  const { data: entries = [], isLoading: loadingEntries } = useQuery({
+    queryKey: ['projectLeadEntries', task.id],
+    queryFn: () => getProjectLeadEntries(task.id),
+  });
+
+  const yearFilterOptions = useMemo(() => {
+    const years = new Set<string>(PROJECT_LEAD_YEAR_OPTIONS);
+    entries.forEach((entry) => {
+      if (entry.year && entry.year.trim()) {
+        years.add(entry.year.trim());
+      }
+    });
+    return Array.from(years);
+  }, [entries]);
+
+  const filteredEntries = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+
+    return entries.filter((entry) => {
+      if (q) {
+        const searchableFields = [
+          entry.name,
+          entry.mobile_number,
+          entry.college_name,
+          entry.year,
+          entry.company_name,
+          entry.status,
+          entry.short_notes,
+        ];
+        const matchesSearch = searchableFields.some(
+          (val) => val && val.toLowerCase().includes(q)
+        );
+        if (!matchesSearch) return false;
+      }
+
+      if (selectedStatus !== 'All' && (entry.status || '') !== selectedStatus) {
+        return false;
+      }
+
+      if (
+        selectedYear !== 'All' &&
+        (entry.year || '').trim().toLowerCase() !== selectedYear.toLowerCase()
+      ) {
+        return false;
+      }
+
+      return true;
+    });
+  }, [entries, searchQuery, selectedStatus, selectedYear]);
+
+  const hasActiveFilters =
+    Boolean(searchQuery.trim()) || selectedStatus !== 'All' || selectedYear !== 'All';
+
+  const clearAllFilters = () => {
+    setSearchQuery('');
+    setSelectedStatus('All');
+    setSelectedYear('All');
+  };
+
+  const saveEntryMutation = useMutation({
+    mutationFn: async (values: ProjectLeadFormValues) => {
+      if (editingEntry) {
+        await updateProjectLeadEntry(task.id, editingEntry.id, {
+          ...values,
+          short_notes:
+            editingEntry.status === 'Follow Up'
+              ? editingEntry.short_notes ?? null
+              : null,
+        });
+        return 'updated';
+      }
+      await addProjectLeadEntry(task.id, values, user?.id);
+      return 'created';
+    },
+    onSuccess: (action) => {
+      queryClient.invalidateQueries({ queryKey: ['projectLeadEntries', task.id] });
+      setEntryModalOpen(false);
+      setEditingEntry(null);
+      toast.success(
+        action === 'updated'
+          ? 'Project Lead entry updated'
+          : 'Project Lead entry created'
+      );
+    },
+    onError: (err: unknown) => {
+      const message = err instanceof Error ? err.message : 'Failed to save entry';
+      toast.error(message);
+    },
+  });
+
+  const updateStatusMutation = useMutation({
+    mutationFn: (data: {
+      status: ProjectLeadStatus;
+      short_notes?: string | null;
+    }) =>
+      updateProjectLeadEntry(task.id, updatingEntry!.id, {
+        status: data.status,
+        short_notes: data.status === 'Follow Up' ? data.short_notes ?? null : null,
+        year: updatingEntry?.year ?? null,
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['projectLeadEntries', task.id] });
+      setUpdateModalOpen(false);
+      setUpdatingEntry(null);
+      toast.success('Project Lead status updated');
+    },
+    onError: (err: unknown) => {
+      const message = err instanceof Error ? err.message : 'Failed to update status';
+      toast.error(message);
+    },
+  });
+
+  const deleteEntryMutation = useMutation({
+    mutationFn: (entryId: string) => deleteProjectLeadEntry(task.id, entryId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['projectLeadEntries', task.id] });
+      setDeletingEntry(null);
+      toast.success('Project Lead entry deleted');
+    },
+    onError: (err: unknown) => {
+      const message = err instanceof Error ? err.message : 'Failed to delete entry';
+      toast.error(message);
+    },
+  });
+
+  const openCreateModal = () => {
+    setEditingEntry(null);
+    setEntryModalOpen(true);
+  };
+
+  const openEditModal = (entry: ProjectLeadEntry) => {
+    setEditingEntry(entry);
+    setEntryModalOpen(true);
+  };
+
+  const openStatusModal = (entry: ProjectLeadEntry) => {
+    setUpdatingEntry(entry);
+    setUpdateModalOpen(true);
+  };
+
+  return (
+    <div className="flex min-h-screen bg-[var(--color-surface-secondary)] relative overflow-x-hidden">
+      {/* Full-width Main Container (Project Lead has no sidebar) */}
+      <div className="flex flex-1 flex-col min-w-0">
+        <Header
+          onLogoClick={() => navigate(homeRoute)}
+          sidebarOpen={false}
+        />
+
+        <main className="flex-1 space-y-5 p-4 md:p-6 max-w-7xl mx-auto w-full pb-8 min-w-0">
+          {/* Page Title & Entry Count */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl neu-pressed text-blue-500">
+                <Users className="h-5 w-5" />
+              </div>
+              <div className="min-w-0">
+                <h1 className="text-base md:text-xl font-black text-[var(--color-text-primary)] truncate">
+                  {task.name}
+                </h1>
+                <p className="text-xs font-semibold text-[var(--color-text-secondary)]">
+                  Showing {filteredEntries.length} of {entries.length}{' '}
+                  {entries.length === 1 ? 'entry' : 'entries'}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Search Bar, Filter Options, and Entry Action Toolbar */}
+          <div className="flex flex-col gap-3">
+            {/* Desktop Toolbar */}
+            <div className="hidden md:flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3 flex-1 min-w-0">
+                {/* Search Bar */}
+                <div className="relative flex-1 min-w-[220px]">
+                  <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--color-text-tertiary)]" />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search by Name, Mobile Number, College Name, Year..."
+                    aria-label="Search Project Lead entries"
+                    className="w-full rounded-xl neu-pressed pl-10 pr-8 py-2.5 text-xs font-bold text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] focus:outline-none"
+                  />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery('')}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--color-text-tertiary)] hover:text-[var(--color-text-primary)] cursor-pointer"
+                      aria-label="Clear search"
+                      title="Clear search"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+
+                {/* Status Filter */}
+                <select
+                  value={selectedStatus}
+                  onChange={(e) => setSelectedStatus(e.target.value)}
+                  className="rounded-xl neu-pressed px-3.5 py-2.5 text-xs font-bold text-[var(--color-text-primary)] focus:outline-none bg-[var(--neu-bg)] cursor-pointer shrink-0"
+                  aria-label="Filter by Status"
+                >
+                  <option value="All">Status: All</option>
+                  {PROJECT_LEAD_STATUS_OPTIONS.map((opt) => (
+                    <option key={opt} value={opt}>
+                      Status: {opt}
+                    </option>
+                  ))}
+                </select>
+
+                {/* Year Filter */}
+                <select
+                  value={selectedYear}
+                  onChange={(e) => setSelectedYear(e.target.value)}
+                  className="rounded-xl neu-pressed px-3.5 py-2.5 text-xs font-bold text-[var(--color-text-primary)] focus:outline-none bg-[var(--neu-bg)] cursor-pointer max-w-[160px] truncate shrink-0"
+                  aria-label="Filter by Year"
+                >
+                  <option value="All">Year: All</option>
+                  {yearFilterOptions.map((y) => (
+                    <option key={y} value={y}>
+                      Year: {y}
+                    </option>
+                  ))}
+                </select>
+
+                {/* Clear Filters */}
+                {hasActiveFilters && (
+                  <button
+                    type="button"
+                    onClick={clearAllFilters}
+                    className="px-3 py-2.5 rounded-xl text-xs font-bold text-red-500 hover:bg-red-500/10 flex items-center gap-1 shrink-0 cursor-pointer"
+                    title="Clear all filters"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    <span>Clear</span>
+                  </button>
+                )}
+              </div>
+
+              {/* Entry Button */}
+              <button
+                type="button"
+                onClick={openCreateModal}
+                aria-label="Entry"
+                title="Entry"
+                className="neu-btn-primary px-6 py-2.5 rounded-xl text-xs font-extrabold text-white flex items-center justify-center gap-2 shadow-md shrink-0 hover:scale-[1.02] cursor-pointer"
+              >
+                <Plus className="h-4 w-4" />
+                <span>Entry</span>
+              </button>
+            </div>
+
+            {/* Mobile Toolbar */}
+            <div className="flex md:hidden flex-col gap-2.5">
+              <div className="flex items-center gap-2">
+                <div className="relative flex-1 min-w-0">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[var(--color-text-tertiary)]" />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search Name, Mobile, College, Year..."
+                    aria-label="Search Project Lead entries"
+                    className="w-full rounded-xl neu-pressed pl-8 pr-7 py-2.5 text-xs font-bold text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] focus:outline-none"
+                  />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery('')}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--color-text-tertiary)] cursor-pointer"
+                      aria-label="Clear search"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={openCreateModal}
+                  aria-label="Entry"
+                  className="neu-btn-primary px-4 py-2.5 rounded-xl text-xs font-extrabold text-white flex items-center justify-center gap-1.5 shadow-sm shrink-0 cursor-pointer"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>Entry</span>
+                </button>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <select
+                  value={selectedStatus}
+                  onChange={(e) => setSelectedStatus(e.target.value)}
+                  className="flex-1 min-w-0 rounded-xl neu-pressed px-2.5 py-2 text-[11px] font-bold text-[var(--color-text-primary)] focus:outline-none bg-[var(--neu-bg)] cursor-pointer truncate"
+                  aria-label="Filter by Status"
+                >
+                  <option value="All">Status: All</option>
+                  {PROJECT_LEAD_STATUS_OPTIONS.map((opt) => (
+                    <option key={opt} value={opt}>
+                      Status: {opt}
+                    </option>
+                  ))}
+                </select>
+
+                <select
+                  value={selectedYear}
+                  onChange={(e) => setSelectedYear(e.target.value)}
+                  className="flex-1 min-w-0 rounded-xl neu-pressed px-2.5 py-2 text-[11px] font-bold text-[var(--color-text-primary)] focus:outline-none bg-[var(--neu-bg)] cursor-pointer truncate"
+                  aria-label="Filter by Year"
+                >
+                  <option value="All">Year: All</option>
+                  {yearFilterOptions.map((y) => (
+                    <option key={y} value={y}>
+                      Year: {y}
+                    </option>
+                  ))}
+                </select>
+
+                {hasActiveFilters && (
+                  <button
+                    type="button"
+                    onClick={clearAllFilters}
+                    className="px-2.5 py-2 rounded-xl text-[11px] font-extrabold text-red-500 hover:bg-red-500/10 shrink-0 cursor-pointer"
+                    aria-label="Clear filters"
+                    title="Clear filters"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Project Lead Entries Single-Line Table Display */}
+          {loadingEntries ? (
+            <div className="space-y-3">
+              {Array.from({ length: 4 }).map((_, idx) => (
+                <div key={idx} className="h-16 rounded-2xl neu-card animate-pulse" />
+              ))}
+            </div>
+          ) : filteredEntries.length === 0 ? (
+            <EmptyState
+              icon={Building2}
+              title={
+                hasActiveFilters
+                  ? 'No matching Project Lead entries'
+                  : 'No Project Lead entries yet'
+              }
+              description={
+                hasActiveFilters
+                  ? 'No Project Lead records match your current search or filters.'
+                  : 'Click the Entry button above to create your first Project Lead record.'
+              }
+              action={
+                hasActiveFilters ? (
+                  <button
+                    type="button"
+                    onClick={clearAllFilters}
+                    className="rounded-xl neu-btn px-4 py-2 text-xs font-extrabold text-[var(--color-primary)] cursor-pointer"
+                  >
+                    Clear Search & Filters
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={openCreateModal}
+                    className="neu-btn-primary rounded-xl px-5 py-2.5 text-xs font-extrabold text-white cursor-pointer"
+                  >
+                    + Entry
+                  </button>
+                )
+              }
+            />
+          ) : (
+            <div className="rounded-3xl neu-card overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[780px] text-left text-xs">
+                  <thead className="bg-[var(--neu-bg)] text-[10px] font-extrabold uppercase tracking-wider text-[var(--color-text-tertiary)] border-b border-[var(--color-border-light)]/40">
+                    <tr>
+                      <th className="px-4 py-3.5 whitespace-nowrap">Name</th>
+                      <th className="px-4 py-3.5 whitespace-nowrap">Mobile Number</th>
+                      <th className="px-4 py-3.5 whitespace-nowrap">College Name</th>
+                      <th className="px-4 py-3.5 whitespace-nowrap">Year</th>
+                      <th className="px-4 py-3.5 whitespace-nowrap">Status</th>
+                      <th className="px-4 py-3.5 text-right whitespace-nowrap">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--color-border-light)]/30">
+                    {filteredEntries.map((entry) => {
+                      const statusValue = entry.status?.trim() || '';
+                      const statusStyle = STATUS_BADGE_STYLES[statusValue] || {
+                        badge: 'bg-gray-500/10 text-[var(--color-text-tertiary)] border-gray-500/20',
+                        dot: 'bg-gray-400',
+                      };
+                      const collegeDisplay = entry.college_name || entry.company_name || '-';
+                      const yearDisplay = entry.year || '-';
+                      const followUpNote =
+                        statusValue === 'Follow Up' && entry.short_notes
+                          ? entry.short_notes
+                          : null;
+
+                      return (
+                        <tr
+                          key={entry.id}
+                          className="hover:bg-[var(--color-primary)]/5 transition-colors"
+                        >
+                          {/* 1. Name */}
+                          <td className="px-4 py-3.5 font-extrabold text-[var(--color-text-primary)] whitespace-nowrap">
+                            {entry.name}
+                          </td>
+
+                          {/* 2. Mobile Number */}
+                          <td className="px-4 py-3.5 whitespace-nowrap">
+                            {entry.mobile_number ? (
+                              <a
+                                href={formatTelUri(entry.mobile_number)}
+                                className="inline-flex items-center gap-1.5 font-bold text-emerald-500 hover:underline"
+                                title="Call Mobile Number"
+                              >
+                                <Phone className="h-3.5 w-3.5 shrink-0" />
+                                <span>{entry.mobile_number}</span>
+                              </a>
+                            ) : (
+                              <span className="font-semibold text-[var(--color-text-tertiary)]">-</span>
+                            )}
+                          </td>
+
+                          {/* 3. College Name */}
+                          <td className="px-4 py-3.5 font-bold text-[var(--color-text-primary)] whitespace-nowrap">
+                            {collegeDisplay}
+                          </td>
+
+                          {/* 4. Year */}
+                          <td className="px-4 py-3.5 font-bold text-[var(--color-text-secondary)] whitespace-nowrap">
+                            {yearDisplay}
+                          </td>
+
+                          {/* 5. Status (+ optional Follow Up note) */}
+                          <td className="px-4 py-3.5 whitespace-nowrap">
+                            <div className="flex items-center gap-2">
+                              {statusValue ? (
+                                <span
+                                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-black border ${statusStyle.badge}`}
+                                >
+                                  <span className={`h-1.5 w-1.5 rounded-full ${statusStyle.dot}`} />
+                                  {statusValue}
+                                </span>
+                              ) : (
+                                <span className="font-semibold text-[var(--color-text-tertiary)]">-</span>
+                              )}
+                              {followUpNote && (
+                                <span
+                                  className="text-[11px] font-semibold text-[var(--color-text-secondary)] max-w-[180px] truncate"
+                                  title={followUpNote}
+                                >
+                                  · {followUpNote}
+                                </span>
+                              )}
+                            </div>
+                          </td>
+
+                          {/* Actions */}
+                          <td className="px-4 py-3.5 whitespace-nowrap">
+                            <div className="flex items-center justify-end gap-2">
+                              <button
+                                type="button"
+                                onClick={() => openEditModal(entry)}
+                                className="neu-btn px-3 py-1.5 rounded-xl text-xs font-extrabold text-[var(--color-text-primary)] flex items-center gap-1.5 shadow-xs hover:scale-[1.02] cursor-pointer"
+                                title="Edit Entry"
+                              >
+                                <Pencil className="h-3.5 w-3.5 text-blue-500" />
+                                <span>Edit</span>
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => openStatusModal(entry)}
+                                className="neu-btn-primary px-3.5 py-1.5 rounded-xl text-xs font-extrabold text-white flex items-center gap-1.5 shadow-sm hover:scale-[1.02] cursor-pointer"
+                                title="Status"
+                              >
+                                <Edit2 className="h-3.5 w-3.5" />
+                                <span>Status</span>
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => setDeletingEntry(entry)}
+                                className="h-8 w-8 neu-circle text-red-500 hover:scale-105 cursor-pointer flex items-center justify-center"
+                                title="Delete Entry"
+                                aria-label="Delete Entry"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+        </main>
+      </div>
+
+      {/* Add / Edit Entry Modal */}
+      <ProjectLeadEntryModal
+        open={entryModalOpen}
+        onClose={() => {
+          setEntryModalOpen(false);
+          setEditingEntry(null);
+        }}
+        onSave={(values) => saveEntryMutation.mutateAsync(values).then(() => undefined)}
+        initialData={editingEntry}
+        isSubmitting={saveEntryMutation.isPending}
+      />
+
+      {/* Status Modal */}
+      <ProjectLeadUpdateModal
+        open={updateModalOpen}
+        onClose={() => {
+          setUpdateModalOpen(false);
+          setUpdatingEntry(null);
+        }}
+        onSave={(values) => updateStatusMutation.mutateAsync(values).then(() => undefined)}
+        entry={updatingEntry}
+        isSubmitting={updateStatusMutation.isPending}
+      />
+
+      {/* Delete Confirmation Dialog */}
+      <ConfirmDialog
+        open={!!deletingEntry}
+        onClose={() => setDeletingEntry(null)}
+        onConfirm={() => {
+          if (deletingEntry) {
+            deleteEntryMutation.mutate(deletingEntry.id);
+          }
+        }}
+        title="Delete Project Lead Entry?"
+        description={
+          deletingEntry
+            ? `Are you sure you want to delete "${deletingEntry.name}"? This action cannot be undone.`
+            : ''
+        }
+        confirmLabel="Delete"
+        loading={deleteEntryMutation.isPending}
+      />
+    </div>
+  );
+}

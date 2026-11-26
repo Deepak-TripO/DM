@@ -171,10 +171,25 @@ export async function getTaskById(taskId: string): Promise<TaskItem | null> {
         .maybeSingle();
 
       if (existingMid) {
-        return existingMid as TaskItem;
+        if (isAdmin) {
+          return existingMid as TaskItem;
+        }
+        const { data: accessRows, error: accessErr } = await supabase
+          .from('task_access')
+          .select('id, task_id')
+          .eq('user_id', user.id);
+
+        if (!accessErr && accessRows && accessRows.some((a: any) => a.task_id === existingMid.id)) {
+          return existingMid as TaskItem;
+        }
+        return null;
       }
     } catch {
       // ignore
+    }
+
+    if (!isAdmin) {
+      return null;
     }
 
     return {

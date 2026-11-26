@@ -1,6 +1,7 @@
 import { NavLink, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { getTaskById } from '@/services/taskService';
+import { isProjectLeadTaskName } from '@/services/projectLeadService';
 import {
   Home,
   Folder,
@@ -81,8 +82,19 @@ export function MobileBottomNav() {
     currentTask.name.trim().toLowerCase() === 'mid finance' ||
     currentTask.name.trim().toLowerCase() === 'mid'
   ));
+  const isProjectLeadRoute =
+    location.pathname === '/project-lead' || location.pathname.startsWith('/project-lead/');
+  const isProjectLeadTask = !!currentTask && isProjectLeadTaskName(currentTask.name);
 
-  if (isSelectTaskPage || isTripoLeadTask || isFreelanceLeadTask || isMidFinanceTask) return null;
+  if (
+    isSelectTaskPage ||
+    isProjectLeadRoute ||
+    isTripoLeadTask ||
+    isFreelanceLeadTask ||
+    isMidFinanceTask ||
+    isProjectLeadTask
+  )
+    return null;
 
   const isPathActive = (path: string) => {
     const p = location.pathname;
