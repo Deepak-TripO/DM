@@ -82,6 +82,10 @@ export function MobileBottomNav() {
     currentTask.name.trim().toLowerCase() === 'mid finance' ||
     currentTask.name.trim().toLowerCase() === 'mid'
   ));
+  const isMidDataTask = !!currentTask && (
+    currentTask.name.trim().toLowerCase().replace(/\s+/g, '') === 'middata' ||
+    currentTask.name.trim().toLowerCase() === 'mid data'
+  );
   const isProjectLeadRoute =
     location.pathname === '/project-lead' || location.pathname.startsWith('/project-lead/');
   const isProjectLeadTask = !!currentTask && isProjectLeadTaskName(currentTask.name);
@@ -92,6 +96,7 @@ export function MobileBottomNav() {
     isTripoLeadTask ||
     isFreelanceLeadTask ||
     isMidFinanceTask ||
+    isMidDataTask ||
     isProjectLeadTask
   )
     return null;

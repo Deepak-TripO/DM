@@ -11,6 +11,7 @@ import { FileIcon } from '@/components/FileIcon';
 import { FilePreviewModal } from '@/features/files/preview/FilePreviewModal';
 import { FinanceView } from '@/pages/finance/FinanceView';
 import { MidFinanceView } from '@/pages/midfinance/MidFinanceView';
+import { MidDataView } from '@/pages/middata/MidDataView';
 import { TripoLeadView } from '@/pages/tripolead/TripoLeadView';
 import { FreelanceLeadView } from '@/pages/freelancelead/FreelanceLeadView';
 import { ProofView } from '@/pages/proof/ProofView';
@@ -49,6 +50,10 @@ export default function TasksPage() {
     selectedTask.name.trim().toLowerCase() === 'mid finance' ||
     selectedTask.name.trim().toLowerCase() === 'mid'
   );
+  const isMidDataTask = !!selectedTask && (
+    selectedTask.name.trim().toLowerCase().replace(/\s+/g, '') === 'middata' ||
+    selectedTask.name.trim().toLowerCase() === 'mid data'
+  );
   const isTripoLeadTask = !!selectedTask && (
     selectedTask.name.trim().toLowerCase().replace(/\s+/g, '').includes('tripolead') ||
     selectedTask.name.trim().toLowerCase().includes('tripo')
@@ -64,7 +69,14 @@ export default function TasksPage() {
   const isProjectLeadTask = !!selectedTask && isProjectLeadTaskName(selectedTask.name);
 
   useEffect(() => {
-    if (isTripoLeadTask || isFreelanceLeadTask || isProofTask || isMidFinanceTask || isProjectLeadTask) {
+    if (
+      isTripoLeadTask ||
+      isFreelanceLeadTask ||
+      isProofTask ||
+      isMidFinanceTask ||
+      isMidDataTask ||
+      isProjectLeadTask
+    ) {
       setHideSidebarOverride?.(true);
     } else {
       setHideSidebarOverride?.(false);
@@ -72,7 +84,15 @@ export default function TasksPage() {
     return () => {
       setHideSidebarOverride?.(false);
     };
-  }, [isTripoLeadTask, isFreelanceLeadTask, isProofTask, isMidFinanceTask, isProjectLeadTask, setHideSidebarOverride]);
+  }, [
+    isTripoLeadTask,
+    isFreelanceLeadTask,
+    isProofTask,
+    isMidFinanceTask,
+    isMidDataTask,
+    isProjectLeadTask,
+    setHideSidebarOverride,
+  ]);
 
   const { data: taskFiles = [], isLoading: loadingFiles } = useQuery({
     queryKey: ['taskFiles', taskId],
@@ -82,6 +102,7 @@ export default function TasksPage() {
       !!selectedTask &&
       !isFinanceTask &&
       !isMidFinanceTask &&
+      !isMidDataTask &&
       !isTripoLeadTask &&
       !isFreelanceLeadTask &&
       !isProofTask &&
@@ -108,6 +129,10 @@ export default function TasksPage() {
 
   if (selectedTask && isMidFinanceTask) {
     return <MidFinanceView task={selectedTask} />;
+  }
+
+  if (selectedTask && isMidDataTask) {
+    return <MidDataView task={selectedTask} />;
   }
 
   if (selectedTask && isTripoLeadTask) {

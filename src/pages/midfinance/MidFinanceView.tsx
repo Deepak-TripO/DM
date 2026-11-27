@@ -66,9 +66,27 @@ import { toast } from 'sonner';
 
 interface MidFinanceViewProps {
   task?: TaskItem;
+  allowedSections?: string[];
+  renderSidebar?: (props: {
+    isOpen: boolean;
+    onClose: () => void;
+    activeSection: string;
+    onSectionChange: (section: string) => void;
+  }) => React.ReactNode;
+  renderMobileNav?: (props: {
+    activeSection: string;
+    onSectionChange: (section: string) => void;
+  }) => React.ReactNode;
+  renderExtraSection?: (section: string) => React.ReactNode;
 }
 
-export function MidFinanceView({ task }: MidFinanceViewProps) {
+export function MidFinanceView({
+  task,
+  allowedSections,
+  renderSidebar,
+  renderMobileNav,
+  renderExtraSection,
+}: MidFinanceViewProps) {
   const { user } = useAuth();
   const { isAdmin } = useAdmin();
   const { canAddEntry } = useMidFinanceAccess();
@@ -77,12 +95,12 @@ export function MidFinanceView({ task }: MidFinanceViewProps) {
 
   const [searchParams, setSearchParams] = useSearchParams();
   const sectionParam = searchParams.get('section');
-  const validSections: MidFinanceSection[] = ['finance', 'project', 'files', 'recent', 'trash'];
-  const activeSection: MidFinanceSection = validSections.includes(sectionParam as MidFinanceSection)
-    ? (sectionParam as MidFinanceSection)
-    : 'finance';
+  const validSections = allowedSections ?? ['finance', 'project', 'files', 'recent', 'trash'];
+  const activeSection = (
+    sectionParam && validSections.includes(sectionParam) ? sectionParam : validSections[0] || 'finance'
+  ) as MidFinanceSection;
 
-  const handleSectionChange = (section: MidFinanceSection) => {
+  const handleSectionChange = (section: string) => {
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
       if (section === 'finance') {
@@ -522,13 +540,22 @@ export function MidFinanceView({ task }: MidFinanceViewProps) {
 
   return (
     <div className="flex min-h-screen bg-[var(--color-surface-secondary)] relative">
-      {/* MID Finance Dedicated Desktop & Mobile Sidebar */}
-      <MidFinanceSidebar
-        isOpen={localSidebarOpen}
-        onClose={toggleLocalSidebar}
-        activeSection={activeSection}
-        onSectionChange={handleSectionChange}
-      />
+      {/* Dedicated Desktop & Mobile Sidebar */}
+      {renderSidebar ? (
+        renderSidebar({
+          isOpen: localSidebarOpen,
+          onClose: toggleLocalSidebar,
+          activeSection,
+          onSectionChange: handleSectionChange,
+        })
+      ) : (
+        <MidFinanceSidebar
+          isOpen={localSidebarOpen}
+          onClose={toggleLocalSidebar}
+          activeSection={activeSection}
+          onSectionChange={handleSectionChange}
+        />
+      )}
 
       {/* Main Container */}
       <div
@@ -539,7 +566,9 @@ export function MidFinanceView({ task }: MidFinanceViewProps) {
       >
         <Header onLogoClick={toggleLocalSidebar} sidebarOpen={localSidebarOpen} />
         <main className="flex-1 space-y-6 p-4 md:p-6 max-w-7xl mx-auto w-full pb-20 lg:pb-6">
-          {activeSection === 'project' ? (
+          {renderExtraSection && renderExtraSection(activeSection) ? (
+            renderExtraSection(activeSection)
+          ) : activeSection === 'project' ? (
             openedProject ? (
               <MidFinanceProjectDetailView
                 project={openedProject}
@@ -1685,11 +1714,18 @@ export function MidFinanceView({ task }: MidFinanceViewProps) {
           </div>
         )}
 
-      {/* Mobile Bottom Navigation for MID Finance */}
-      <MidFinanceMobileBottomNav
-        activeSection={activeSection}
-        onSectionChange={handleSectionChange}
-      />
+      {/* Mobile Bottom Navigation */}
+      {renderMobileNav ? (
+        renderMobileNav({
+          activeSection,
+          onSectionChange: handleSectionChange,
+        })
+      ) : (
+        <MidFinanceMobileBottomNav
+          activeSection={activeSection}
+          onSectionChange={handleSectionChange}
+        />
+      )}
 
       {/* File Upload Modal */}
       <UploadDialog
