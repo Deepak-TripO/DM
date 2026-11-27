@@ -46,11 +46,11 @@ function validateMobileNumber(raw: string): string | undefined {
 }
 
 function isValidYearOption(value: string): value is ProjectLeadYear {
-  return value === '2nd' || value === '3rd';
+  return value === '3rd Year' || value === '4th Year';
 }
 
 /**
- * Modal form for creating or editing a Project Lead entry with Name, Mobile Number, College Name, and Year (2nd / 3rd).
+ * Modal form for creating or editing a Project Lead entry with Name, Mobile Number, College Name, and Year (3rd Year / 4th Year).
  */
 export function ProjectLeadEntryModal({
   open,
@@ -98,7 +98,7 @@ export function ProjectLeadEntryModal({
       nextErrors.college_name = 'College Name is required.';
     }
     if (!isValidYearOption(year)) {
-      nextErrors.year = 'Please select Year (2nd or 3rd).';
+      nextErrors.year = 'Please select Year (3rd Year or 4th Year).';
     }
     return nextErrors;
   };
@@ -239,36 +239,35 @@ export function ProjectLeadEntryModal({
             )}
           </div>
 
-          {/* 4. Year Dropdown (2nd / 3rd only) */}
+          {/* 4. Year Toggle Selection (3rd Year / 4th Year only) */}
           <div className="space-y-1.5">
-            <label
-              htmlFor="project-lead-year"
-              className="text-xs font-extrabold text-[var(--color-text-primary)] uppercase tracking-wider flex items-center gap-2"
-            >
+            <span className="text-xs font-extrabold text-[var(--color-text-primary)] uppercase tracking-wider flex items-center gap-2">
               <Calendar className="h-3.5 w-3.5 text-purple-500" />
               Year <span className="text-red-500">*</span>
-            </label>
-            <select
-              id="project-lead-year"
-              required
-              value={year}
-              onChange={(e) => {
-                setYear(e.target.value);
-                clearFieldError('year');
-              }}
-              className="w-full rounded-xl neu-pressed px-4 py-3 text-xs font-bold text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-purple-500/40 bg-[var(--neu-bg)] cursor-pointer"
-            >
-              <option value="">Select Year</option>
-              {PROJECT_LEAD_YEAR_OPTIONS.map((opt) => (
-                <option
-                  key={opt}
-                  value={opt}
-                  className="bg-[var(--neu-bg)] text-[var(--color-text-primary)] font-bold"
-                >
-                  {opt}
-                </option>
-              ))}
-            </select>
+            </span>
+            <div className="grid grid-cols-2 gap-3" role="group" aria-label="Year">
+              {PROJECT_LEAD_YEAR_OPTIONS.map((opt) => {
+                const isSelected = year === opt;
+                return (
+                  <button
+                    key={opt}
+                    type="button"
+                    aria-pressed={isSelected}
+                    onClick={() => {
+                      setYear(opt);
+                      clearFieldError('year');
+                    }}
+                    className={`py-3 px-4 rounded-xl text-xs font-extrabold transition-all cursor-pointer border text-center ${
+                      isSelected
+                        ? 'bg-purple-600 text-white border-purple-600 shadow-md'
+                        : 'neu-btn text-[var(--color-text-secondary)] border-transparent hover:text-[var(--color-text-primary)]'
+                    }`}
+                  >
+                    {opt}
+                  </button>
+                );
+              })}
+            </div>
             {errors.year && (
               <p className="text-[11px] font-bold text-red-500">{errors.year}</p>
             )}

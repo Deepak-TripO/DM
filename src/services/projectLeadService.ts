@@ -8,7 +8,7 @@ export const PROJECT_LEAD_STATUS_OPTIONS: ProjectLeadStatus[] = [
   'N/A',
 ];
 
-export const PROJECT_LEAD_YEAR_OPTIONS = ['2nd', '3rd'] as const;
+export const PROJECT_LEAD_YEAR_OPTIONS = ['3rd Year', '4th Year'] as const;
 
 export type ProjectLeadYear = (typeof PROJECT_LEAD_YEAR_OPTIONS)[number];
 

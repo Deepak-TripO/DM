@@ -230,7 +230,7 @@ export function ProjectLeadView({ task }: ProjectLeadViewProps) {
           sidebarOpen={false}
         />
 
-        <main className="flex-1 space-y-5 p-4 md:p-6 max-w-7xl mx-auto w-full pb-8 min-w-0">
+        <main className="flex-1 space-y-5 px-3 py-4 sm:px-4 md:px-6 md:py-5 w-full pb-8 min-w-0">
           {/* Page Title & Entry Count */}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
