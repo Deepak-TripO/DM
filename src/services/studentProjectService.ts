@@ -110,6 +110,10 @@ function fileToBase64(file: File): Promise<string> {
   });
 }
 
+function isUUID(val?: string | null): boolean {
+  return !!val && /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(val);
+}
+
 function normalizeRow(row: StudentProjectEntry): StudentProjectEntry {
   return {
     ...row,
@@ -128,42 +132,46 @@ export async function getStudentProjectEntries(
 ): Promise<StudentProjectEntry[]> {
   let entries: StudentProjectEntry[] = [];
 
-  try {
-    const { data, error } = await supabase
-      .from('mid_data_student_projects')
-      .select('*')
-      .eq('task_id', taskId)
-      .order('created_at', { ascending: false });
+  if (isUUID(taskId)) {
+    try {
+      const { data, error } = await supabase
+        .from('mid_data_student_projects')
+        .select('*')
+        .eq('task_id', taskId)
+        .order('created_at', { ascending: false });
 
-    if (!error && data) {
-      const dbEntries = (data as StudentProjectEntry[]).map(normalizeRow);
-      const localEntries = getLocalList<StudentProjectEntry>(`${STORAGE_KEY_PREFIX}${taskId}`).map(
-        normalizeRow
-      );
-      const localMap = new Map(localEntries.map((e) => [e.id, e]));
+      if (!error && data) {
+        const dbEntries = (data as StudentProjectEntry[]).map(normalizeRow);
+        const localEntries = getLocalList<StudentProjectEntry>(`${STORAGE_KEY_PREFIX}${taskId}`).map(
+          normalizeRow
+        );
+        const localMap = new Map(localEntries.map((e) => [e.id, e]));
 
-      const merged = dbEntries.map((dbEntry) => {
-        const local = localMap.get(dbEntry.id);
-        if (local && local.updated_at > dbEntry.updated_at) {
-          return local;
-        }
-        return dbEntry;
-      });
+        const merged = dbEntries.map((dbEntry) => {
+          const local = localMap.get(dbEntry.id);
+          if (local && local.updated_at > dbEntry.updated_at) {
+            return local;
+          }
+          return dbEntry;
+        });
 
-      const dbIds = new Set(dbEntries.map((d) => d.id));
-      localEntries.forEach((loc) => {
-        if (!dbIds.has(loc.id)) {
-          merged.unshift(loc);
-        }
-      });
+        const dbIds = new Set(dbEntries.map((d) => d.id));
+        localEntries.forEach((loc) => {
+          if (!dbIds.has(loc.id)) {
+            merged.unshift(loc);
+          }
+        });
 
-      entries = merged.sort(
-        (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-      );
-    } else {
+        entries = merged.sort(
+          (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+        );
+      } else {
+        entries = getLocalList<StudentProjectEntry>(`${STORAGE_KEY_PREFIX}${taskId}`).map(normalizeRow);
+      }
+    } catch {
       entries = getLocalList<StudentProjectEntry>(`${STORAGE_KEY_PREFIX}${taskId}`).map(normalizeRow);
     }
-  } catch {
+  } else {
     entries = getLocalList<StudentProjectEntry>(`${STORAGE_KEY_PREFIX}${taskId}`).map(normalizeRow);
   }
 
@@ -214,6 +222,10 @@ export async function createStudentProjectEntry(
   local.unshift(newEntry);
   setLocalList(storageKey, local);
 
+  if (!isUUID(taskId)) {
+    return newEntry;
+  }
+
   try {
     const { data, error } = await supabase
       .from('mid_data_student_projects')
@@ -228,7 +240,7 @@ export async function createStudentProjectEntry(
         project_domain: newEntry.project_domain,
         project_title: newEntry.project_title,
         budget: newEntry.budget,
-        created_by: userId || null,
+        created_by: isUUID(userId) ? userId : null,
       })
       .select('*')
       .single();
@@ -453,10 +465,25 @@ export async function updateStudentProjectPayment(
   );
   setLocalList(STORAGE_KEY_PAYMENTS, updated);
 
+  if (!isUUID(id)) {
+    return;
+  }
+
+  const dbPayload: Record<string, unknown> = { updated_at: now };
+  if (updates.title !== undefined) dbPayload.title = updates.title;
+  if (updates.date !== undefined) dbPayload.date = updates.date;
+  if (updates.amount !== undefined) dbPayload.amount = Number(updates.amount || 0);
+  if (updates.status !== undefined) dbPayload.status = updates.status;
+  if (updates.payment_method !== undefined) dbPayload.payment_method = updates.payment_method || null;
+  if (updates.payment_method_custom !== undefined) {
+    dbPayload.payment_method_custom = updates.payment_method_custom || null;
+  }
+  if (updates.notes !== undefined) dbPayload.notes = updates.notes || null;
+
   try {
     await supabase
       .from('mid_data_student_project_payments')
-      .update({ ...updates, updated_at: now })
+      .update(dbPayload)
       .eq('id', id);
   } catch {}
 }

@@ -360,7 +360,7 @@ export function StudentProjectDetailView({
 
           <div className="flex items-center gap-3 min-w-0">
             <div className="flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-2xl neu-circle bg-[#E0F2FE] text-[#0EA5E9] font-black text-sm">
-              {entry.student_name.slice(0, 2).toUpperCase()}
+              {(entry.student_name || 'SP').slice(0, 2).toUpperCase()}
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
@@ -368,7 +368,7 @@ export function StudentProjectDetailView({
                   {entry.project_domain}
                 </span>
                 <span className="text-[9px] sm:text-[10px] font-semibold text-[var(--color-text-tertiary)]">
-                  &middot; Created {formatDate(entry.created_at)}
+                  &middot; Created {entry.created_at ? formatDate(entry.created_at) : '—'}
                 </span>
               </div>
               <h1 className="text-lg sm:text-xl font-black text-[var(--color-text-primary)] tracking-tight truncate">

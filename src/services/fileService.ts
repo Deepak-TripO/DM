@@ -1,6 +1,15 @@
 import { supabase } from '@/lib/supabase/client';
 import type { FileItem } from '@/types';
 
+function isUUID(val?: string | null): boolean {
+  return !!val && /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(val);
+}
+
+function sanitizeStorageFileName(fileName: string): string {
+  const cleaned = fileName.replace(/[^a-zA-Z0-9._-]/g, '_').replace(/_+/g, '_');
+  return cleaned || 'file';
+}
+
 export async function uploadFile(
   userId: string,
   file: File,
@@ -9,7 +18,7 @@ export async function uploadFile(
 ): Promise<FileItem> {
   const fileId = crypto.randomUUID();
   const ext = file.name.split('.').pop()?.toLowerCase() || '';
-  const storagePath = `users/${userId}/files/${fileId}/${file.name}`;
+  const storagePath = `users/${userId}/files/${fileId}/${sanitizeStorageFileName(file.name)}`;
 
   await ensureStorageBuckets();
 
@@ -102,6 +111,10 @@ export async function getFiles(
     category?: string;
   }
 ): Promise<FileItem[]> {
+  if (folderId && !isUUID(folderId)) {
+    return [];
+  }
+
   let query = supabase
     .from('files')
     .select('*')
@@ -252,7 +265,7 @@ export async function saveExportedFileToShared(
 
     const fileId = crypto.randomUUID();
     const ext = filename.split('.').pop()?.toLowerCase() || '';
-    const storagePath = `users/${user.id}/files/${fileId}/${filename}`;
+    const storagePath = `users/${user.id}/files/${fileId}/${sanitizeStorageFileName(filename)}`;
 
     let dataUrl = previewUrl;
     if (!dataUrl && blob.size < 5 * 1024 * 1024) {
@@ -391,6 +404,10 @@ export async function getTaskFiles(
     category?: string;
   }
 ): Promise<FileItem[]> {
+  if (!isUUID(taskId)) {
+    return [];
+  }
+
   let query = supabase
     .from('files')
     .select('*')
@@ -430,6 +447,10 @@ export async function getTaskFiles(
 }
 
 export async function getTaskRecentFiles(taskId: string, limit = 50): Promise<FileItem[]> {
+  if (!isUUID(taskId)) {
+    return [];
+  }
+
   const { data, error } = await supabase
     .from('files')
     .select('*')
@@ -443,6 +464,10 @@ export async function getTaskRecentFiles(taskId: string, limit = 50): Promise<Fi
 }
 
 export async function getTaskTrashFiles(taskId: string): Promise<FileItem[]> {
+  if (!isUUID(taskId)) {
+    return [];
+  }
+
   try {
     const { data: subFolders } = await supabase
       .from('folders')

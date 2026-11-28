@@ -63,6 +63,10 @@ export interface MidFinanceProjectExpense {
   updated_at: string;
 }
 
+function isUUID(val?: string | null): boolean {
+  return !!val && /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(val);
+}
+
 // LocalStorage Keys for reliable offline/fallback storage
 const STORAGE_KEY_PROJECTS = 'dm_mid_finance_projects';
 const STORAGE_KEY_PAYMENTS = 'dm_mid_finance_payments';
@@ -143,20 +147,22 @@ function filterLocalProjects(search?: string): MidFinanceProject[] {
 export async function getMidFinanceProjectById(
   id: string
 ): Promise<MidFinanceProject | null> {
-  try {
-    const { data, error } = await supabase
-      .from('mid_finance_projects')
-      .select('*')
-      .eq('id', id)
-      .maybeSingle();
+  if (isUUID(id)) {
+    try {
+      const { data, error } = await supabase
+        .from('mid_finance_projects')
+        .select('*')
+        .eq('id', id)
+        .maybeSingle();
 
-    if (!error && data) {
-      return {
-        ...data,
-        total_amount: Number(data.total_amount || 0),
-      } as MidFinanceProject;
-    }
-  } catch {}
+      if (!error && data) {
+        return {
+          ...data,
+          total_amount: Number(data.total_amount || 0),
+        } as MidFinanceProject;
+      }
+    } catch {}
+  }
 
   const localList = getLocal<MidFinanceProject>(STORAGE_KEY_PROJECTS);
   return localList.find((p) => p.id === id) || null;
@@ -172,6 +178,8 @@ export async function createMidFinanceProject(data: {
   const newId = crypto.randomUUID();
   const now = new Date().toISOString();
   const { data: userData } = await supabase.auth.getUser();
+  const validTaskId = isUUID(data.task_id) ? data.task_id : null;
+  const validCreatedBy = isUUID(userData?.user?.id) ? userData?.user?.id : null;
 
   const newProject: MidFinanceProject = {
     id: newId,
@@ -190,12 +198,12 @@ export async function createMidFinanceProject(data: {
       .from('mid_finance_projects')
       .insert({
         id: newId,
-        task_id: data.task_id,
+        task_id: validTaskId,
         company_name: newProject.company_name,
         project_name: newProject.project_name,
         company_logo: newProject.company_logo,
         total_amount: newProject.total_amount,
-        created_by: newProject.created_by,
+        created_by: validCreatedBy,
       })
       .select('*')
       .single();
@@ -231,15 +239,17 @@ export async function updateMidFinanceProjectTotalAmount(
   totalAmount: number
 ): Promise<void> {
   const now = new Date().toISOString();
-  try {
-    await supabase
-      .from('mid_finance_projects')
-      .update({
-        total_amount: totalAmount,
-        updated_at: now,
-      })
-      .eq('id', projectId);
-  } catch {}
+  if (isUUID(projectId)) {
+    try {
+      await supabase
+        .from('mid_finance_projects')
+        .update({
+          total_amount: totalAmount,
+          updated_at: now,
+        })
+        .eq('id', projectId);
+    } catch {}
+  }
 
   const current = getLocal<MidFinanceProject>(STORAGE_KEY_PROJECTS);
   const updated = current.map((p) =>
@@ -251,9 +261,11 @@ export async function updateMidFinanceProjectTotalAmount(
 }
 
 export async function deleteMidFinanceProject(projectId: string): Promise<void> {
-  try {
-    await supabase.from('mid_finance_projects').delete().eq('id', projectId);
-  } catch {}
+  if (isUUID(projectId)) {
+    try {
+      await supabase.from('mid_finance_projects').delete().eq('id', projectId);
+    } catch {}
+  }
 
   const current = getLocal<MidFinanceProject>(STORAGE_KEY_PROJECTS);
   setLocal(
@@ -298,29 +310,31 @@ export async function getMidFinancePaymentSchedules(
   const localList = getLocal<MidFinancePaymentSchedule>(STORAGE_KEY_PAYMENTS);
   const localMap = new Map(localList.map((l) => [l.id, l]));
 
-  try {
-    const { data, error } = await supabase
-      .from('mid_finance_payment_schedules')
-      .select('*')
-      .eq('project_id', projectId)
-      .order('date', { ascending: true });
+  if (isUUID(projectId)) {
+    try {
+      const { data, error } = await supabase
+        .from('mid_finance_payment_schedules')
+        .select('*')
+        .eq('project_id', projectId)
+        .order('date', { ascending: true });
 
-    if (!error && data) {
-      const remoteList = (data || []).map((row: any) => {
-        const local = localMap.get(row.id);
-        return {
-          ...row,
-          amount: Number(row.amount || 0),
-          payment_method: row.payment_method || local?.payment_method || undefined,
-          payment_method_custom: row.payment_method_custom || local?.payment_method_custom || undefined,
-        };
-      }) as MidFinancePaymentSchedule[];
+      if (!error && data) {
+        const remoteList = (data || []).map((row: any) => {
+          const local = localMap.get(row.id);
+          return {
+            ...row,
+            amount: Number(row.amount || 0),
+            payment_method: row.payment_method || local?.payment_method || undefined,
+            payment_method_custom: row.payment_method_custom || local?.payment_method_custom || undefined,
+          };
+        }) as MidFinancePaymentSchedule[];
 
-      const remoteIds = new Set(remoteList.map((r) => r.id));
-      const extraLocal = localList.filter((p) => p.project_id === projectId && !remoteIds.has(p.id));
-      return [...remoteList, ...extraLocal];
-    }
-  } catch {}
+        const remoteIds = new Set(remoteList.map((r) => r.id));
+        const extraLocal = localList.filter((p) => p.project_id === projectId && !remoteIds.has(p.id));
+        return [...remoteList, ...extraLocal];
+      }
+    } catch {}
+  }
 
   return localList.filter((p) => p.project_id === projectId);
 }

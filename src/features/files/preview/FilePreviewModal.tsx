@@ -36,7 +36,22 @@ export function FilePreviewModal({ file, onClose, allowDownload = true }: FilePr
       setImgError(false);
       const metaPreview = (file.metadata?.preview_url || file.metadata?.data_url) as string | undefined;
 
-      // 1. Try storage signed URL if storage_path exists and verify it exists
+      // 1. Use embedded data URL first when available so missing storage buckets/objects never trigger HTTP 400
+      if (metaPreview && metaPreview.startsWith('data:') && !metaPreview.startsWith('data:image/svg+xml')) {
+        setUrl(metaPreview);
+        setLoading(false);
+
+        if (['txt', 'md', 'json', 'xml', 'sql', 'log', 'yaml', 'yml', 'js', 'ts', 'tsx', 'jsx', 'html', 'css', 'py', 'java', 'cpp', 'c', 'csv'].includes(file.extension)) {
+          try {
+            const res = await fetch(metaPreview);
+            const text = await res.text();
+            setTextContent(text);
+          } catch {}
+        }
+        return;
+      }
+
+      // 2. Try storage signed URL if storage_path exists and verify it exists
       if (file.storage_path) {
         try {
           const signedUrl = await getSignedUrl(file.storage_path);
@@ -53,7 +68,7 @@ export function FilePreviewModal({ file, onClose, allowDownload = true }: FilePr
         } catch {}
       }
 
-      // 2. Fall back to metaPreview if present and valid
+      // 3. Fall back to http metaPreview if present and valid
       if (metaPreview) {
         if (metaPreview.startsWith('http')) {
           try {
@@ -97,18 +112,29 @@ export function FilePreviewModal({ file, onClose, allowDownload = true }: FilePr
   const handleDownload = async () => {
     try {
       let blob: Blob | null = null;
+      const metaDataUrl = (file.metadata?.data_url || file.metadata?.preview_url) as string | undefined;
 
-      // 1. Try storage download
-      if (file.storage_path) {
+      // 1. Use embedded data URL first when available so missing storage buckets/objects never trigger HTTP 400
+      if (metaDataUrl && metaDataUrl.startsWith('data:') && !metaDataUrl.startsWith('data:image/svg+xml')) {
+        try {
+          const res = await fetch(metaDataUrl);
+          if (res.ok) {
+            blob = await res.blob();
+          }
+        } catch {}
+      }
+
+      // 2. Try storage download when no inline data URL was available
+      if (!blob && file.storage_path) {
         try {
           blob = await downloadFile(file.storage_path);
         } catch (e) {
-          // Silently fall back to dataUrl / fallback generator
+          // Silently fall back to preview URL / fallback generator
         }
       }
 
-      // 2. Try fallback from preview URL / data URL in state or metadata
-      const fallbackUrl = url || ((file.metadata?.preview_url || file.metadata?.data_url) as string | undefined);
+      // 3. Try fallback from preview URL in state or metadata
+      const fallbackUrl = url || metaDataUrl;
       if (!blob && fallbackUrl && !fallbackUrl.startsWith('data:image/svg+xml')) {
         try {
           const res = await fetch(fallbackUrl);

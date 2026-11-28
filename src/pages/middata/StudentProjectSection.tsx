@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
@@ -50,8 +50,10 @@ export function StudentProjectSection({ taskId, resetSignal }: StudentProjectSec
   const [modalOpen, setModalOpen] = useState(false);
   const [editingEntry, setEditingEntry] = useState<StudentProjectEntry | null>(null);
   const [deletingEntry, setDeletingEntry] = useState<StudentProjectEntry | null>(null);
+  const [openedEntrySnapshot, setOpenedEntrySnapshot] = useState<StudentProjectEntry | null>(null);
 
   const openedEntryId = searchParams.get('studentProjectId');
+  const prevResetSignalRef = useRef(resetSignal ?? 0);
 
   const setOpenedEntryId = (id: string | null) => {
     setSearchParams((prev) => {
@@ -66,17 +68,22 @@ export function StudentProjectSection({ taskId, resetSignal }: StudentProjectSec
   };
 
   useEffect(() => {
-    if (resetSignal && resetSignal > 0) {
+    const currentSignal = resetSignal ?? 0;
+    if (currentSignal > 0 && currentSignal !== prevResetSignalRef.current) {
+      prevResetSignalRef.current = currentSignal;
+      setOpenedEntrySnapshot(null);
       setSearchParams((prev) => {
         if (!prev.has('studentProjectId')) return prev;
         const next = new URLSearchParams(prev);
         next.delete('studentProjectId');
         return next;
       });
+    } else {
+      prevResetSignalRef.current = currentSignal;
     }
   }, [resetSignal, setSearchParams]);
 
-  const { data: allEntries = [] } = useQuery({
+  const { data: allEntries = [], isLoading: isLoadingAll } = useQuery({
     queryKey: ['midDataStudentProjects', taskId, ''],
     queryFn: () => getStudentProjectEntries(taskId),
   });
@@ -87,7 +94,9 @@ export function StudentProjectSection({ taskId, resetSignal }: StudentProjectSec
   });
 
   const openedEntry = openedEntryId
-    ? allEntries.find((item) => item.id === openedEntryId) || null
+    ? allEntries.find((item) => item.id === openedEntryId) ||
+      entries.find((item) => item.id === openedEntryId) ||
+      (openedEntrySnapshot && openedEntrySnapshot.id === openedEntryId ? openedEntrySnapshot : null)
     : null;
 
   const saveMutation = useMutation({
@@ -133,13 +142,25 @@ export function StudentProjectSection({ taskId, resetSignal }: StudentProjectSec
     setModalOpen(true);
   };
 
+  if (openedEntryId && !openedEntry && isLoadingAll) {
+    return (
+      <div className="flex h-64 w-full items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-[#0EA5E9]" />
+      </div>
+    );
+  }
+
   if (openedEntry) {
     return (
       <StudentProjectDetailView
         entry={openedEntry}
         taskId={taskId}
-        onBack={() => setOpenedEntryId(null)}
-        onEntryUpdated={() => {
+        onBack={() => {
+          setOpenedEntrySnapshot(null);
+          setOpenedEntryId(null);
+        }}
+        onEntryUpdated={(updated) => {
+          setOpenedEntrySnapshot(updated);
           queryClient.invalidateQueries({ queryKey: ['midDataStudentProjects', taskId] });
         }}
       />
@@ -216,13 +237,16 @@ export function StudentProjectSection({ taskId, resetSignal }: StudentProjectSec
           {entries.map((entry) => (
             <div
               key={entry.id}
-              onClick={() => setOpenedEntryId(entry.id)}
+              onClick={() => {
+                setOpenedEntrySnapshot(entry);
+                setOpenedEntryId(entry.id);
+              }}
               className="group relative flex flex-col justify-between rounded-3xl neu-card p-5 text-left transition-all hover:scale-[1.01] hover:neu-pressed cursor-pointer border border-transparent hover:border-[#0EA5E9]/30 shadow-md"
             >
               <div className="flex items-start justify-between gap-3 mb-4">
                 <div className="flex items-center gap-3 min-w-0">
                   <div className="flex h-12 w-12 items-center justify-center rounded-2xl neu-circle bg-[#E0F2FE] text-[#0EA5E9] font-black text-sm shrink-0">
-                    {entry.student_name.slice(0, 2).toUpperCase()}
+                    {(entry.student_name || 'SP').slice(0, 2).toUpperCase()}
                   </div>
 
                   <div className="min-w-0 flex-1">

@@ -207,64 +207,74 @@ CREATE POLICY "Share owner can view access logs."
         )
     );
 
--- 7. ADMIN USERS
+-- 7. ADMIN USERS & is_admin HELPER
 CREATE TABLE IF NOT EXISTS public.admin_users (
     user_id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
     role TEXT NOT NULL DEFAULT 'admin',
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-ALTER TABLE public.admin_users ENABLE ROW LEVEL SECURITY;
-
-DROP POLICY IF EXISTS "Admins can view admin_users table." ON public.admin_users;
-CREATE POLICY "Admins can view admin_users table."
-    ON public.admin_users FOR SELECT
-    USING (auth.uid() = user_id OR public.is_admin(auth.uid()));
-
-DROP POLICY IF EXISTS "Admins can manage admin_users table." ON public.admin_users;
-CREATE POLICY "Admins can manage admin_users table."
-    ON public.admin_users FOR ALL
-    USING (auth.uid() = user_id OR public.is_admin(auth.uid()))
-    WITH CHECK (auth.uid() = user_id OR public.is_admin(auth.uid()));
-
-DROP FUNCTION IF EXISTS public.is_admin(UUID) CASCADE;
-DROP FUNCTION IF EXISTS public.is_admin() CASCADE;
-
 CREATE OR REPLACE FUNCTION public.is_admin(uid UUID DEFAULT auth.uid())
 RETURNS BOOLEAN AS $$
 DECLARE
+    target_uid UUID := COALESCE(uid, auth.uid());
     u_email TEXT;
 BEGIN
-    IF uid IS NULL THEN
-        uid := auth.uid();
-    END IF;
-
-    IF uid IS NULL THEN
+    IF target_uid IS NULL THEN
         RETURN FALSE;
     END IF;
 
-    IF EXISTS (SELECT 1 FROM public.admin_users WHERE user_id = uid) THEN
+    IF EXISTS (SELECT 1 FROM public.admin_users WHERE user_id = target_uid) THEN
         RETURN TRUE;
     END IF;
 
-    SELECT email INTO u_email FROM auth.users WHERE id = uid;
+    SELECT email INTO u_email FROM auth.users WHERE id = target_uid;
     IF u_email IS NOT NULL AND LOWER(u_email) = 'admin@dm.com' THEN
-        INSERT INTO public.admin_users (user_id, role)
-        VALUES (uid, 'admin')
-        ON CONFLICT (user_id) DO NOTHING;
         RETURN TRUE;
     END IF;
 
-    IF EXISTS (SELECT 1 FROM public.profiles WHERE id = uid AND (LOWER(role) = 'admin' OR LOWER(username) = 'admin')) THEN
-        INSERT INTO public.admin_users (user_id, role)
-        VALUES (uid, 'admin')
-        ON CONFLICT (user_id) DO NOTHING;
+    IF EXISTS (
+        SELECT 1 FROM public.profiles
+        WHERE id = target_uid
+          AND (LOWER(COALESCE(role, '')) = 'admin' OR LOWER(COALESCE(username, '')) = 'admin')
+    ) THEN
         RETURN TRUE;
     END IF;
 
     RETURN FALSE;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$ LANGUAGE plpgsql SECURITY DEFINER STABLE;
+
+ALTER TABLE public.admin_users ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Admins can view admin_users table." ON public.admin_users;
+CREATE POLICY "Admins can view admin_users table."
+    ON public.admin_users FOR SELECT
+    TO authenticated
+    USING (auth.uid() = user_id OR public.is_admin(auth.uid()));
+
+DROP POLICY IF EXISTS "Admins can manage admin_users table." ON public.admin_users;
+CREATE POLICY "Admins can manage admin_users table."
+    ON public.admin_users FOR ALL
+    TO authenticated
+    USING (auth.uid() = user_id OR public.is_admin(auth.uid()))
+    WITH CHECK (auth.uid() = user_id OR public.is_admin(auth.uid()));
+
+DO $$
+DECLARE
+    admin_uid UUID;
+BEGIN
+    SELECT id INTO admin_uid FROM auth.users WHERE LOWER(email) = 'admin@dm.com' LIMIT 1;
+    IF admin_uid IS NOT NULL THEN
+        INSERT INTO public.admin_users (user_id, role)
+        VALUES (admin_uid, 'admin')
+        ON CONFLICT (user_id) DO UPDATE SET role = 'admin';
+
+        UPDATE public.profiles
+        SET approval_status = 'approved', is_disabled = false, role = 'admin'
+        WHERE id = admin_uid;
+    END IF;
+END $$;
 
 -- 8. STORAGE QUOTAS
 CREATE TABLE IF NOT EXISTS public.storage_quotas (
@@ -354,8 +364,104 @@ VALUES ('files', 'files', false, 5368709120, NULL)
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+VALUES ('dm-files', 'dm-files', false, 5368709120, NULL)
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 VALUES ('avatars', 'avatars', true, 10485760, ARRAY['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/svg+xml'])
 ON CONFLICT (id) DO NOTHING;
+
+DROP POLICY IF EXISTS "Allow authenticated users to upload to their path." ON storage.objects;
+CREATE POLICY "Allow authenticated users to upload to their path."
+    ON storage.objects FOR INSERT
+    TO authenticated
+    WITH CHECK (
+        bucket_id = 'files'
+        AND (storage.foldername(name))[1] = 'users'
+        AND (storage.foldername(name))[2] = auth.uid()::text
+    );
+
+DROP POLICY IF EXISTS "Allow users to read their own files." ON storage.objects;
+CREATE POLICY "Allow users to read their own files."
+    ON storage.objects FOR SELECT
+    TO authenticated
+    USING (
+        bucket_id = 'files'
+        AND (
+            public.is_admin(auth.uid())
+            OR ((storage.foldername(name))[1] = 'users' AND (storage.foldername(name))[2] = auth.uid()::text)
+        )
+    );
+
+DROP POLICY IF EXISTS "Allow users to delete their own files." ON storage.objects;
+CREATE POLICY "Allow users to delete their own files."
+    ON storage.objects FOR DELETE
+    TO authenticated
+    USING (
+        bucket_id = 'files'
+        AND (
+            public.is_admin(auth.uid())
+            OR ((storage.foldername(name))[1] = 'users' AND (storage.foldername(name))[2] = auth.uid()::text)
+        )
+    );
+
+DROP POLICY IF EXISTS "Allow authenticated users to upload to dm-files." ON storage.objects;
+CREATE POLICY "Allow authenticated users to upload to dm-files."
+    ON storage.objects FOR INSERT
+    TO authenticated
+    WITH CHECK (
+        bucket_id = 'dm-files'
+        AND (storage.foldername(name))[1] = 'users'
+        AND (storage.foldername(name))[2] = auth.uid()::text
+    );
+
+DROP POLICY IF EXISTS "Allow users to read their dm-files." ON storage.objects;
+CREATE POLICY "Allow users to read their dm-files."
+    ON storage.objects FOR SELECT
+    TO authenticated
+    USING (
+        bucket_id = 'dm-files'
+        AND (
+            public.is_admin(auth.uid())
+            OR ((storage.foldername(name))[1] = 'users' AND (storage.foldername(name))[2] = auth.uid()::text)
+        )
+    );
+
+DROP POLICY IF EXISTS "Allow users to delete their dm-files." ON storage.objects;
+CREATE POLICY "Allow users to delete their dm-files."
+    ON storage.objects FOR DELETE
+    TO authenticated
+    USING (
+        bucket_id = 'dm-files'
+        AND (
+            public.is_admin(auth.uid())
+            OR ((storage.foldername(name))[1] = 'users' AND (storage.foldername(name))[2] = auth.uid()::text)
+        )
+    );
+
+DROP POLICY IF EXISTS "Public read avatars." ON storage.objects;
+CREATE POLICY "Public read avatars."
+    ON storage.objects FOR SELECT
+    TO public
+    USING (bucket_id = 'avatars');
+
+DROP POLICY IF EXISTS "Users update own avatar." ON storage.objects;
+CREATE POLICY "Users update own avatar."
+    ON storage.objects FOR INSERT
+    TO authenticated
+    WITH CHECK (
+        bucket_id = 'avatars'
+        AND (storage.foldername(name))[1] = auth.uid()::text
+    );
+
+DROP POLICY IF EXISTS "Users delete own avatar." ON storage.objects;
+CREATE POLICY "Users delete own avatar."
+    ON storage.objects FOR DELETE
+    TO authenticated
+    USING (
+        bucket_id = 'avatars'
+        AND (storage.foldername(name))[1] = auth.uid()::text
+    );
 
 -- 11. RPC FUNCTIONS
 DROP FUNCTION IF EXISTS public.update_storage_used(UUID, BIGINT) CASCADE;
@@ -616,5 +722,251 @@ CREATE POLICY "Admins and users can update profiles."
     ON public.profiles FOR UPDATE
     USING (auth.uid() = id OR public.is_admin(auth.uid()))
     WITH CHECK (auth.uid() = id OR public.is_admin(auth.uid()));
+
+-- 33. FOLDERS & FILES ADMIN + TASK ACCESS POLICIES
+DROP POLICY IF EXISTS "Admins can view all folders." ON public.folders;
+CREATE POLICY "Admins can view all folders."
+    ON public.folders FOR SELECT
+    USING (public.is_admin(auth.uid()) OR auth.uid() = owner_id);
+
+DROP POLICY IF EXISTS "Admins can manage all folders." ON public.folders;
+CREATE POLICY "Admins can manage all folders."
+    ON public.folders FOR ALL
+    USING (public.is_admin(auth.uid()) OR auth.uid() = owner_id)
+    WITH CHECK (public.is_admin(auth.uid()) OR auth.uid() = owner_id);
+
+DROP POLICY IF EXISTS "Users can view assigned folders or admin view all" ON public.folders;
+CREATE POLICY "Users can view assigned folders or admin view all"
+    ON public.folders FOR SELECT
+    USING (
+        public.is_admin(auth.uid())
+        OR auth.uid() = owner_id
+        OR EXISTS (SELECT 1 FROM public.task_access ta WHERE ta.task_id = id AND ta.user_id = auth.uid())
+    );
+
+DROP POLICY IF EXISTS "Authenticated users can view files" ON public.files;
+CREATE POLICY "Authenticated users can view files"
+    ON public.files FOR SELECT
+    TO authenticated
+    USING (deleted_at IS NULL OR auth.uid() = owner_id OR public.is_admin(auth.uid()));
+
+DROP POLICY IF EXISTS "Authenticated users can insert files" ON public.files;
+CREATE POLICY "Authenticated users can insert files"
+    ON public.files FOR INSERT
+    TO authenticated
+    WITH CHECK (auth.uid() = owner_id);
+
+DROP POLICY IF EXISTS "Users can update own files" ON public.files;
+CREATE POLICY "Users can update own files"
+    ON public.files FOR UPDATE
+    TO authenticated
+    USING (auth.uid() = owner_id OR public.is_admin(auth.uid()));
+
+DROP POLICY IF EXISTS "Users can delete own files" ON public.files;
+CREATE POLICY "Users can delete own files"
+    ON public.files FOR DELETE
+    TO authenticated
+    USING (auth.uid() = owner_id OR public.is_admin(auth.uid()));
+
+-- 34. FINANCE ENTRIES & MID FINANCE ENTRIES RLS POLICIES
+CREATE TABLE IF NOT EXISTS public.finance_entries (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    task_id UUID REFERENCES public.folders(id) ON DELETE SET NULL,
+    date DATE NOT NULL DEFAULT CURRENT_DATE,
+    item TEXT NOT NULL,
+    category TEXT NOT NULL DEFAULT 'Software',
+    description TEXT,
+    person TEXT NOT NULL,
+    amount NUMERIC(12,2) NOT NULL DEFAULT 0.00,
+    elumugam_amount NUMERIC(12,2),
+    deepak_amount NUMERIC(12,2),
+    is_deleted BOOLEAN DEFAULT FALSE,
+    deleted_at TIMESTAMPTZ,
+    created_by UUID REFERENCES auth.users(id) ON DELETE SET NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+ALTER TABLE public.finance_entries ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Authenticated users can view finance entries" ON public.finance_entries;
+CREATE POLICY "Authenticated users can view finance entries"
+    ON public.finance_entries FOR SELECT
+    TO authenticated
+    USING (true);
+
+DROP POLICY IF EXISTS "Allowed users can insert finance entries" ON public.finance_entries;
+CREATE POLICY "Allowed users can insert finance entries"
+    ON public.finance_entries FOR INSERT
+    TO authenticated
+    WITH CHECK (
+        public.is_admin(auth.uid()) OR (
+            NOT EXISTS (
+                SELECT 1 FROM public.user_permissions
+                WHERE user_id = auth.uid() AND finance_entry_access = 'locked'
+            )
+        )
+    );
+
+DROP POLICY IF EXISTS "Allowed users can update finance entries" ON public.finance_entries;
+CREATE POLICY "Allowed users can update finance entries"
+    ON public.finance_entries FOR UPDATE
+    TO authenticated
+    USING (created_by IS NULL OR created_by = auth.uid() OR public.is_admin(auth.uid()))
+    WITH CHECK (created_by IS NULL OR created_by = auth.uid() OR public.is_admin(auth.uid()));
+
+DROP POLICY IF EXISTS "Allowed users can delete finance entries" ON public.finance_entries;
+CREATE POLICY "Allowed users can delete finance entries"
+    ON public.finance_entries FOR DELETE
+    TO authenticated
+    USING (created_by IS NULL OR created_by = auth.uid() OR public.is_admin(auth.uid()));
+
+CREATE TABLE IF NOT EXISTS public.mid_finance_entries (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    task_id UUID REFERENCES public.folders(id) ON DELETE SET NULL,
+    date DATE NOT NULL DEFAULT CURRENT_DATE,
+    company_name TEXT,
+    item TEXT DEFAULT '',
+    category TEXT DEFAULT 'General',
+    description TEXT,
+    person TEXT NOT NULL,
+    amount NUMERIC(12,2) NOT NULL DEFAULT 0.00,
+    elumugam_amount NUMERIC(12,2),
+    deepak_amount NUMERIC(12,2),
+    is_deleted BOOLEAN DEFAULT FALSE,
+    deleted_at TIMESTAMPTZ,
+    created_by UUID REFERENCES auth.users(id) ON DELETE SET NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+ALTER TABLE public.mid_finance_entries ADD COLUMN IF NOT EXISTS company_name TEXT;
+ALTER TABLE public.mid_finance_entries ENABLE ROW LEVEL SECURITY;
+GRANT ALL ON TABLE public.mid_finance_entries TO authenticated;
+
+DROP POLICY IF EXISTS "Authenticated users can view mid finance entries" ON public.mid_finance_entries;
+CREATE POLICY "Authenticated users can view mid finance entries"
+    ON public.mid_finance_entries FOR SELECT
+    TO authenticated
+    USING (deleted_at IS NULL OR public.is_admin(auth.uid()));
+
+DROP POLICY IF EXISTS "Allowed users can insert mid finance entries" ON public.mid_finance_entries;
+CREATE POLICY "Allowed users can insert mid finance entries"
+    ON public.mid_finance_entries FOR INSERT
+    TO authenticated
+    WITH CHECK (
+        auth.uid() IS NOT NULL AND (
+            public.is_admin(auth.uid()) OR NOT EXISTS (
+                SELECT 1 FROM public.user_permissions
+                WHERE user_id = auth.uid() AND finance_entry_access = 'locked'
+            )
+        )
+    );
+
+DROP POLICY IF EXISTS "Allowed users can update mid finance entries" ON public.mid_finance_entries;
+CREATE POLICY "Allowed users can update mid finance entries"
+    ON public.mid_finance_entries FOR UPDATE
+    TO authenticated
+    USING (created_by IS NULL OR created_by = auth.uid() OR public.is_admin(auth.uid()))
+    WITH CHECK (created_by IS NULL OR created_by = auth.uid() OR public.is_admin(auth.uid()));
+
+DROP POLICY IF EXISTS "Allowed users can delete mid finance entries" ON public.mid_finance_entries;
+CREATE POLICY "Allowed users can delete mid finance entries"
+    ON public.mid_finance_entries FOR DELETE
+    TO authenticated
+    USING (created_by IS NULL OR created_by = auth.uid() OR public.is_admin(auth.uid()));
+
+-- 35. MID FINANCE PROJECTS, PROJECT LEAD & MID DATA STUDENT PROJECTS RLS
+ALTER TABLE IF EXISTS public.mid_finance_projects ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Authenticated users can view mid_finance_projects" ON public.mid_finance_projects;
+CREATE POLICY "Authenticated users can view mid_finance_projects"
+    ON public.mid_finance_projects FOR SELECT
+    TO authenticated
+    USING (true);
+DROP POLICY IF EXISTS "Authenticated users can insert mid_finance_projects" ON public.mid_finance_projects;
+CREATE POLICY "Authenticated users can insert mid_finance_projects"
+    ON public.mid_finance_projects FOR INSERT
+    TO authenticated
+    WITH CHECK (auth.uid() IS NOT NULL);
+DROP POLICY IF EXISTS "Authenticated users can update mid_finance_projects" ON public.mid_finance_projects;
+CREATE POLICY "Authenticated users can update mid_finance_projects"
+    ON public.mid_finance_projects FOR UPDATE
+    TO authenticated
+    USING (public.is_admin(auth.uid()) OR created_by = auth.uid() OR created_by IS NULL)
+    WITH CHECK (public.is_admin(auth.uid()) OR created_by = auth.uid() OR created_by IS NULL);
+DROP POLICY IF EXISTS "Authenticated users can delete mid_finance_projects" ON public.mid_finance_projects;
+CREATE POLICY "Authenticated users can delete mid_finance_projects"
+    ON public.mid_finance_projects FOR DELETE
+    TO authenticated
+    USING (public.is_admin(auth.uid()) OR created_by = auth.uid() OR created_by IS NULL);
+
+ALTER TABLE IF EXISTS public.project_lead_entries ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Users can select project_lead_entries" ON public.project_lead_entries;
+CREATE POLICY "Users can select project_lead_entries"
+    ON public.project_lead_entries FOR SELECT
+    TO authenticated
+    USING (
+        deleted_at IS NULL AND (
+            public.is_admin(auth.uid())
+            OR created_by = auth.uid()
+            OR EXISTS (SELECT 1 FROM public.task_access ta WHERE ta.task_id = project_lead_entries.task_id AND ta.user_id = auth.uid())
+        )
+    );
+DROP POLICY IF EXISTS "Users can insert project_lead_entries" ON public.project_lead_entries;
+CREATE POLICY "Users can insert project_lead_entries"
+    ON public.project_lead_entries FOR INSERT
+    TO authenticated
+    WITH CHECK (
+        auth.uid() IS NOT NULL AND (
+            public.is_admin(auth.uid())
+            OR EXISTS (SELECT 1 FROM public.task_access ta WHERE ta.task_id = project_lead_entries.task_id AND ta.user_id = auth.uid())
+        )
+    );
+DROP POLICY IF EXISTS "Users can update project_lead_entries" ON public.project_lead_entries;
+CREATE POLICY "Users can update project_lead_entries"
+    ON public.project_lead_entries FOR UPDATE
+    TO authenticated
+    USING (
+        public.is_admin(auth.uid())
+        OR created_by = auth.uid()
+        OR EXISTS (SELECT 1 FROM public.task_access ta WHERE ta.task_id = project_lead_entries.task_id AND ta.user_id = auth.uid())
+    )
+    WITH CHECK (
+        public.is_admin(auth.uid())
+        OR created_by = auth.uid()
+        OR EXISTS (SELECT 1 FROM public.task_access ta WHERE ta.task_id = project_lead_entries.task_id AND ta.user_id = auth.uid())
+    );
+DROP POLICY IF EXISTS "Users can delete project_lead_entries" ON public.project_lead_entries;
+CREATE POLICY "Users can delete project_lead_entries"
+    ON public.project_lead_entries FOR DELETE
+    TO authenticated
+    USING (
+        public.is_admin(auth.uid())
+        OR created_by = auth.uid()
+        OR EXISTS (SELECT 1 FROM public.task_access ta WHERE ta.task_id = project_lead_entries.task_id AND ta.user_id = auth.uid())
+    );
+
+ALTER TABLE IF EXISTS public.mid_data_student_projects ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Authenticated users can view mid_data_student_projects" ON public.mid_data_student_projects;
+CREATE POLICY "Authenticated users can view mid_data_student_projects"
+    ON public.mid_data_student_projects FOR SELECT
+    TO authenticated
+    USING (true);
+DROP POLICY IF EXISTS "Authenticated users can insert mid_data_student_projects" ON public.mid_data_student_projects;
+CREATE POLICY "Authenticated users can insert mid_data_student_projects"
+    ON public.mid_data_student_projects FOR INSERT
+    TO authenticated
+    WITH CHECK (auth.uid() IS NOT NULL);
+DROP POLICY IF EXISTS "Authenticated users can update mid_data_student_projects" ON public.mid_data_student_projects;
+CREATE POLICY "Authenticated users can update mid_data_student_projects"
+    ON public.mid_data_student_projects FOR UPDATE
+    TO authenticated
+    USING (public.is_admin(auth.uid()) OR created_by = auth.uid() OR created_by IS NULL)
+    WITH CHECK (public.is_admin(auth.uid()) OR created_by = auth.uid() OR created_by IS NULL);
+DROP POLICY IF EXISTS "Authenticated users can delete mid_data_student_projects" ON public.mid_data_student_projects;
+CREATE POLICY "Authenticated users can delete mid_data_student_projects"
+    ON public.mid_data_student_projects FOR DELETE
+    TO authenticated
+    USING (public.is_admin(auth.uid()) OR created_by = auth.uid() OR created_by IS NULL);
 
 

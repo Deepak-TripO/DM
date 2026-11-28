@@ -380,7 +380,12 @@ export async function createMidFinanceEntry(
   const newId = crypto.randomUUID();
   const now = new Date().toISOString();
   const { data: { user } } = await supabase.auth.getUser();
-  const createdBy = entry.created_by || user?.id || 'anonymous';
+  const createdBy =
+    entry.created_by && isUUID(entry.created_by)
+      ? entry.created_by
+      : user?.id && isUUID(user.id)
+      ? user.id
+      : null;
   const targetTaskId = isUUID(entry.task_id) ? entry.task_id : null;
 
   // Server-side / Service-level check: Verify admin permission or user finance entry lock
@@ -442,7 +447,7 @@ export async function createMidFinanceEntry(
     elumugam_amount: outVal,
     deepak_amount: incVal,
     is_deleted: false,
-    created_by: createdBy,
+    created_by: createdBy || undefined,
     created_at: now,
     updated_at: now,
   };
@@ -460,8 +465,6 @@ export async function createMidFinanceEntry(
         description: entry.description,
         person: mappedPerson,
         amount: entry.amount,
-        incoming_amount: incVal,
-        outgoing_amount: outVal,
         elumugam_amount: outVal,
         deepak_amount: incVal,
         is_deleted: false,
@@ -558,24 +561,33 @@ export async function updateMidFinanceEntry(
   }
   if (updates.incoming_amount !== undefined) {
     payload.deepak_amount = updates.incoming_amount;
-    payload.incoming_amount = updates.incoming_amount;
   }
   if (updates.outgoing_amount !== undefined) {
     payload.elumugam_amount = updates.outgoing_amount;
-    payload.outgoing_amount = updates.outgoing_amount;
+  }
+
+  // Strip virtual/non-DB columns so Supabase never returns HTTP 400 (42703)
+  const dbPayload = { ...payload };
+  delete dbPayload.incoming_amount;
+  delete dbPayload.outgoing_amount;
+  delete dbPayload.id;
+  delete dbPayload.task_id;
+  delete dbPayload.created_at;
+
+  if (!isUUID(id)) {
+    updateMemoryMidEntry(id, payload);
+    return;
   }
 
   try {
     let { error } = await supabase
       .from('mid_finance_entries')
-      .update(payload)
+      .update(dbPayload)
       .eq('id', id);
 
     if (error && (error.code === '42703' || error.message?.includes('column') || error.message?.includes('schema cache'))) {
-      const safePayload = { ...payload };
+      const safePayload = { ...dbPayload };
       delete safePayload.company_name;
-      delete safePayload.incoming_amount;
-      delete safePayload.outgoing_amount;
       const res = await supabase
         .from('mid_finance_entries')
         .update(safePayload)

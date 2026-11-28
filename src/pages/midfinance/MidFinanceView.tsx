@@ -538,6 +538,8 @@ export function MidFinanceView({
     }).format(val);
   };
 
+  const extraSection = renderExtraSection ? renderExtraSection(activeSection) : null;
+
   return (
     <div className="flex min-h-screen bg-[var(--color-surface-secondary)] relative">
       {/* Dedicated Desktop & Mobile Sidebar */}
@@ -566,8 +568,8 @@ export function MidFinanceView({
       >
         <Header onLogoClick={toggleLocalSidebar} sidebarOpen={localSidebarOpen} />
         <main className="flex-1 space-y-6 p-4 md:p-6 max-w-7xl mx-auto w-full pb-20 lg:pb-6">
-          {renderExtraSection && renderExtraSection(activeSection) ? (
-            renderExtraSection(activeSection)
+          {extraSection ? (
+            extraSection
           ) : activeSection === 'project' ? (
             openedProject ? (
               <MidFinanceProjectDetailView
