@@ -11,7 +11,7 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: 'auto',
-      includeAssets: ['favicon.svg', 'dm-logo.png', 'tripo-logo.jpg', 'icons.svg', 'apple-touch-icon.png', 'icons/*.png'],
+      includeAssets: ['favicon.ico', 'favicon.svg', 'dm-logo.png', 'tripo-logo.jpg', 'icons.svg', 'apple-touch-icon.png', 'icons/*.png'],
       manifest: {
         name: 'DM',
         short_name: 'DM',
