@@ -1,10 +1,15 @@
 import { supabase } from '@/lib/supabase/client';
 
+export type MidFinanceProjectStatus = 'Active' | 'Inactive';
+
 export interface MidFinanceProject {
   id: string;
   task_id?: string;
   company_name: string;
   project_name: string;
+  address?: string;
+  mobile_number?: string;
+  status?: MidFinanceProjectStatus;
   company_logo?: string;
   total_amount: number;
   created_by?: string;
@@ -69,10 +74,84 @@ function isUUID(val?: string | null): boolean {
 
 // LocalStorage Keys for reliable offline/fallback storage
 const STORAGE_KEY_PROJECTS = 'dm_mid_finance_projects';
+const STORAGE_KEY_PROJECT_STATUSES = 'dm_mid_data_project_statuses';
+const USER_SETTINGS_PROJECT_STATUS_KEY = 'mid_data_project_statuses';
 const STORAGE_KEY_PAYMENTS = 'dm_mid_finance_payments';
 const STORAGE_KEY_DOCS = 'dm_mid_finance_documents';
 const STORAGE_KEY_INVOICES = 'dm_mid_finance_invoices';
 const STORAGE_KEY_EXPENSES = 'dm_mid_finance_expenses';
+
+interface StoredProjectStatusEntry {
+  status: MidFinanceProjectStatus;
+  updated_at: string;
+}
+
+export function normalizeProjectStatus(value?: unknown): MidFinanceProjectStatus {
+  return value === 'Inactive' ? 'Inactive' : 'Active';
+}
+
+function getLocalStatusMap(): Record<string, StoredProjectStatusEntry> {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY_PROJECT_STATUSES);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function setLocalStatusMap(map: Record<string, StoredProjectStatusEntry>): void {
+  try {
+    localStorage.setItem(STORAGE_KEY_PROJECT_STATUSES, JSON.stringify(map));
+  } catch {}
+}
+
+async function getRemoteStatusMap(): Promise<Record<string, StoredProjectStatusEntry>> {
+  try {
+    const { data: userData } = await supabase.auth.getUser();
+    const uid = userData?.user?.id;
+    if (!uid) return {};
+
+    const { data: settingsRow, error } = await supabase
+      .from('user_settings')
+      .select('preferences')
+      .eq('user_id', uid)
+      .maybeSingle();
+
+    if (error || !settingsRow) return {};
+    const prefs = (settingsRow.preferences || {}) as Record<string, unknown>;
+    const rawMap = prefs[USER_SETTINGS_PROJECT_STATUS_KEY];
+    if (!rawMap || typeof rawMap !== 'object') return {};
+    return rawMap as Record<string, StoredProjectStatusEntry>;
+  } catch {
+    return {};
+  }
+}
+
+function pickProjectStatus(
+  projectId: string,
+  rowStatus: unknown,
+  localProject: MidFinanceProject | undefined,
+  localStatusMap: Record<string, StoredProjectStatusEntry>,
+  remoteStatusMap: Record<string, StoredProjectStatusEntry>
+): MidFinanceProjectStatus {
+  const localEntry = localStatusMap[projectId];
+  const remoteEntry = remoteStatusMap[projectId];
+
+  if (localEntry && remoteEntry) {
+    const chosen =
+      (remoteEntry.updated_at || '') >= (localEntry.updated_at || '')
+        ? remoteEntry.status
+        : localEntry.status;
+    return normalizeProjectStatus(chosen);
+  }
+  if (remoteEntry) return normalizeProjectStatus(remoteEntry.status);
+  if (localEntry) return normalizeProjectStatus(localEntry.status);
+  if (localProject?.status) return normalizeProjectStatus(localProject.status);
+  if (rowStatus !== undefined && rowStatus !== null) return normalizeProjectStatus(rowStatus);
+  return 'Active';
+}
 
 function getLocal<T>(key: string): T[] {
   try {
@@ -106,6 +185,11 @@ export async function getMidFinanceProjects(
   taskId?: string,
   search?: string
 ): Promise<MidFinanceProject[]> {
+  const localProjects = getLocal<MidFinanceProject>(STORAGE_KEY_PROJECTS);
+  const localProjectMap = new Map(localProjects.map((p) => [p.id, p]));
+  const localStatusMap = getLocalStatusMap();
+  const remoteStatusMap = await getRemoteStatusMap();
+
   try {
     let query = supabase
       .from('mid_finance_projects')
@@ -119,20 +203,61 @@ export async function getMidFinanceProjects(
 
     const { data, error } = await query;
     if (error || !data) {
-      return filterLocalProjects(search);
+      return filterLocalProjects(search, localStatusMap, remoteStatusMap);
     }
 
-    return (data || []).map((row: any) => ({
-      ...row,
-      total_amount: Number(row.total_amount || 0),
-    })) as MidFinanceProject[];
+    // Sync any newer remote statuses down to local cache
+    const nextLocalStatusMap = { ...localStatusMap };
+    let statusMapDirty = false;
+
+    const merged = (data || []).map((row: any) => {
+      const localProj = localProjectMap.get(row.id);
+      const resolvedStatus = pickProjectStatus(
+        row.id,
+        row.status,
+        localProj,
+        localStatusMap,
+        remoteStatusMap
+      );
+
+      const remoteEntry = remoteStatusMap[row.id];
+      const localEntry = localStatusMap[row.id];
+      if (
+        remoteEntry &&
+        (!localEntry || (remoteEntry.updated_at || '') > (localEntry.updated_at || ''))
+      ) {
+        nextLocalStatusMap[row.id] = remoteEntry;
+        statusMapDirty = true;
+      }
+
+      return {
+        ...row,
+        address: row.address ?? localProj?.address,
+        mobile_number: row.mobile_number ?? localProj?.mobile_number,
+        status: resolvedStatus,
+        total_amount: Number(row.total_amount || 0),
+      };
+    }) as MidFinanceProject[];
+
+    if (statusMapDirty) {
+      setLocalStatusMap(nextLocalStatusMap);
+    }
+
+    return merged;
   } catch {
-    return filterLocalProjects(search);
+    return filterLocalProjects(search, localStatusMap, remoteStatusMap);
   }
 }
 
-function filterLocalProjects(search?: string): MidFinanceProject[] {
-  let list = getLocal<MidFinanceProject>(STORAGE_KEY_PROJECTS);
+function filterLocalProjects(
+  search?: string,
+  localStatusMap: Record<string, StoredProjectStatusEntry> = getLocalStatusMap(),
+  remoteStatusMap: Record<string, StoredProjectStatusEntry> = {}
+): MidFinanceProject[] {
+  let list = getLocal<MidFinanceProject>(STORAGE_KEY_PROJECTS).map((p) => ({
+    ...p,
+    status: pickProjectStatus(p.id, p.status, p, localStatusMap, remoteStatusMap),
+  }));
   if (search && search.trim()) {
     const q = search.trim().toLowerCase();
     list = list.filter(
@@ -147,6 +272,11 @@ function filterLocalProjects(search?: string): MidFinanceProject[] {
 export async function getMidFinanceProjectById(
   id: string
 ): Promise<MidFinanceProject | null> {
+  const localList = getLocal<MidFinanceProject>(STORAGE_KEY_PROJECTS);
+  const localProj = localList.find((p) => p.id === id);
+  const localStatusMap = getLocalStatusMap();
+  const remoteStatusMap = await getRemoteStatusMap();
+
   if (isUUID(id)) {
     try {
       const { data, error } = await supabase
@@ -158,19 +288,34 @@ export async function getMidFinanceProjectById(
       if (!error && data) {
         return {
           ...data,
+          address: (data as any).address ?? localProj?.address,
+          mobile_number: (data as any).mobile_number ?? localProj?.mobile_number,
+          status: pickProjectStatus(
+            data.id,
+            (data as any).status,
+            localProj,
+            localStatusMap,
+            remoteStatusMap
+          ),
           total_amount: Number(data.total_amount || 0),
         } as MidFinanceProject;
       }
     } catch {}
   }
 
-  const localList = getLocal<MidFinanceProject>(STORAGE_KEY_PROJECTS);
-  return localList.find((p) => p.id === id) || null;
+  if (!localProj) return null;
+  return {
+    ...localProj,
+    status: pickProjectStatus(localProj.id, localProj.status, localProj, localStatusMap, remoteStatusMap),
+  };
 }
 
 export async function createMidFinanceProject(data: {
   company_name: string;
   project_name: string;
+  address?: string;
+  mobile_number?: string;
+  status?: MidFinanceProjectStatus;
   company_logo?: string;
   total_amount?: number;
   task_id?: string;
@@ -180,12 +325,18 @@ export async function createMidFinanceProject(data: {
   const { data: userData } = await supabase.auth.getUser();
   const validTaskId = isUUID(data.task_id) ? data.task_id : null;
   const validCreatedBy = isUUID(userData?.user?.id) ? userData?.user?.id : null;
+  const trimmedAddress = data.address?.trim() || undefined;
+  const trimmedMobile = data.mobile_number?.trim() || undefined;
+  const initialStatus = normalizeProjectStatus(data.status);
 
   const newProject: MidFinanceProject = {
     id: newId,
     task_id: data.task_id,
     company_name: data.company_name.trim(),
     project_name: data.project_name.trim(),
+    address: trimmedAddress,
+    mobile_number: trimmedMobile,
+    status: initialStatus,
     company_logo: data.company_logo,
     total_amount: Number(data.total_amount || 0),
     created_by: userData?.user?.id,
@@ -215,6 +366,9 @@ export async function createMidFinanceProject(data: {
 
     const saved = {
       ...res,
+      address: res.address ?? trimmedAddress,
+      mobile_number: res.mobile_number ?? trimmedMobile,
+      status: initialStatus,
       total_amount: Number(res.total_amount || 0),
     } as MidFinanceProject;
     saveLocalProject(saved);
@@ -232,6 +386,72 @@ function saveLocalProject(project: MidFinanceProject) {
     ? current.map((p) => (p.id === project.id ? project : p))
     : [project, ...current];
   setLocal(STORAGE_KEY_PROJECTS, updated);
+}
+
+/**
+ * Updates the Active / Inactive status of a project record across local cache and user_settings
+ * so it persists after page refreshes and re-authentication without mutating DB columns.
+ */
+export async function updateMidFinanceProjectStatus(
+  projectId: string,
+  status: MidFinanceProjectStatus
+): Promise<MidFinanceProjectStatus> {
+  const normalized = normalizeProjectStatus(status);
+  const now = new Date().toISOString();
+
+  const currentMap = getLocalStatusMap();
+  const nextEntry: StoredProjectStatusEntry = { status: normalized, updated_at: now };
+  const nextMap: Record<string, StoredProjectStatusEntry> = {
+    ...currentMap,
+    [projectId]: nextEntry,
+  };
+  setLocalStatusMap(nextMap);
+
+  const currentProjects = getLocal<MidFinanceProject>(STORAGE_KEY_PROJECTS);
+  if (currentProjects.some((p) => p.id === projectId)) {
+    const updatedProjects = currentProjects.map((p) =>
+      p.id === projectId ? { ...p, status: normalized, updated_at: now } : p
+    );
+    setLocal(STORAGE_KEY_PROJECTS, updatedProjects);
+  }
+
+  try {
+    const { data: userData } = await supabase.auth.getUser();
+    const uid = userData?.user?.id;
+    if (uid) {
+      const { data: settingsRow } = await supabase
+        .from('user_settings')
+        .select('preferences')
+        .eq('user_id', uid)
+        .maybeSingle();
+
+      const existingPrefs = (settingsRow?.preferences as Record<string, any>) || {};
+      const existingStatusMap = (existingPrefs[USER_SETTINGS_PROJECT_STATUS_KEY] ||
+        {}) as Record<string, StoredProjectStatusEntry>;
+
+      const mergedStatusMap: Record<string, StoredProjectStatusEntry> = {
+        ...existingStatusMap,
+        ...nextMap,
+        [projectId]: nextEntry,
+      };
+
+      await supabase.from('user_settings').upsert(
+        {
+          user_id: uid,
+          preferences: {
+            ...existingPrefs,
+            [USER_SETTINGS_PROJECT_STATUS_KEY]: mergedStatusMap,
+          },
+          updated_at: now,
+        },
+        { onConflict: 'user_id' }
+      );
+    }
+  } catch {
+    // Local status cache already updated
+  }
+
+  return normalized;
 }
 
 export async function updateMidFinanceProjectTotalAmount(

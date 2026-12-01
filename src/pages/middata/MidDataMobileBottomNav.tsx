@@ -1,4 +1,4 @@
-import { Receipt, FolderKanban, GraduationCap, FolderOpen, Trash2 } from 'lucide-react';
+import { Receipt, FolderKanban, GraduationCap, FolderOpen, Trash2, ShieldCheck } from 'lucide-react';
 import type { MidDataSection } from './MidDataSidebar';
 
 interface MidDataMobileBottomNavProps {
@@ -53,6 +53,14 @@ const navItems: {
     color: '#EF4444',
     activeText: '#DC2626',
     activeBg: 'rgba(239, 68, 68, 0.14)',
+  },
+  {
+    id: 'admin',
+    label: 'Admin',
+    icon: ShieldCheck,
+    color: '#0B438C',
+    activeText: '#0B438C',
+    activeBg: 'rgba(11, 67, 140, 0.14)',
   },
 ];
 

@@ -5,9 +5,10 @@ import {
   Receipt,
   FolderKanban,
   GraduationCap,
+  ShieldCheck,
 } from 'lucide-react';
 
-export type MidDataSection = 'finance' | 'project' | 'student-project' | 'files' | 'trash';
+export type MidDataSection = 'finance' | 'project' | 'student-project' | 'files' | 'trash' | 'admin';
 
 interface MidDataSidebarProps {
   isOpen: boolean;
@@ -28,6 +29,7 @@ const navItems: {
   { id: 'student-project', label: 'Student Project', icon: GraduationCap, color: '#0EA5E9', bg: '#E0F2FE' },
   { id: 'files', label: 'My Files', icon: FolderOpen, color: '#18AFAF', bg: '#E8FAFA' },
   { id: 'trash', label: 'Trash', icon: Trash2, color: '#D95C68', bg: '#FDECEE' },
+  { id: 'admin', label: 'Admin', icon: ShieldCheck, color: '#0B438C', bg: '#E8F0FE' },
 ];
 
 /**

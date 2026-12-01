@@ -20,7 +20,9 @@ import {
   type StudentProjectInvoice,
 } from '@/services/studentProjectService';
 import { formatDate, formatBytes } from '@/utils';
+import { getMidDataInvoicesForProject } from '@/services/midDataInvoiceService';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { ProjectGeneratedInvoicesList } from './ProjectGeneratedInvoicesList';
 import { StudentProjectModal } from './StudentProjectModal';
 import { cn } from '@/lib/utils';
 import {
@@ -117,6 +119,12 @@ export function StudentProjectDetailView({
   const { data: invoices = [], isLoading: loadingInvoices } = useQuery({
     queryKey: ['midDataSpInvoices', entry.id],
     queryFn: () => getStudentProjectInvoices(entry.id),
+  });
+
+  const { data: generatedInvoices = [], isLoading: loadingGeneratedInvoices } = useQuery({
+    queryKey: ['midDataInvoices', taskId, 'student_project', entry.id],
+    queryFn: () => getMidDataInvoicesForProject(taskId, 'student_project', entry.id),
+    enabled: Boolean(taskId && entry.id),
   });
 
   // Financial Calculations
@@ -636,7 +644,7 @@ export function StudentProjectDetailView({
           )}
         >
           <FileSpreadsheet className="h-4 w-4" />
-          <span>Invoices ({invoices.length})</span>
+          <span>Invoices ({invoices.length + generatedInvoices.length})</span>
         </button>
       </div>
 
@@ -891,15 +899,24 @@ export function StudentProjectDetailView({
               </button>
             </div>
 
-            {loadingInvoices ? (
+            {taskId && (
+              <ProjectGeneratedInvoicesList
+                taskId={taskId}
+                projectType="student_project"
+                projectId={entry.id}
+                projectLabel={entry.project_title}
+              />
+            )}
+
+            {loadingInvoices || loadingGeneratedInvoices ? (
               <div className="flex h-28 items-center justify-center">
                 <Loader2 className="h-6 w-6 animate-spin text-[var(--color-primary)]" />
               </div>
-            ) : invoices.length === 0 ? (
+            ) : invoices.length === 0 && generatedInvoices.length === 0 ? (
               <div className="rounded-2xl neu-pressed p-6 text-center text-xs font-semibold text-[var(--color-text-secondary)]">
-                No invoices recorded yet. Click Add Invoice to store billings.
+                No invoices recorded yet. Save an invoice in Admin → Invoice or click Add Invoice.
               </div>
-            ) : (
+            ) : invoices.length > 0 ? (
               <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
                 {invoices.map((inv) => (
                   <div
@@ -948,7 +965,7 @@ export function StudentProjectDetailView({
                   </div>
                 ))}
               </div>
-            )}
+            ) : null}
           </div>
         )}
       </div>
