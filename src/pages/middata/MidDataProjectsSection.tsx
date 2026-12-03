@@ -1,8 +1,9 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   getMidFinanceProjects,
+  getMidFinanceProjectById,
   createMidFinanceProject,
   deleteMidFinanceProject,
   updateMidFinanceProjectStatus,
@@ -24,6 +25,9 @@ import {
   X,
   Loader2,
   ArrowRight,
+  ArrowLeft,
+  AlertCircle,
+  RefreshCw,
   MapPin,
   Phone,
 } from 'lucide-react';
@@ -70,8 +74,14 @@ export function MidDataProjectsSection({ taskId, resetSignal }: MidDataProjectsS
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
   const [formErrors, setFormErrors] = useState<ProjectFormErrors>({});
 
+  const prevResetSignalRef = useRef(resetSignal ?? 0);
+  const createLockRef = useRef(false);
+
+  // Only reset back to the Project list when the user explicitly clicks Project in navigation
   useEffect(() => {
-    if (resetSignal && resetSignal > 0) {
+    const currentSignal = resetSignal ?? 0;
+    if (currentSignal > 0 && currentSignal !== prevResetSignalRef.current) {
+      prevResetSignalRef.current = currentSignal;
       setFallbackProject(null);
       setSearchParams(
         (prev) => {
@@ -82,6 +92,8 @@ export function MidDataProjectsSection({ taskId, resetSignal }: MidDataProjectsS
         },
         { replace: true }
       );
+    } else {
+      prevResetSignalRef.current = currentSignal;
     }
   }, [resetSignal, setSearchParams]);
 
@@ -91,16 +103,34 @@ export function MidDataProjectsSection({ taskId, resetSignal }: MidDataProjectsS
     queryFn: () => getMidFinanceProjects(taskId, searchQuery),
   });
 
-  const { data: allProjects = [] } = useQuery({
+  const { data: allProjects = [], isLoading: loadingAllProjects } = useQuery({
     queryKey: ['midFinanceProjects', taskId, ''],
     queryFn: () => getMidFinanceProjects(taskId, ''),
     enabled: Boolean(openedProjectId),
   });
 
-  const activeOpenedProject = openedProjectId
+  // Always fetch the opened project directly by its unique ID rather than relying on stale lists
+  const {
+    data: fetchedProjectById,
+    isLoading: loadingOpenedProject,
+    isError: isOpenedProjectError,
+    refetch: refetchOpenedProject,
+  } = useQuery({
+    queryKey: ['midFinanceProject', openedProjectId],
+    queryFn: () => getMidFinanceProjectById(openedProjectId),
+    enabled: Boolean(openedProjectId),
+    staleTime: 0,
+    refetchOnMount: 'always',
+  });
+
+  const listMatchedProject = openedProjectId
     ? allProjects.find((p) => p.id === openedProjectId) ||
       projects.find((p) => p.id === openedProjectId) ||
-      fallbackProject
+      (fallbackProject?.id === openedProjectId ? fallbackProject : null)
+    : null;
+
+  const activeOpenedProject = openedProjectId
+    ? fetchedProjectById || listMatchedProject
     : null;
 
   // Create Project Mutation
@@ -115,6 +145,15 @@ export function MidDataProjectsSection({ taskId, resetSignal }: MidDataProjectsS
         task_id: taskId,
       }),
     onSuccess: (newProject) => {
+      queryClient.setQueryData(['midFinanceProject', newProject.id], newProject);
+      queryClient.setQueriesData<MidFinanceProject[]>(
+        { queryKey: ['midFinanceProjects'] },
+        (old) => {
+          if (!old) return [newProject];
+          if (old.some((p) => p.id === newProject.id)) return old;
+          return [newProject, ...old];
+        }
+      );
       queryClient.invalidateQueries({ queryKey: ['midFinanceProjects'] });
       setCreateModalOpen(false);
       resetForm();
@@ -122,6 +161,9 @@ export function MidDataProjectsSection({ taskId, resetSignal }: MidDataProjectsS
     },
     onError: (err: unknown) => {
       toast.error(err instanceof Error ? err.message : 'Failed to create project folder');
+    },
+    onSettled: () => {
+      createLockRef.current = false;
     },
   });
 
@@ -154,12 +196,17 @@ export function MidDataProjectsSection({ taskId, resetSignal }: MidDataProjectsS
             ? old.map((proj) => (proj.id === projectId ? { ...proj, status } : proj))
             : old
       );
+      queryClient.setQueryData<MidFinanceProject | null>(
+        ['midFinanceProject', projectId],
+        (old) => (old ? { ...old, status } : old)
+      );
       setFallbackProject((prev) =>
         prev && prev.id === projectId ? { ...prev, status } : prev
       );
     },
     onSuccess: (savedStatus, { projectId }) => {
       queryClient.invalidateQueries({ queryKey: ['midFinanceProjects'] });
+      queryClient.invalidateQueries({ queryKey: ['midFinanceProject', projectId] });
       const targetProj =
         projects.find((p) => p.id === projectId) ||
         allProjects.find((p) => p.id === projectId) ||
@@ -240,8 +287,10 @@ export function MidDataProjectsSection({ taskId, resetSignal }: MidDataProjectsS
 
   const handleOpenProject = (project: MidFinanceProject) => {
     setFallbackProject(project);
+    queryClient.setQueryData(['midFinanceProject', project.id], project);
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
+      next.set('section', 'project');
       next.set('projectId', project.id);
       return next;
     });
@@ -281,6 +330,7 @@ export function MidDataProjectsSection({ taskId, resetSignal }: MidDataProjectsS
 
   const handleFormSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (createLockRef.current || createMutation.isPending) return;
     const nextErrors: ProjectFormErrors = {};
     if (!companyName.trim()) nextErrors.company_name = 'Company Name is required.';
     if (!projectName.trim()) nextErrors.project_name = 'Project Name is required.';
@@ -298,6 +348,7 @@ export function MidDataProjectsSection({ taskId, resetSignal }: MidDataProjectsS
     }
 
     setFormErrors({});
+    createLockRef.current = true;
     createMutation.mutate();
   };
 
@@ -308,29 +359,79 @@ export function MidDataProjectsSection({ taskId, resetSignal }: MidDataProjectsS
       maximumFractionDigits: 2,
     }).format(val);
 
-  if (activeOpenedProject) {
-    const openedStatus = normalizeProjectStatus(activeOpenedProject.status);
-    const statusBadge = (
-      <span
-        className={cn(
-          'inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-wider',
-          openedStatus === 'Active'
-            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'
-            : 'bg-rose-500/15 text-rose-700 dark:text-rose-400'
-        )}
-      >
-        {openedStatus}
-      </span>
-    );
+  if (openedProjectId) {
+    if (activeOpenedProject) {
+      const openedStatus = normalizeProjectStatus(activeOpenedProject.status);
+      const statusBadge = (
+        <span
+          className={cn(
+            'inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-wider',
+            openedStatus === 'Active'
+              ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'
+              : 'bg-rose-500/15 text-rose-700 dark:text-rose-400'
+          )}
+        >
+          {openedStatus}
+        </span>
+      );
+
+      return (
+        <MidDataProjectDetailView
+          key={activeOpenedProject.id}
+          project={activeOpenedProject}
+          taskId={taskId || ''}
+          statusBadge={statusBadge}
+          statusControl={renderStatusControl(activeOpenedProject)}
+          onBack={handleCloseProject}
+        />
+      );
+    }
+
+    if (loadingOpenedProject || loadingAllProjects || isLoading) {
+      return (
+        <div className="flex flex-col items-center justify-center py-24 space-y-3">
+          <Loader2 className="h-8 w-8 animate-spin text-[#8B5CF6]" />
+          <p className="text-xs font-bold text-[var(--color-text-secondary)]">
+            Opening project folder...
+          </p>
+        </div>
+      );
+    }
 
     return (
-      <MidDataProjectDetailView
-        project={activeOpenedProject}
-        taskId={taskId || ''}
-        statusBadge={statusBadge}
-        statusControl={renderStatusControl(activeOpenedProject)}
-        onBack={handleCloseProject}
-      />
+      <div className="rounded-3xl neu-card p-8 text-center flex flex-col items-center justify-center space-y-4 max-w-md mx-auto my-8">
+        <div className="flex h-12 w-12 items-center justify-center rounded-2xl neu-circle text-red-500">
+          <AlertCircle className="h-6 w-6" />
+        </div>
+        <div className="space-y-1">
+          <h2 className="text-base font-black text-[var(--color-text-primary)]">
+            {isOpenedProjectError ? 'Unable to load project folder' : 'Project folder not found'}
+          </h2>
+          <p className="text-xs font-semibold text-[var(--color-text-secondary)]">
+            {isOpenedProjectError
+              ? 'An error occurred while fetching this project. Please retry.'
+              : 'This project folder could not be found or may have been deleted.'}
+          </p>
+        </div>
+        <div className="flex items-center gap-3 pt-1">
+          <button
+            type="button"
+            onClick={() => refetchOpenedProject()}
+            className="flex items-center gap-1.5 rounded-xl neu-btn-primary px-4 py-2 text-xs font-bold text-white shadow-md cursor-pointer"
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            <span>Retry</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleCloseProject}
+            className="flex items-center gap-1.5 rounded-xl neu-btn px-4 py-2 text-xs font-bold text-[var(--color-text-primary)] cursor-pointer"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>Back to Projects</span>
+          </button>
+        </div>
+      </div>
     );
   }
 

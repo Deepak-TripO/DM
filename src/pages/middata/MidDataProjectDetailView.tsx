@@ -173,6 +173,7 @@ export function MidDataProjectDetailView({
       setSavedTotalOverride({ projectId: project.id, amount: newAmount });
       setProjectTotalAmount(String(newAmount));
       queryClient.invalidateQueries({ queryKey: ['midFinanceProjects'] });
+      queryClient.invalidateQueries({ queryKey: ['midFinanceProject', project.id] });
       setIsEditingTotal(false);
       toast.success(`Total project amount updated to ${formatCurrency(newAmount)}`);
     },
