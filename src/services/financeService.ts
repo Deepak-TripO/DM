@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase/client';
+import { getSessionUser } from '@/lib/supabase/authCache';
 import { getLocalUserFinanceAccessMap } from '@/services/adminService';
 
 export interface FinanceEntry {
@@ -268,7 +269,7 @@ function setLocalMidAmountMap(map: Record<string, number>): void {
 
 async function getRemoteMidAmountMap(): Promise<Record<string, number>> {
   try {
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await getSessionUser();
     if (!user) return {};
     const { data: settingsRow } = await supabase
       .from('user_settings')
@@ -293,7 +294,7 @@ async function syncMidAmountBackup(entryId: string, midAmount: number | null | u
   setLocalMidAmountMap(localMap);
 
   try {
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await getSessionUser();
     if (!user) return;
     const { data: settingsRow } = await supabase
       .from('user_settings')
@@ -384,7 +385,7 @@ export async function getFinanceEntries(
   search?: string,
   categoryFilter?: string
 ): Promise<FinanceEntry[]> {
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) return [];
 
   // Data Security Check: Verify user is Admin or explicitly authorized for Finance in task_access
@@ -446,7 +447,10 @@ export async function getFinanceEntries(
       );
     }
 
-    const { data, error } = await query;
+    const [{ data, error }, remoteMidMap] = await Promise.all([
+      query,
+      getRemoteMidAmountMap(),
+    ]);
 
     if (error) {
       console.error('Database query error in getFinanceEntries:', error);
@@ -459,7 +463,6 @@ export async function getFinanceEntries(
 
     const activeRows = (data || []).filter((row: any) => !row.is_deleted);
     const localMidMap = getLocalMidAmountMap();
-    const remoteMidMap = await getRemoteMidAmountMap();
     const combinedMidMap = { ...remoteMidMap, ...localMidMap };
 
     return activeRows.map((row: any) => normalizeFinanceEntry(row, combinedMidMap));
@@ -509,7 +512,7 @@ export async function createFinanceEntry(
 ): Promise<FinanceEntry> {
   const newId = crypto.randomUUID();
   const now = new Date().toISOString();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   const createdBy = entry.created_by || user?.id || 'anonymous';
   const targetTaskId = isUUID(entry.task_id) ? entry.task_id : null;
 

@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase/client';
+import { getSessionUser } from '@/lib/supabase/authCache';
 import type { FileItem } from '@/types';
 
 export interface TaskItem {
@@ -69,41 +70,33 @@ export async function checkIsAdminUser(userId: string, email?: string): Promise<
     // Ignore RPC error
   }
   try {
-    const { data: adminRow } = await supabase
-      .from('admin_users')
-      .select('user_id')
-      .eq('user_id', userId)
-      .maybeSingle();
+    const [{ data: adminRow }, { data: profileRow }] = await Promise.all([
+      supabase.from('admin_users').select('user_id').eq('user_id', userId).maybeSingle(),
+      supabase.from('profiles').select('role').eq('id', userId).maybeSingle(),
+    ]);
     if (adminRow) return true;
-  } catch {
-    // Ignore table query error
-  }
-  try {
-    const { data: profileRow } = await supabase
-      .from('profiles')
-      .select('role')
-      .eq('id', userId)
-      .maybeSingle();
     if (profileRow && profileRow.role?.trim().toLowerCase() === 'admin') return true;
   } catch {
-    // Ignore profile query error
+    // Ignore fallback query error
   }
   return false;
 }
 
 export async function getActiveTasks(): Promise<TaskItem[]> {
-  const { data: userData } = await supabase.auth.getUser();
-  const user = userData?.user;
+  const user = await getSessionUser();
   if (!user) return [];
 
-  const isAdmin = await checkIsAdminUser(user.id, user.email);
+  const [isAdmin, foldersRes] = await Promise.all([
+    checkIsAdminUser(user.id, user.email),
+    supabase
+      .from('folders')
+      .select('id, name, owner_id, created_at, updated_at')
+      .is('parent_id', null)
+      .is('deleted_at', null)
+      .order('name', { ascending: true }),
+  ]);
 
-  const { data, error } = await supabase
-    .from('folders')
-    .select('id, name, owner_id, created_at, updated_at')
-    .is('parent_id', null)
-    .is('deleted_at', null)
-    .order('name', { ascending: true });
+  const { data, error } = foldersRes;
 
   if (error) {
     console.error('Error fetching root tasks in getActiveTasks:', error);
@@ -154,8 +147,7 @@ export async function getActiveTasks(): Promise<TaskItem[]> {
 }
 
 export async function getTaskById(taskId: string): Promise<TaskItem | null> {
-  const { data: userData } = await supabase.auth.getUser();
-  const user = userData?.user;
+  const user = await getSessionUser();
   if (!user) return null;
 
   const isAdmin = await checkIsAdminUser(user.id, user.email);

@@ -1,20 +1,4 @@
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
-import { toJpeg } from 'html-to-image';
-import {
-  Document,
-  Packer,
-  Paragraph,
-  Table,
-  TableRow,
-  TableCell,
-  TextRun,
-  WidthType,
-  AlignmentType,
-  BorderStyle,
-} from 'docx';
 import type { FinanceEntry } from '../services/financeService';
-import { TRIPO_LOGO_BASE64 } from '../assets/tripoLogoBase64';
 import { saveExportedFileToShared } from '../services/fileService';
 
 export interface SummaryData {
@@ -86,6 +70,11 @@ export const setPdfFooterText = (text: string): void => {
  * PDF EXPORT — Fix font encoding issue (remove unwanted '1' prefix before amounts)
  */
 export const exportToPdf = async (entries: FinanceEntry[], summary: SummaryData) => {
+  const [{ default: jsPDF }, { default: autoTable }, { TRIPO_LOGO_BASE64 }] = await Promise.all([
+    import('jspdf'),
+    import('jspdf-autotable'),
+    import('../assets/tripoLogoBase64'),
+  ]);
   // A4 Landscape mode: 297mm x 210mm
   const doc = new jsPDF({
     orientation: 'landscape',
@@ -272,6 +261,10 @@ export const exportToPdf = async (entries: FinanceEntry[], summary: SummaryData)
  * JPG EXPORT — Fixed blank image issue with DOM render delay & TripO logo
  */
 export const exportToJpg = async (entries: FinanceEntry[], summary: SummaryData) => {
+  const [{ toJpeg }, { TRIPO_LOGO_BASE64 }] = await Promise.all([
+    import('html-to-image'),
+    import('../assets/tripoLogoBase64'),
+  ]);
   const todayStr = getTodayFormatted();
 
   // Create temporary offscreen element rendered inside fixed viewport (z-index: -99999)
@@ -426,6 +419,18 @@ export const exportToJpg = async (entries: FinanceEntry[], summary: SummaryData)
  * DOCUMENT (DOCX) EXPORT
  */
 export const exportToDocx = async (entries: FinanceEntry[], summary: SummaryData) => {
+  const {
+    Document,
+    Packer,
+    Paragraph,
+    Table,
+    TableRow,
+    TableCell,
+    TextRun,
+    WidthType,
+    AlignmentType,
+    BorderStyle,
+  } = await import('docx');
   const todayStr = getTodayFormatted();
 
   const borderSingle = {

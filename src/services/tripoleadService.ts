@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase/client';
+import { getSessionUser } from '@/lib/supabase/authCache';
 import { getLocalUserTripoLeadAccessMap } from '@/services/adminService';
 
 export type TripoLeadStatus = 'Pending' | 'No Response' | 'Complete' | 'Follow up' | 'Follow Up' | 'Interested' | 'No Status';
@@ -1030,12 +1031,12 @@ export async function deleteTripoLeadFolder(taskId: string, folderId: string): P
  */
 async function checkCanModifyTripoLead(userId?: string): Promise<boolean> {
   try {
-    const { data: userData } = await supabase.auth.getUser();
-    if (userData?.user?.email?.trim().toLowerCase() === 'vishal@gmail.com') {
+    const sessionUser = await getSessionUser();
+    if (sessionUser?.email?.trim().toLowerCase() === 'vishal@gmail.com') {
       return true;
     }
-    if (!userId && userData?.user) {
-      userId = userData.user.id;
+    if (!userId && sessionUser) {
+      userId = sessionUser.id;
     }
   } catch {}
 

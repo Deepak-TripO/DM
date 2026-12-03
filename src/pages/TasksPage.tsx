@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, lazy, Suspense } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { getActiveTasks, getTaskById, getTaskFiles } from '@/services/taskService';
@@ -8,20 +8,46 @@ import { Header } from '@/components/Header';
 import { EmptyState } from '@/components/EmptyState';
 import { FileCardSkeleton } from '@/components/LoadingSkeleton';
 import { FileIcon } from '@/components/FileIcon';
-import { FilePreviewModal } from '@/features/files/preview/FilePreviewModal';
-import { FinanceView } from '@/pages/finance/FinanceView';
-import { MidFinanceView } from '@/pages/midfinance/MidFinanceView';
-import { MidDataView } from '@/pages/middata/MidDataView';
-import { TripoLeadView } from '@/pages/tripolead/TripoLeadView';
-import { FreelanceLeadView } from '@/pages/freelancelead/FreelanceLeadView';
-import { ProofView } from '@/pages/proof/ProofView';
-import { ProjectLeadView } from '@/pages/projectlead/ProjectLeadView';
 import { isProjectLeadTaskName } from '@/services/projectLeadService';
 import { formatBytes, formatRelativeTime } from '@/utils';
-import { CheckSquare, Grid3X3, List, Eye, Download, MoreVertical, HardDrive } from 'lucide-react';
+import { CheckSquare, Grid3X3, List, Eye, Download, MoreVertical, HardDrive, Loader2 } from 'lucide-react';
 import { getSignedUrl } from '@/services/fileService';
 import { toast } from 'sonner';
 import { useAppLayout } from '@/layouts/AppLayout';
+
+// Lazy-load each task workspace on demand so opening one task never downloads other workspaces
+const FilePreviewModal = lazy(() =>
+  import('@/features/files/preview/FilePreviewModal').then((m) => ({ default: m.FilePreviewModal }))
+);
+const FinanceView = lazy(() =>
+  import('@/pages/finance/FinanceView').then((m) => ({ default: m.FinanceView }))
+);
+const MidFinanceView = lazy(() =>
+  import('@/pages/midfinance/MidFinanceView').then((m) => ({ default: m.MidFinanceView }))
+);
+const MidDataView = lazy(() =>
+  import('@/pages/middata/MidDataView').then((m) => ({ default: m.MidDataView }))
+);
+const TripoLeadView = lazy(() =>
+  import('@/pages/tripolead/TripoLeadView').then((m) => ({ default: m.TripoLeadView }))
+);
+const FreelanceLeadView = lazy(() =>
+  import('@/pages/freelancelead/FreelanceLeadView').then((m) => ({ default: m.FreelanceLeadView }))
+);
+const ProofView = lazy(() =>
+  import('@/pages/proof/ProofView').then((m) => ({ default: m.ProofView }))
+);
+const ProjectLeadView = lazy(() =>
+  import('@/pages/projectlead/ProjectLeadView').then((m) => ({ default: m.ProjectLeadView }))
+);
+
+function TaskWorkspaceFallback() {
+  return (
+    <div className="flex min-h-[60vh] w-full items-center justify-center">
+      <Loader2 className="h-8 w-8 animate-spin text-[var(--color-primary)]" />
+    </div>
+  );
+}
 
 export default function TasksPage() {
   const { taskId } = useParams<{ taskId?: string }>();
@@ -124,31 +150,59 @@ export default function TasksPage() {
   };
 
   if (selectedTask && isFinanceTask) {
-    return <FinanceView task={selectedTask} />;
+    return (
+      <Suspense fallback={<TaskWorkspaceFallback />}>
+        <FinanceView task={selectedTask} />
+      </Suspense>
+    );
   }
 
   if (selectedTask && isMidFinanceTask) {
-    return <MidFinanceView task={selectedTask} />;
+    return (
+      <Suspense fallback={<TaskWorkspaceFallback />}>
+        <MidFinanceView task={selectedTask} />
+      </Suspense>
+    );
   }
 
   if (selectedTask && isMidDataTask) {
-    return <MidDataView task={selectedTask} />;
+    return (
+      <Suspense fallback={<TaskWorkspaceFallback />}>
+        <MidDataView task={selectedTask} />
+      </Suspense>
+    );
   }
 
   if (selectedTask && isTripoLeadTask) {
-    return <TripoLeadView task={selectedTask} />;
+    return (
+      <Suspense fallback={<TaskWorkspaceFallback />}>
+        <TripoLeadView task={selectedTask} />
+      </Suspense>
+    );
   }
 
   if (selectedTask && isFreelanceLeadTask) {
-    return <FreelanceLeadView task={selectedTask} />;
+    return (
+      <Suspense fallback={<TaskWorkspaceFallback />}>
+        <FreelanceLeadView task={selectedTask} />
+      </Suspense>
+    );
   }
 
   if (selectedTask && isProofTask) {
-    return <ProofView task={selectedTask} />;
+    return (
+      <Suspense fallback={<TaskWorkspaceFallback />}>
+        <ProofView task={selectedTask} />
+      </Suspense>
+    );
   }
 
   if (selectedTask && isProjectLeadTask) {
-    return <ProjectLeadView task={selectedTask} />;
+    return (
+      <Suspense fallback={<TaskWorkspaceFallback />}>
+        <ProjectLeadView task={selectedTask} />
+      </Suspense>
+    );
   }
 
 
@@ -174,9 +228,13 @@ export default function TasksPage() {
               </p>
             </div>
           ) : isFinanceTask ? (
-            <FinanceView task={selectedTask} />
+            <Suspense fallback={<TaskWorkspaceFallback />}>
+              <FinanceView task={selectedTask} />
+            </Suspense>
           ) : isMidFinanceTask ? (
-            <MidFinanceView task={selectedTask} />
+            <Suspense fallback={<TaskWorkspaceFallback />}>
+              <MidFinanceView task={selectedTask} />
+            </Suspense>
           ) : (
             <div className="space-y-6">
               {/* Toolbar */}
@@ -315,10 +373,12 @@ export default function TasksPage() {
 
       {/* File Preview Modal */}
       {previewFile && (
-        <FilePreviewModal
-          file={previewFile}
-          onClose={() => setPreviewFile(null)}
-        />
+        <Suspense fallback={null}>
+          <FilePreviewModal
+            file={previewFile}
+            onClose={() => setPreviewFile(null)}
+          />
+        </Suspense>
       )}
     </div>
   );

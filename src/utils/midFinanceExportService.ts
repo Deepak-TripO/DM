@@ -1,20 +1,4 @@
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
-import { toJpeg } from 'html-to-image';
-import {
-  Document,
-  Packer,
-  Paragraph,
-  Table,
-  TableRow,
-  TableCell,
-  TextRun,
-  WidthType,
-  AlignmentType,
-  BorderStyle,
-} from 'docx';
 import type { MidFinanceEntry } from '../services/midFinanceService';
-import { MID_LOGO_BASE64 } from '../assets/midLogoBase64';
 import { saveExportedFileToShared } from '../services/fileService';
 
 export interface SummaryData {
@@ -89,6 +73,11 @@ export const getPdfFooterText = (): string => {
  * PDF EXPORT — MID Finance Report
  */
 export const exportToPdf = async (entries: MidFinanceEntry[], summary: SummaryData) => {
+  const [{ default: jsPDF }, { default: autoTable }, { MID_LOGO_BASE64 }] = await Promise.all([
+    import('jspdf'),
+    import('jspdf-autotable'),
+    import('../assets/midLogoBase64'),
+  ]);
   // A4 Landscape mode: 297mm x 210mm
   const doc = new jsPDF({
     orientation: 'landscape',
@@ -277,6 +266,10 @@ export const exportToPdf = async (entries: MidFinanceEntry[], summary: SummaryDa
  * JPG EXPORT — MID Finance Report
  */
 export const exportToJpg = async (entries: MidFinanceEntry[], summary: SummaryData) => {
+  const [{ toJpeg }, { MID_LOGO_BASE64 }] = await Promise.all([
+    import('html-to-image'),
+    import('../assets/midLogoBase64'),
+  ]);
   const todayStr = getTodayFormatted();
 
   const container = document.createElement('div');
@@ -417,6 +410,18 @@ export const exportToJpg = async (entries: MidFinanceEntry[], summary: SummaryDa
  * DOCUMENT (DOCX) EXPORT — MID Finance Report
  */
 export const exportToDocx = async (entries: MidFinanceEntry[], summary: SummaryData) => {
+  const {
+    Document,
+    Packer,
+    Paragraph,
+    Table,
+    TableRow,
+    TableCell,
+    TextRun,
+    WidthType,
+    AlignmentType,
+    BorderStyle,
+  } = await import('docx');
   const todayStr = getTodayFormatted();
 
   const borderSingle = {

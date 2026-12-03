@@ -119,8 +119,7 @@ export function MidDataProjectsSection({ taskId, resetSignal }: MidDataProjectsS
     queryKey: ['midFinanceProject', openedProjectId],
     queryFn: () => getMidFinanceProjectById(openedProjectId),
     enabled: Boolean(openedProjectId),
-    staleTime: 0,
-    refetchOnMount: 'always',
+    staleTime: 1000 * 15,
   });
 
   const listMatchedProject = openedProjectId

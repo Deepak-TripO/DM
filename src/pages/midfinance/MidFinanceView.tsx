@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect } from 'react';
-import { useLocation, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   getMidFinanceEntries,
@@ -99,7 +99,6 @@ export function MidFinanceView({
   const { user } = useAuth();
   const { isAdmin } = useAdmin();
   const { canAddEntry } = useMidFinanceAccess();
-  const location = useLocation();
   const queryClient = useQueryClient();
 
   const [searchParams, setSearchParams] = useSearchParams();
@@ -139,20 +138,23 @@ export function MidFinanceView({
   const [previewFile, setPreviewFile] = useState<FileItem | null>(null);
   const [uploadOpen, setUploadOpen] = useState(false);
 
-  // Queries for MID Finance files, recent files, and trash files
+  // Queries for MID Finance files, recent files, and trash files (loaded only when their tab is active)
   const { data: files = [], isLoading: loadingFiles } = useQuery({
     queryKey: ['midFinanceFiles', taskId, searchQuery],
     queryFn: () => getTaskFiles(taskId, { search: searchQuery }),
+    enabled: activeSection === 'files',
   });
 
   const { data: recentFiles = [], isLoading: loadingRecentFiles } = useQuery({
     queryKey: ['midFinanceRecentFiles', taskId],
     queryFn: () => getTaskRecentFiles(taskId),
+    enabled: activeSection === 'recent',
   });
 
   const { data: trashFiles = [], isLoading: loadingTrashFiles } = useQuery({
     queryKey: ['midFinanceTrashFiles', taskId],
     queryFn: () => getTaskTrashFiles(taskId),
+    enabled: activeSection === 'trash',
   });
 
   const toggleStarFileMutation = useMutation({
@@ -206,17 +208,13 @@ export function MidFinanceView({
     return () => unsubscribe();
   }, [queryClient]);
 
-  // Query MID Finance entries from Supabase / Memory
-  const { data: entries = [], isLoading, refetch } = useQuery({
+  // Query MID Finance entries from Supabase / Memory (only fetched when Finance section is active)
+  const { data: entries = [], isLoading } = useQuery({
     queryKey: ['midFinanceEntries', taskId, searchQuery],
     queryFn: () => getMidFinanceEntries(taskId, searchQuery, 'All'),
-    staleTime: 0,
-    refetchOnMount: 'always',
+    enabled: activeSection === 'finance',
+    staleTime: 1000 * 30,
   });
-
-  useEffect(() => {
-    refetch();
-  }, [location.pathname, taskId, refetch]);
 
   const [expenseCardOpen, setExpenseCardOpen] = useState(false);
   const [exportModalOpen, setExportModalOpen] = useState(false);

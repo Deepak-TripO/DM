@@ -1,12 +1,28 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, lazy, Suspense } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import type { TaskItem } from '@/services/taskService';
 import { MidFinanceView } from '@/pages/midfinance/MidFinanceView';
 import { MidDataSidebar, type MidDataSection } from './MidDataSidebar';
 import { MidDataMobileBottomNav } from './MidDataMobileBottomNav';
-import { StudentProjectSection } from './StudentProjectSection';
-import { MidDataAdminSection } from './MidDataAdminSection';
-import { MidDataProjectsSection } from './MidDataProjectsSection';
+import { Loader2 } from 'lucide-react';
+
+const StudentProjectSection = lazy(() =>
+  import('./StudentProjectSection').then((m) => ({ default: m.StudentProjectSection }))
+);
+const MidDataAdminSection = lazy(() =>
+  import('./MidDataAdminSection').then((m) => ({ default: m.MidDataAdminSection }))
+);
+const MidDataProjectsSection = lazy(() =>
+  import('./MidDataProjectsSection').then((m) => ({ default: m.MidDataProjectsSection }))
+);
+
+function SectionSpinner() {
+  return (
+    <div className="flex min-h-[40vh] items-center justify-center">
+      <Loader2 className="h-7 w-7 animate-spin text-[var(--color-primary)]" />
+    </div>
+  );
+}
 
 interface MidDataViewProps {
   task: TaskItem;
@@ -96,13 +112,25 @@ export function MidDataView({ task }: MidDataViewProps) {
       )}
       renderExtraSection={(section) => {
         if (section === 'project') {
-          return <MidDataProjectsSection taskId={task.id} resetSignal={projectResetKey} />;
+          return (
+            <Suspense fallback={<SectionSpinner />}>
+              <MidDataProjectsSection taskId={task.id} resetSignal={projectResetKey} />
+            </Suspense>
+          );
         }
         if (section === 'student-project') {
-          return <StudentProjectSection taskId={task.id} resetSignal={studentProjectResetKey} />;
+          return (
+            <Suspense fallback={<SectionSpinner />}>
+              <StudentProjectSection taskId={task.id} resetSignal={studentProjectResetKey} />
+            </Suspense>
+          );
         }
         if (section === 'admin') {
-          return <MidDataAdminSection taskId={task.id} resetSignal={adminResetKey} />;
+          return (
+            <Suspense fallback={<SectionSpinner />}>
+              <MidDataAdminSection taskId={task.id} resetSignal={adminResetKey} />
+            </Suspense>
+          );
         }
         return null;
       }}

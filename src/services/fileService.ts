@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase/client';
+import { getSessionUser } from '@/lib/supabase/authCache';
 import type { FileItem } from '@/types';
 
 function isUUID(val?: string | null): boolean {
@@ -197,21 +198,21 @@ export interface UnifiedRecentItem {
 }
 
 export async function getRecentItems(_userId: string, limit = 50): Promise<UnifiedRecentItem[]> {
-  // Fetch global files created by any user
-  const { data: filesData } = await supabase
-    .from('files')
-    .select('*')
-    .is('deleted_at', null)
-    .order('updated_at', { ascending: false })
-    .limit(limit);
-
-  // Fetch global finance entries
-  const { data: financeData } = await supabase
-    .from('finance_entries')
-    .select('*')
-    .is('is_deleted', false)
-    .order('updated_at', { ascending: false })
-    .limit(limit);
+  // Fetch global files and finance entries in parallel
+  const [{ data: filesData }, { data: financeData }] = await Promise.all([
+    supabase
+      .from('files')
+      .select('*')
+      .is('deleted_at', null)
+      .order('updated_at', { ascending: false })
+      .limit(limit),
+    supabase
+      .from('finance_entries')
+      .select('*')
+      .is('is_deleted', false)
+      .order('updated_at', { ascending: false })
+      .limit(limit),
+  ]);
 
   const fileItems: UnifiedRecentItem[] = (filesData || []).map((f: FileItem) => ({
     id: `file-${f.id}`,
@@ -260,7 +261,7 @@ export async function saveExportedFileToShared(
   previewUrl?: string
 ): Promise<FileItem | null> {
   try {
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await getSessionUser();
     if (!user) return null;
 
     const fileId = crypto.randomUUID();

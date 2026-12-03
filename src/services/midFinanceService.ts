@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase/client';
+import { getSessionUser } from '@/lib/supabase/authCache';
 import { getLocalUserFinanceAccessMap } from '@/services/adminService';
 
 export interface MidFinanceEntry {
@@ -214,7 +215,7 @@ export async function getMidFinanceEntries(
   search?: string,
   categoryFilter?: string
 ): Promise<MidFinanceEntry[]> {
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) return [];
 
   // Data Security Check: Verify user is Admin or authorized
@@ -379,7 +380,7 @@ export async function createMidFinanceEntry(
 ): Promise<MidFinanceEntry> {
   const newId = crypto.randomUUID();
   const now = new Date().toISOString();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   const createdBy =
     entry.created_by && isUUID(entry.created_by)
       ? entry.created_by

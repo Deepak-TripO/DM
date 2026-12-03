@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase/client';
+import { getSessionUser } from '@/lib/supabase/authCache';
 
 export type MidFinanceProjectStatus = 'Active' | 'Inactive';
 
@@ -109,8 +110,8 @@ function setLocalStatusMap(map: Record<string, StoredProjectStatusEntry>): void 
 
 async function getRemoteStatusMap(): Promise<Record<string, StoredProjectStatusEntry>> {
   try {
-    const { data: userData } = await supabase.auth.getUser();
-    const uid = userData?.user?.id;
+    const user = await getSessionUser();
+    const uid = user?.id;
     if (!uid) return {};
 
     const { data: settingsRow, error } = await supabase
@@ -188,7 +189,6 @@ export async function getMidFinanceProjects(
   const localProjects = getLocal<MidFinanceProject>(STORAGE_KEY_PROJECTS);
   const localProjectMap = new Map(localProjects.map((p) => [p.id, p]));
   const localStatusMap = getLocalStatusMap();
-  const remoteStatusMap = await getRemoteStatusMap();
 
   try {
     let query = supabase
@@ -201,7 +201,10 @@ export async function getMidFinanceProjects(
       query = query.or(`company_name.ilike.%${q}%,project_name.ilike.%${q}%`);
     }
 
-    const { data, error } = await query;
+    const [{ data, error }, remoteStatusMap] = await Promise.all([
+      query,
+      getRemoteStatusMap(),
+    ]);
     if (error || !data) {
       return filterLocalProjects(search, localStatusMap, remoteStatusMap);
     }
@@ -245,7 +248,7 @@ export async function getMidFinanceProjects(
 
     return merged;
   } catch {
-    return filterLocalProjects(search, localStatusMap, remoteStatusMap);
+    return filterLocalProjects(search, localStatusMap, {});
   }
 }
 
@@ -275,15 +278,13 @@ export async function getMidFinanceProjectById(
   const localList = getLocal<MidFinanceProject>(STORAGE_KEY_PROJECTS);
   const localProj = localList.find((p) => p.id === id);
   const localStatusMap = getLocalStatusMap();
-  const remoteStatusMap = await getRemoteStatusMap();
 
   if (isUUID(id)) {
     try {
-      const { data, error } = await supabase
-        .from('mid_finance_projects')
-        .select('*')
-        .eq('id', id)
-        .maybeSingle();
+      const [{ data, error }, remoteStatusMap] = await Promise.all([
+        supabase.from('mid_finance_projects').select('*').eq('id', id).maybeSingle(),
+        getRemoteStatusMap(),
+      ]);
 
       if (!error && data) {
         return {
@@ -300,10 +301,17 @@ export async function getMidFinanceProjectById(
           total_amount: Number(data.total_amount || 0),
         } as MidFinanceProject;
       }
+
+      if (!localProj) return null;
+      return {
+        ...localProj,
+        status: pickProjectStatus(localProj.id, localProj.status, localProj, localStatusMap, remoteStatusMap),
+      };
     } catch {}
   }
 
   if (!localProj) return null;
+  const remoteStatusMap = await getRemoteStatusMap();
   return {
     ...localProj,
     status: pickProjectStatus(localProj.id, localProj.status, localProj, localStatusMap, remoteStatusMap),
@@ -322,9 +330,9 @@ export async function createMidFinanceProject(data: {
 }): Promise<MidFinanceProject> {
   const newId = crypto.randomUUID();
   const now = new Date().toISOString();
-  const { data: userData } = await supabase.auth.getUser();
+  const sessionUser = await getSessionUser();
   const validTaskId = isUUID(data.task_id) ? data.task_id : null;
-  const validCreatedBy = isUUID(userData?.user?.id) ? userData?.user?.id : null;
+  const validCreatedBy = isUUID(sessionUser?.id) ? sessionUser?.id : null;
   const trimmedAddress = data.address?.trim() || undefined;
   const trimmedMobile = data.mobile_number?.trim() || undefined;
   const initialStatus = normalizeProjectStatus(data.status);
@@ -339,7 +347,7 @@ export async function createMidFinanceProject(data: {
     status: initialStatus,
     company_logo: data.company_logo,
     total_amount: Number(data.total_amount || 0),
-    created_by: userData?.user?.id,
+    created_by: sessionUser?.id,
     created_at: now,
     updated_at: now,
   };
@@ -416,8 +424,8 @@ export async function updateMidFinanceProjectStatus(
   }
 
   try {
-    const { data: userData } = await supabase.auth.getUser();
-    const uid = userData?.user?.id;
+    const sessionUser = await getSessionUser();
+    const uid = sessionUser?.id;
     if (uid) {
       const { data: settingsRow } = await supabase
         .from('user_settings')

@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase/client';
+import { getSessionUser } from '@/lib/supabase/authCache';
 import type { StorageQuota, Profile } from '@/types';
 
 export async function getUserAccountState(userId: string): Promise<{ isDisabled: boolean; approvalStatus: 'pending' | 'approved' }> {
@@ -40,11 +41,11 @@ export async function getProfile(userId: string): Promise<Profile | null> {
 
   // Auto-create default profile if missing to prevent 406 / null crashes
   try {
-    const { data: userData } = await supabase.auth.getUser();
+    const sessionUser = await getSessionUser();
     const defaultProfile = {
       id: userId,
-      full_name: userData.user?.user_metadata?.full_name || 'User',
-      username: userData.user?.email?.split('@')[0] || 'user',
+      full_name: sessionUser?.user_metadata?.full_name || 'User',
+      username: sessionUser?.email?.split('@')[0] || 'user',
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     };

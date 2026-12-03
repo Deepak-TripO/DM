@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase/client';
+import { getSessionUser } from '@/lib/supabase/authCache';
 
 export type FreelanceLeadStatus = 'Pending' | 'No Response' | 'Complete' | 'Follow up';
 
@@ -225,12 +226,12 @@ export async function addFreelanceLeadEntry(
  */
 async function checkCanModifyFreelanceLead(userId?: string): Promise<boolean> {
   try {
-    const { data: userData } = await supabase.auth.getUser();
-    if (userData?.user?.email?.trim().toLowerCase() === 'vishal@gmail.com') {
+    const sessionUser = await getSessionUser();
+    if (sessionUser?.email?.trim().toLowerCase() === 'vishal@gmail.com') {
       return true;
     }
-    if (!userId && userData?.user) {
-      userId = userData.user.id;
+    if (!userId && sessionUser) {
+      userId = sessionUser.id;
     }
   } catch {}
 

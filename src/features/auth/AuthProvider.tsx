@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, useCallback, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, useCallback, useRef, type ReactNode } from 'react';
 import type { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase/client';
 import { setupTaskPermissionsForUser } from '@/services/taskService';
@@ -25,10 +25,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const [isPendingApproval, setIsPendingApproval] = useState(false);
+  const validatedTokenRef = useRef<string | null>(null);
+  const inflightValidationRef = useRef<Promise<void> | null>(null);
 
   useEffect(() => {
     const validateSessionUser = async (currentSession: Session | null) => {
       if (!currentSession?.user) {
+        validatedTokenRef.current = null;
         setSession(null);
         setUser(null);
         setIsPendingApproval(false);
@@ -36,67 +39,87 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return;
       }
 
-      // Verify user token on server to detect revoked/invalid sessions and prevent 403 loops
-      const { data: userData, error: userError } = await supabase.auth.getUser();
-      if (userError || !userData?.user) {
-        await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
-        setSession(null);
-        setUser(null);
-        setIsPendingApproval(false);
+      const tokenKey = `${currentSession.user.id}:${currentSession.access_token}`;
+      if (validatedTokenRef.current === tokenKey) {
+        setSession(currentSession);
         setLoading(false);
         return;
       }
 
-      const verifiedUser = userData.user;
-      const { isDisabled, approvalStatus } = await getUserAccountState(verifiedUser.id);
-      if (isDisabled) {
-        await supabase.auth.signOut().catch(() => {});
-        setSession(null);
-        setUser(null);
-        setIsPendingApproval(false);
-        setLoading(false);
-        toast.error('Your account has been disabled. Please contact an administrator.');
-        return;
+      if (inflightValidationRef.current) {
+        await inflightValidationRef.current;
+        if (validatedTokenRef.current === tokenKey) return;
       }
 
-      if (approvalStatus === 'pending') {
-        setIsPendingApproval(true);
-      } else {
-        setIsPendingApproval(false);
-      }
+      const run = (async () => {
+        // Verify token on server and check account state in parallel instead of sequentially
+        const [{ data: userData, error: userError }, accountState] = await Promise.all([
+          supabase.auth.getUser(),
+          getUserAccountState(currentSession.user.id),
+        ]);
 
-      setSession(currentSession);
-      setUser(verifiedUser);
-
-      if (verifiedUser.email?.trim().toLowerCase() === 'admin@dm.com') {
-        setIsPendingApproval(false);
-        try {
-          await supabase.rpc('is_admin', { uid: verifiedUser.id });
-          await supabase.from('profiles').upsert(
-            {
-              id: verifiedUser.id,
-              full_name: 'Administrator',
-              username: 'admin',
-              role: 'admin',
-              approval_status: 'approved',
-              is_disabled: false,
-              updated_at: new Date().toISOString(),
-            },
-            { onConflict: 'id' }
-          );
-        } catch (err) {
-          console.warn('Error syncing admin credentials on session validation:', err);
+        if (userError || !userData?.user) {
+          validatedTokenRef.current = null;
+          await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
+          setSession(null);
+          setUser(null);
+          setIsPendingApproval(false);
+          setLoading(false);
+          return;
         }
-      }
 
-      if (verifiedUser.email?.trim().toLowerCase() === 'vishal@gmail.com') {
-        setupTaskPermissionsForUser(verifiedUser.id, ['tripo', 'freelance']);
-      }
-      if (verifiedUser.email?.trim().toLowerCase() === 'dibhakarsales@gmail.com') {
-        setIsPendingApproval(false);
-        await setupTaskPermissionsForUser(verifiedUser.id, ['projectlead']);
-      }
-      setLoading(false);
+        const verifiedUser = userData.user;
+        if (accountState.isDisabled) {
+          validatedTokenRef.current = null;
+          await supabase.auth.signOut().catch(() => {});
+          setSession(null);
+          setUser(null);
+          setIsPendingApproval(false);
+          setLoading(false);
+          toast.error('Your account has been disabled. Please contact an administrator.');
+          return;
+        }
+
+        const normalizedEmail = verifiedUser.email?.trim().toLowerCase() || '';
+        const isPresetApproved =
+          normalizedEmail === 'admin@dm.com' || normalizedEmail === 'dibhakarsales@gmail.com';
+
+        setIsPendingApproval(!isPresetApproved && accountState.approvalStatus === 'pending');
+        setSession(currentSession);
+        setUser(verifiedUser);
+        validatedTokenRef.current = tokenKey;
+        setLoading(false);
+
+        // Run idempotent background provisioning asynchronously so first render is never blocked
+        if (normalizedEmail === 'admin@dm.com') {
+          Promise.all([
+            supabase.rpc('is_admin', { uid: verifiedUser.id }),
+            supabase.from('profiles').upsert(
+              {
+                id: verifiedUser.id,
+                full_name: 'Administrator',
+                username: 'admin',
+                role: 'admin',
+                approval_status: 'approved',
+                is_disabled: false,
+                updated_at: new Date().toISOString(),
+              },
+              { onConflict: 'id' }
+            ),
+          ]).catch((err) => {
+            console.warn('Error syncing admin credentials on session validation:', err);
+          });
+        } else if (normalizedEmail === 'vishal@gmail.com') {
+          void setupTaskPermissionsForUser(verifiedUser.id, ['tripo', 'freelance']);
+        } else if (normalizedEmail === 'dibhakarsales@gmail.com') {
+          void setupTaskPermissionsForUser(verifiedUser.id, ['projectlead']);
+        }
+      })().finally(() => {
+        inflightValidationRef.current = null;
+      });
+
+      inflightValidationRef.current = run;
+      await run;
     };
 
     supabase.auth.getSession().then(({ data: { session }, error }) => {
@@ -106,14 +129,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(null);
         setLoading(false);
       } else {
-        validateSessionUser(session);
+        void validateSessionUser(session);
       }
     }).catch(() => {
       setLoading(false);
     });
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      validateSessionUser(session);
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_OUT') {
+        validatedTokenRef.current = null;
+      }
+      void validateSessionUser(session);
     });
 
     return () => subscription.unsubscribe();

@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   getFinanceEntries,
@@ -61,7 +61,6 @@ export function FinanceView({ task }: FinanceViewProps) {
   const { canAddEntry } = useFinanceAccess();
   const { sidebarOpen, toggleSidebar, hasSidebar } = useAppLayout();
   const navigate = useNavigate();
-  const location = useLocation();
   const queryClient = useQueryClient();
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -86,8 +85,7 @@ export function FinanceView({ task }: FinanceViewProps) {
   const { data: categories = ['Software', 'Document', 'ID Card', 'Seal', 'PAN'] } = useQuery({
     queryKey: ['financeCategories'],
     queryFn: getFinanceCategories,
-    staleTime: 0,
-    refetchOnMount: 'always',
+    staleTime: 1000 * 60 * 5,
   });
 
   // Form State
@@ -108,8 +106,7 @@ export function FinanceView({ task }: FinanceViewProps) {
     queryKey: ['financeItems', formData.category],
     queryFn: () => getFinanceItems(formData.category),
     enabled: !!formData.category,
-    staleTime: 0,
-    refetchOnMount: 'always',
+    staleTime: 1000 * 60 * 5,
   });
 
   // Auto-set default item when items load or category changes
@@ -189,17 +186,11 @@ export function FinanceView({ task }: FinanceViewProps) {
   const taskId = task?.id || 'finance';
 
   // Query Finance entries from Supabase
-  const { data: entries = [], isLoading, refetch } = useQuery({
+  const { data: entries = [], isLoading } = useQuery({
     queryKey: ['financeEntries', taskId, searchQuery, selectedCategory],
     queryFn: () => getFinanceEntries(taskId, searchQuery, selectedCategory),
-    staleTime: 0,
-    refetchOnMount: 'always',
+    staleTime: 1000 * 30,
   });
-
-  // Automatically refetch latest Finance records whenever location changes (e.g. user returns to Home)
-  useEffect(() => {
-    refetch();
-  }, [location.pathname, taskId, refetch]);
 
   const [expenseCardOpen, setExpenseCardOpen] = useState(false);
   const [exportModalOpen, setExportModalOpen] = useState(false);

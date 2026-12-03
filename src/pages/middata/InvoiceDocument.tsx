@@ -1,7 +1,5 @@
 import { forwardRef, useEffect, useRef, useState } from 'react';
 import { Globe, Mail, MapPin, Phone } from 'lucide-react';
-import jsPDF from 'jspdf';
-import { toPng } from 'html-to-image';
 import suppliedInvoiceTemplateImg from '@/assets/mid-data-invoice-template.jpg';
 import {
   DEFAULT_TEMPLATE_DEFAULTS,
@@ -87,6 +85,10 @@ function normalizeTextForComparison(text: string): string {
  * Generates and downloads an A4 PDF directly from the rendered invoice sheet at its dynamic height.
  */
 export async function exportInvoiceToPdf(element: HTMLElement, invoiceNumber: string): Promise<void> {
+  const [{ default: jsPDF }, { toPng }] = await Promise.all([
+    import('jspdf'),
+    import('html-to-image'),
+  ]);
   const captureHeight = Math.max(element.offsetHeight, element.scrollHeight, 600);
   const dataUrl = await toPng(element, {
     pixelRatio: 2.5,
@@ -135,6 +137,7 @@ export async function exportInvoiceToPdf(element: HTMLElement, invoiceNumber: st
  * Prints only the rendered invoice sheet cleanly onto A4 without sidebar or app UI.
  */
 export async function printInvoiceSheet(element: HTMLElement, invoiceNumber: string): Promise<void> {
+  const { toPng } = await import('html-to-image');
   const captureHeight = Math.max(element.offsetHeight, element.scrollHeight, 600);
   const dataUrl = await toPng(element, {
     pixelRatio: 2.5,

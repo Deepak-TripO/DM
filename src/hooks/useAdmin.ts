@@ -1,90 +1,55 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase/client';
 import { useAuth } from '@/features/auth/AuthProvider';
 
-export function useAdmin() {
-  const { user, loading: authLoading } = useAuth();
-  const [isAdmin, setIsAdmin] = useState(false);
-  const [loading, setLoading] = useState(true);
+async function resolveAdminStatus(userId: string, email?: string): Promise<boolean> {
+  if (email?.trim().toLowerCase() === 'admin@dm.com') {
+    return true;
+  }
 
-  const checkAdmin = useCallback(async () => {
-    if (authLoading) {
-      setLoading(true);
-      return;
+  try {
+    const { data: rpcAdmin, error: rpcError } = await supabase.rpc('is_admin', { uid: userId });
+    if (!rpcError && rpcAdmin === true) {
+      return true;
     }
 
-    if (!user) {
-      setIsAdmin(false);
-      setLoading(false);
-      return;
-    }
+    const [{ data: adminRow, error: adminErr }, { data: profileRow, error: profileErr }] =
+      await Promise.all([
+        supabase.from('admin_users').select('user_id').eq('user_id', userId).maybeSingle(),
+        supabase.from('profiles').select('role').eq('id', userId).maybeSingle(),
+      ]);
 
-    const userEmail = user.email?.trim().toLowerCase();
-    const isDefaultAdminEmail = userEmail === 'admin@dm.com';
+    if (!adminErr && adminRow) return true;
+    if (!profileErr && profileRow?.role?.trim().toLowerCase() === 'admin') return true;
+  } catch (err) {
+    console.warn('Error verifying admin permissions:', err);
+  }
 
-    // Fast path for default admin email to eliminate UI flicker / race condition
-    if (isDefaultAdminEmail) {
-      setIsAdmin(true);
-      setLoading(false);
-
-      // Ensure backend admin_users and profile records exist in background via SECURITY DEFINER RPC
-      try {
-        await supabase.rpc('is_admin', { uid: user.id });
-      } catch {
-        // Ignore background sync error
-      }
-      return;
-    }
-
-    try {
-      // Check 1: RPC is_admin function (SECURITY DEFINER)
-      const { data: rpcAdmin, error: rpcError } = await supabase.rpc('is_admin', { uid: user.id });
-
-      if (!rpcError && rpcAdmin === true) {
-        setIsAdmin(true);
-        setLoading(false);
-        return;
-      }
-
-      // Check 2: query admin_users table directly
-      const { data: adminRow, error: adminErr } = await supabase
-        .from('admin_users')
-        .select('user_id')
-        .eq('user_id', user.id)
-        .maybeSingle();
-
-      if (!adminErr && adminRow) {
-        setIsAdmin(true);
-        setLoading(false);
-        return;
-      }
-
-      // Check 3: query profiles table for role === 'admin'
-      const { data: profileRow, error: profileErr } = await supabase
-        .from('profiles')
-        .select('role')
-        .eq('id', user.id)
-        .maybeSingle();
-
-      if (!profileErr && profileRow && profileRow.role?.trim().toLowerCase() === 'admin') {
-        setIsAdmin(true);
-        setLoading(false);
-        return;
-      }
-
-      setIsAdmin(false);
-    } catch (err) {
-      console.warn('Error verifying admin permissions:', err);
-      setIsAdmin(false);
-    } finally {
-      setLoading(false);
-    }
-  }, [user, authLoading]);
-
-  useEffect(() => {
-    checkAdmin();
-  }, [checkAdmin]);
-
-  return { isAdmin, loading: loading || authLoading };
+  return false;
 }
 
+/**
+ * Shared React Query-cached admin status check so Sidebar, Nav, Finance, and Admin routes
+ * deduplicate admin verification into a single cached request per user session.
+ */
+export function useAdmin() {
+  const { user, loading: authLoading } = useAuth();
+  const isDefaultAdminEmail = user?.email?.trim().toLowerCase() === 'admin@dm.com';
+
+  const { data: queryAdmin = false, isLoading } = useQuery({
+    queryKey: ['isAdmin', user?.id],
+    queryFn: () => resolveAdminStatus(user!.id, user?.email),
+    enabled: Boolean(user?.id) && !isDefaultAdminEmail,
+    staleTime: 1000 * 60 * 5,
+    gcTime: 1000 * 60 * 15,
+  });
+
+  if (isDefaultAdminEmail) {
+    return { isAdmin: true, loading: authLoading };
+  }
+
+  return {
+    isAdmin: Boolean(user && queryAdmin),
+    loading: authLoading || (Boolean(user) && isLoading),
+  };
+}

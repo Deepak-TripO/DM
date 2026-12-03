@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase/client';
+import { getSessionUser } from '@/lib/supabase/authCache';
 import {
   getMidFinanceEntries,
   createMidFinanceEntry,
@@ -188,8 +189,8 @@ export async function getMidDataInvoiceTemplate(taskId: string): Promise<MidData
 
   let remotePrefTemplate: MidDataInvoiceTemplate | null = null;
   try {
-    const { data: userData } = await supabase.auth.getUser();
-    const uid = userData?.user?.id;
+    const sessionUser = await getSessionUser();
+    const uid = sessionUser?.id;
     if (uid) {
       const { data: settingsRow } = await supabase
         .from('user_settings')
@@ -298,7 +299,7 @@ export async function saveMidDataInvoiceTemplate(
   }
 
   try {
-    const uid = isUUID(userId) ? userId : (await supabase.auth.getUser()).data?.user?.id;
+    const uid = isUUID(userId) ? userId : (await getSessionUser())?.id;
     if (uid) {
       const { data: settingsRow } = await supabase
         .from('user_settings')
@@ -404,7 +405,7 @@ async function syncInvoicesToUserSettings(
   userId?: string
 ): Promise<void> {
   try {
-    const uid = isUUID(userId) ? userId : (await supabase.auth.getUser()).data?.user?.id;
+    const uid = isUUID(userId) ? userId : (await getSessionUser())?.id;
     if (!uid) return;
 
     const { data: settingsRow } = await supabase
@@ -460,28 +461,30 @@ export async function getMidDataInvoices(taskId: string): Promise<MidDataInvoice
     normalizeInvoiceRow
   );
 
-  let remotePrefList: MidDataInvoiceRecord[] = [];
-  try {
-    const { data: userData } = await supabase.auth.getUser();
-    const uid = userData?.user?.id;
-    if (uid) {
-      const { data: settingsRow } = await supabase
-        .from('user_settings')
-        .select('preferences')
-        .eq('user_id', uid)
-        .maybeSingle();
-      const prefs = (settingsRow?.preferences || {}) as Record<string, any>;
-      const rawMap = (prefs[USER_SETTINGS_INVOICES_KEY] || {}) as Record<string, MidDataInvoiceRecord[]>;
-      if (Array.isArray(rawMap[taskId])) {
-        remotePrefList = rawMap[taskId].map(normalizeInvoiceRow);
+  const fetchRemotePref = async (): Promise<MidDataInvoiceRecord[]> => {
+    try {
+      const sessionUser = await getSessionUser();
+      const uid = sessionUser?.id;
+      if (uid) {
+        const { data: settingsRow } = await supabase
+          .from('user_settings')
+          .select('preferences')
+          .eq('user_id', uid)
+          .maybeSingle();
+        const prefs = (settingsRow?.preferences || {}) as Record<string, any>;
+        const rawMap = (prefs[USER_SETTINGS_INVOICES_KEY] || {}) as Record<string, MidDataInvoiceRecord[]>;
+        if (Array.isArray(rawMap[taskId])) {
+          return rawMap[taskId].map(normalizeInvoiceRow);
+        }
       }
+    } catch {
+      // Ignore settings lookup errors
     }
-  } catch {
-    // Ignore settings lookup errors
-  }
+    return [];
+  };
 
-  let dbList: MidDataInvoiceRecord[] = [];
-  if (isUUID(taskId)) {
+  const fetchDbList = async (): Promise<MidDataInvoiceRecord[]> => {
+    if (!isUUID(taskId)) return [];
     try {
       const { data, error } = await supabase
         .from('mid_data_invoices')
@@ -490,12 +493,15 @@ export async function getMidDataInvoices(taskId: string): Promise<MidDataInvoice
         .order('created_at', { ascending: false });
 
       if (!error && data) {
-        dbList = (data as MidDataInvoiceRecord[]).map(normalizeInvoiceRow);
+        return (data as MidDataInvoiceRecord[]).map(normalizeInvoiceRow);
       }
     } catch {
       // Fall back to backup/local
     }
-  }
+    return [];
+  };
+
+  const [remotePrefList, dbList] = await Promise.all([fetchRemotePref(), fetchDbList()]);
 
   const byId = new Map<string, MidDataInvoiceRecord>();
   remotePrefList.forEach((inv) => byId.set(inv.id, inv));
