@@ -20,6 +20,9 @@ import { saveExportedFileToShared } from '../services/fileService';
 export interface SummaryData {
   deepakTotal: number;
   elumugamTotal: number;
+  midTotal?: number;
+  deepakMidTotal?: number;
+  elumugamMidTotal?: number;
   overallTotal: number;
 }
 
@@ -132,48 +135,36 @@ export const exportToPdf = async (entries: FinanceEntry[], summary: SummaryData)
 
   // --- MIDDLE SECTION: EXPENSE SUMMARY CARDS ---
   const summaryY = 38;
+  const pdfSummaryCards = [
+    { label: 'DEEPAK', value: summary.deepakTotal, isTotal: false },
+    { label: 'ELUMUGAM', value: summary.elumugamTotal, isTotal: false },
+    { label: 'MID AMOUNT', value: summary.midTotal || 0, isTotal: false },
+    { label: 'DEEPAK+MID', value: summary.deepakMidTotal || 0, isTotal: false },
+    { label: 'ELUMUGAM+MID', value: summary.elumugamMidTotal || 0, isTotal: false },
+    { label: 'TOTAL AMOUNT', value: summary.overallTotal, isTotal: true },
+  ];
 
-  // Card 1: Deepak Amount
-  doc.setFillColor(241, 245, 249); // slate-100
-  doc.setDrawColor(226, 232, 240);
-  doc.roundedRect(18, summaryY, 78, 17, 4, 4, 'FD');
+  pdfSummaryCards.forEach((card, idx) => {
+    const x = 18 + idx * 43.8;
+    const width = 40.0;
+    if (card.isTotal) {
+      doc.setFillColor(239, 246, 255); // blue-50
+      doc.setDrawColor(191, 219, 254);
+    } else {
+      doc.setFillColor(241, 245, 249); // slate-100
+      doc.setDrawColor(226, 232, 240);
+    }
+    doc.roundedRect(x, summaryY, width, 17, 3, 3, 'FD');
 
-  doc.setFontSize(7.5);
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(100, 116, 139);
-  doc.text('DEEPAK AMOUNT', 24, summaryY + 6);
-  doc.setFontSize(12);
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(15, 23, 42);
-  doc.text(formatCurrencyPdf(summary.deepakTotal), 24, summaryY + 13);
-
-  // Card 2: Elumugam Amount
-  doc.setFillColor(241, 245, 249);
-  doc.setDrawColor(226, 232, 240);
-  doc.roundedRect(101, summaryY, 78, 17, 4, 4, 'FD');
-
-  doc.setFontSize(7.5);
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(100, 116, 139);
-  doc.text('ELUMUGAM AMOUNT', 107, summaryY + 6);
-  doc.setFontSize(12);
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(15, 23, 42);
-  doc.text(formatCurrencyPdf(summary.elumugamTotal), 107, summaryY + 13);
-
-  // Card 3: Total Amount
-  doc.setFillColor(239, 246, 255); // blue-50
-  doc.setDrawColor(191, 219, 254);
-  doc.roundedRect(184, summaryY, 93, 17, 4, 4, 'FD');
-
-  doc.setFontSize(7.5);
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(37, 99, 235);
-  doc.text('TOTAL AMOUNT', 190, summaryY + 6);
-  doc.setFontSize(12);
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(37, 99, 235);
-  doc.text(formatCurrencyPdf(summary.overallTotal), 190, summaryY + 13);
+    doc.setFontSize(6);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(card.isTotal ? 37 : 100, card.isTotal ? 99 : 116, card.isTotal ? 235 : 139);
+    doc.text(card.label, x + 3, summaryY + 5.5);
+    doc.setFontSize(9.5);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(card.isTotal ? 37 : 15, card.isTotal ? 99 : 23, card.isTotal ? 235 : 42);
+    doc.text(formatCurrencyPdf(card.value), x + 3, summaryY + 12.8);
+  });
 
   // --- BOTTOM SECTION: FINANCE TABLE ---
   const tableRows = entries.map((entry, index) => [
@@ -331,18 +322,30 @@ export const exportToJpg = async (entries: FinanceEntry[], summary: SummaryData)
       </div>
 
       <!-- Expense Summary Box -->
-      <div style="display: flex; gap: 16px; margin-bottom: 28px;">
-        <div style="flex: 1; background-color: #f1f5f9; padding: 16px; border-radius: 16px; border: 1px solid #e2e8f0;">
-          <div style="font-size: 11px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em;">Deepak Amount</div>
-          <div style="font-size: 18px; font-weight: 900; color: #0f172a; margin-top: 4px;">${formatCurrency(summary.deepakTotal)}</div>
+      <div style="display: flex; gap: 10px; margin-bottom: 28px;">
+        <div style="flex: 1; background-color: #f1f5f9; padding: 12px; border-radius: 14px; border: 1px solid #e2e8f0;">
+          <div style="font-size: 9px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 0.04em;">Deepak Amount</div>
+          <div style="font-size: 15px; font-weight: 900; color: #0f172a; margin-top: 4px;">${formatCurrency(summary.deepakTotal)}</div>
         </div>
-        <div style="flex: 1; background-color: #f1f5f9; padding: 16px; border-radius: 16px; border: 1px solid #e2e8f0;">
-          <div style="font-size: 11px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em;">Elumugam Amount</div>
-          <div style="font-size: 18px; font-weight: 900; color: #0f172a; margin-top: 4px;">${formatCurrency(summary.elumugamTotal)}</div>
+        <div style="flex: 1; background-color: #f1f5f9; padding: 12px; border-radius: 14px; border: 1px solid #e2e8f0;">
+          <div style="font-size: 9px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 0.04em;">Elumugam Amount</div>
+          <div style="font-size: 15px; font-weight: 900; color: #0f172a; margin-top: 4px;">${formatCurrency(summary.elumugamTotal)}</div>
         </div>
-        <div style="flex: 1; background-color: #eff6ff; padding: 16px; border-radius: 16px; border: 1px solid #bfdbfe;">
-          <div style="font-size: 11px; font-weight: 800; color: #2563eb; text-transform: uppercase; letter-spacing: 0.05em;">Total Amount</div>
-          <div style="font-size: 20px; font-weight: 900; color: #2563eb; margin-top: 4px;">${formatCurrency(summary.overallTotal)}</div>
+        <div style="flex: 1; background-color: #f1f5f9; padding: 12px; border-radius: 14px; border: 1px solid #e2e8f0;">
+          <div style="font-size: 9px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 0.04em;">MID Amount</div>
+          <div style="font-size: 15px; font-weight: 900; color: #0f172a; margin-top: 4px;">${formatCurrency(summary.midTotal || 0)}</div>
+        </div>
+        <div style="flex: 1; background-color: #f1f5f9; padding: 12px; border-radius: 14px; border: 1px solid #e2e8f0;">
+          <div style="font-size: 9px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 0.04em;">Deepak + MID Total</div>
+          <div style="font-size: 15px; font-weight: 900; color: #0f172a; margin-top: 4px;">${formatCurrency(summary.deepakMidTotal || 0)}</div>
+        </div>
+        <div style="flex: 1; background-color: #f1f5f9; padding: 12px; border-radius: 14px; border: 1px solid #e2e8f0;">
+          <div style="font-size: 9px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 0.04em;">Elumugam + MID Total</div>
+          <div style="font-size: 15px; font-weight: 900; color: #0f172a; margin-top: 4px;">${formatCurrency(summary.elumugamMidTotal || 0)}</div>
+        </div>
+        <div style="flex: 1; background-color: #eff6ff; padding: 12px; border-radius: 14px; border: 1px solid #bfdbfe;">
+          <div style="font-size: 9px; font-weight: 800; color: #2563eb; text-transform: uppercase; letter-spacing: 0.04em;">Total Amount</div>
+          <div style="font-size: 17px; font-weight: 900; color: #2563eb; margin-top: 4px;">${formatCurrency(summary.overallTotal)}</div>
         </div>
       </div>
 
@@ -466,6 +469,54 @@ export const exportToDocx = async (entries: FinanceEntry[], summary: SummaryData
               new Paragraph({
                 children: [
                   new TextRun({ text: formatCurrency(summary.elumugamTotal), bold: true, size: 24, color: '0F172A' }),
+                ],
+              }),
+            ],
+          }),
+          new TableCell({
+            borders: borderSingle,
+            shading: { fill: 'F1F5F9' },
+            children: [
+              new Paragraph({
+                children: [
+                  new TextRun({ text: 'MID Amount', bold: true, size: 18, color: '64748B' }),
+                ],
+              }),
+              new Paragraph({
+                children: [
+                  new TextRun({ text: formatCurrency(summary.midTotal || 0), bold: true, size: 24, color: '0F172A' }),
+                ],
+              }),
+            ],
+          }),
+          new TableCell({
+            borders: borderSingle,
+            shading: { fill: 'F1F5F9' },
+            children: [
+              new Paragraph({
+                children: [
+                  new TextRun({ text: 'Deepak + MID Total', bold: true, size: 18, color: '64748B' }),
+                ],
+              }),
+              new Paragraph({
+                children: [
+                  new TextRun({ text: formatCurrency(summary.deepakMidTotal || 0), bold: true, size: 24, color: '0F172A' }),
+                ],
+              }),
+            ],
+          }),
+          new TableCell({
+            borders: borderSingle,
+            shading: { fill: 'F1F5F9' },
+            children: [
+              new Paragraph({
+                children: [
+                  new TextRun({ text: 'Elumugam + MID Total', bold: true, size: 18, color: '64748B' }),
+                ],
+              }),
+              new Paragraph({
+                children: [
+                  new TextRun({ text: formatCurrency(summary.elumugamMidTotal || 0), bold: true, size: 24, color: '0F172A' }),
                 ],
               }),
             ],

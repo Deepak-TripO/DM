@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useCallback } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
@@ -18,6 +18,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { ProjectLeadEntryModal, type ProjectLeadFormValues } from './ProjectLeadEntryModal';
 import { ProjectLeadUpdateModal } from './ProjectLeadUpdateModal';
+import { ProjectLeadCommercialSection } from './ProjectLeadCommercialSection';
 import {
   Search,
   Plus,
@@ -65,6 +66,15 @@ export function ProjectLeadView({ task }: ProjectLeadViewProps) {
   const location = useLocation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+
+  const [activeSection, setActiveSection] = useState<'student' | 'commercial'>('student');
+  const [commercialCounts, setCommercialCounts] = useState({ shown: 0, total: 0 });
+  const handleCommercialCountChange = useCallback(
+    (counts: { shown: number; total: number }) => {
+      setCommercialCounts(counts);
+    },
+    []
+  );
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedStatus, setSelectedStatus] = useState<string>('All');
@@ -231,7 +241,7 @@ export function ProjectLeadView({ task }: ProjectLeadViewProps) {
         />
 
         <main className="flex-1 space-y-5 px-3 py-4 sm:px-4 md:px-6 md:py-5 w-full pb-8 min-w-0">
-          {/* Page Title & Entry Count */}
+          {/* Page Title, Entry Count & Student/Commercial Section Toggle */}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl neu-pressed text-blue-500">
@@ -242,14 +252,61 @@ export function ProjectLeadView({ task }: ProjectLeadViewProps) {
                   {task.name}
                 </h1>
                 <p className="text-xs font-semibold text-[var(--color-text-secondary)]">
-                  Showing {filteredEntries.length} of {entries.length}{' '}
-                  {entries.length === 1 ? 'entry' : 'entries'}
+                  {activeSection === 'student'
+                    ? `Showing ${filteredEntries.length} of ${entries.length} ${
+                        entries.length === 1 ? 'entry' : 'entries'
+                      }`
+                    : `Showing ${commercialCounts.shown} of ${commercialCounts.total} ${
+                        commercialCounts.total === 1
+                          ? 'commercial entry'
+                          : 'commercial entries'
+                      }`}
                 </p>
               </div>
             </div>
+
+            <div
+              className="inline-flex items-center rounded-2xl neu-pressed p-1 gap-1 shrink-0"
+              role="tablist"
+              aria-label="Project Lead sections"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeSection === 'student'}
+                onClick={() => setActiveSection('student')}
+                className={`px-4 py-2 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
+                  activeSection === 'student'
+                    ? 'neu-btn-primary text-white shadow-sm'
+                    : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'
+                }`}
+              >
+                Student
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeSection === 'commercial'}
+                onClick={() => setActiveSection('commercial')}
+                className={`px-4 py-2 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
+                  activeSection === 'commercial'
+                    ? 'neu-btn-primary text-white shadow-sm'
+                    : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'
+                }`}
+              >
+                Commercial
+              </button>
+            </div>
           </div>
 
-          {/* Search Bar, Filter Options, and Entry Action Toolbar */}
+          {activeSection === 'commercial' ? (
+            <ProjectLeadCommercialSection
+              taskId={task.id}
+              onCountChange={handleCommercialCountChange}
+            />
+          ) : (
+            <>
+              {/* Search Bar, Filter Options, and Entry Action Toolbar */}
           <div className="flex flex-col gap-3">
             {/* Desktop Toolbar */}
             <div className="hidden md:flex items-center justify-between gap-3">
@@ -584,6 +641,8 @@ export function ProjectLeadView({ task }: ProjectLeadViewProps) {
                 </table>
               </div>
             </div>
+          )}
+            </>
           )}
         </main>
       </div>

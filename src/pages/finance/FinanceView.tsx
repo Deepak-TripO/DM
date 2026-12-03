@@ -13,6 +13,8 @@ import {
   addFinanceItem,
   deleteFinanceItem,
   subscribeToFinanceChange,
+  FINANCE_PERSON_ROLES,
+  calculateFinanceExpenseSummary,
 } from '@/services/financeService';
 import type { FinanceEntry } from '@/services/financeService';
 import type { TaskItem } from '@/services/taskService';
@@ -98,6 +100,7 @@ export function FinanceView({ task }: FinanceViewProps) {
     amount: '',
     elumugamAmount: '',
     deepakAmount: '',
+    midAmount: '',
   });
 
   // Query Items for selected Form Category
@@ -238,11 +241,7 @@ export function FinanceView({ task }: FinanceViewProps) {
     }
 
     // Recalculate summary totals for the exported dataset
-    const summary = {
-      overallTotal: exportEntries.reduce((acc, curr) => acc + (Number(curr.amount) || 0), 0),
-      deepakTotal: exportEntries.reduce((acc, curr) => acc + (Number(curr.deepak_amount) || 0), 0),
-      elumugamTotal: exportEntries.reduce((acc, curr) => acc + (Number(curr.elumugam_amount) || 0), 0),
-    };
+    const summary = calculateFinanceExpenseSummary(exportEntries);
 
     return { entries: exportEntries, summary };
   };
@@ -295,34 +294,15 @@ export function FinanceView({ task }: FinanceViewProps) {
     }
   };
 
-  // Calculate Expense amounts (Deepak Amount, Elumugam Amount, Total Amount)
-  const { expenseDeepakTotal, expenseElumugamTotal, expenseOverallTotal } = useMemo(() => {
-    let deepak = 0;
-    let elumugam = 0;
-
-    entries.forEach((entry) => {
-      const amt = Number(entry.amount) || 0;
-      const p = (entry.person || '').trim();
-
-      if (entry.deepak_amount != null || entry.elumugam_amount != null) {
-        deepak += Number(entry.deepak_amount) || 0;
-        elumugam += Number(entry.elumugam_amount) || 0;
-      } else if (p === 'Deepak') {
-        deepak += amt;
-      } else if (p === 'Elumugam') {
-        elumugam += amt;
-      } else if (p === 'Elumugam+Deepak' || p === 'Elumugam + Deepak') {
-        deepak += amt / 2;
-        elumugam += amt / 2;
-      }
-    });
-
-    return {
-      expenseDeepakTotal: deepak,
-      expenseElumugamTotal: elumugam,
-      expenseOverallTotal: deepak + elumugam,
-    };
-  }, [entries]);
+  // Calculate Expense amounts separately for Deepak, Elumugam, MID, and combined role subtotals
+  const {
+    deepakTotal: expenseDeepakTotal,
+    elumugamTotal: expenseElumugamTotal,
+    midTotal: expenseMidTotal,
+    deepakMidTotal: expenseDeepakMidTotal,
+    elumugamMidTotal: expenseElumugamMidTotal,
+    overallTotal: expenseOverallTotal,
+  } = useMemo(() => calculateFinanceExpenseSummary(entries), [entries]);
 
   // Entry Mutations
   const createMutation = useMutation({
@@ -371,6 +351,7 @@ export function FinanceView({ task }: FinanceViewProps) {
       amount: '',
       elumugamAmount: '',
       deepakAmount: '',
+      midAmount: '',
     });
   };
 
@@ -394,10 +375,21 @@ export function FinanceView({ task }: FinanceViewProps) {
       amount: String(entry.amount || ''),
       elumugamAmount: entry.elumugam_amount != null ? String(entry.elumugam_amount) : '',
       deepakAmount: entry.deepak_amount != null ? String(entry.deepak_amount) : '',
+      midAmount: entry.mid_amount != null ? String(entry.mid_amount) : '',
     });
   };
 
   const isBothPersons = formData.person === 'Elumugam+Deepak' || formData.person === 'Elumugam + Deepak';
+  const isMidOnly = formData.person === 'MID';
+  const isDeepakMid = formData.person === 'Deepak + MID';
+  const isElumugamMid = formData.person === 'Elumugam + MID';
+
+  const handlePersonChange = (nextPerson: string) => {
+    setFormData((prev) => ({
+      ...prev,
+      person: nextPerson,
+    }));
+  };
 
   const handleFormSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -413,6 +405,7 @@ export function FinanceView({ task }: FinanceViewProps) {
     let finalTotal = 0;
     let finalElumugamAmt: number | null = null;
     let finalDeepakAmt: number | null = null;
+    let finalMidAmt: number | null = null;
 
     if (isBothPersons) {
       if (!formData.elumugamAmount || !formData.deepakAmount) {
@@ -428,6 +421,47 @@ export function FinanceView({ task }: FinanceViewProps) {
       finalElumugamAmt = eVal;
       finalDeepakAmt = dVal;
       finalTotal = eVal + dVal;
+    } else if (isDeepakMid) {
+      if (formData.deepakAmount === '' || formData.midAmount === '') {
+        toast.error('Please enter both Deepak Amount and MID Amount.');
+        return;
+      }
+      const dVal = parseFloat(formData.deepakAmount);
+      const mVal = parseFloat(formData.midAmount);
+      if (isNaN(dVal) || dVal < 0 || isNaN(mVal) || mVal < 0) {
+        toast.error('Please enter valid non-negative amounts.');
+        return;
+      }
+      finalDeepakAmt = dVal;
+      finalMidAmt = mVal;
+      finalElumugamAmt = null;
+      finalTotal = Number((dVal + mVal).toFixed(2));
+    } else if (isElumugamMid) {
+      if (formData.elumugamAmount === '' || formData.midAmount === '') {
+        toast.error('Please enter both Elumugam Amount and MID Amount.');
+        return;
+      }
+      const eVal = parseFloat(formData.elumugamAmount);
+      const mVal = parseFloat(formData.midAmount);
+      if (isNaN(eVal) || eVal < 0 || isNaN(mVal) || mVal < 0) {
+        toast.error('Please enter valid non-negative amounts.');
+        return;
+      }
+      finalElumugamAmt = eVal;
+      finalMidAmt = mVal;
+      finalDeepakAmt = null;
+      finalTotal = Number((eVal + mVal).toFixed(2));
+    } else if (isMidOnly) {
+      const rawMid = formData.midAmount !== '' ? formData.midAmount : formData.amount;
+      const val = parseFloat(rawMid);
+      if (rawMid.trim() === '' || isNaN(val) || val < 0) {
+        toast.error('Please enter a valid non-negative MID amount.');
+        return;
+      }
+      finalMidAmt = val;
+      finalElumugamAmt = null;
+      finalDeepakAmt = null;
+      finalTotal = val;
     } else if (formData.person === 'Elumugam') {
       const val = parseFloat(formData.elumugamAmount || formData.amount);
       if (isNaN(val) || val < 0) {
@@ -458,6 +492,7 @@ export function FinanceView({ task }: FinanceViewProps) {
           amount: finalTotal,
           elumugam_amount: finalElumugamAmt,
           deepak_amount: finalDeepakAmt,
+          mid_amount: finalMidAmt,
         },
       });
     } else {
@@ -471,6 +506,7 @@ export function FinanceView({ task }: FinanceViewProps) {
         amount: finalTotal,
         elumugam_amount: finalElumugamAmt,
         deepak_amount: finalDeepakAmt,
+        mid_amount: finalMidAmt,
         created_by: user?.id,
       });
     }
@@ -787,6 +823,20 @@ export function FinanceView({ task }: FinanceViewProps) {
               <span className="uppercase tracking-wider font-extrabold">Elumugam Amount</span>
               <span className="text-sm font-black text-[var(--color-text-primary)]">{formatCurrency(expenseElumugamTotal)}</span>
             </div>
+            <div className="flex items-center justify-between p-2.5 rounded-xl neu-pressed">
+              <span className="uppercase tracking-wider font-extrabold">MID Amount</span>
+              <span className="text-sm font-black text-[var(--color-text-primary)]">{formatCurrency(expenseMidTotal)}</span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-0.5">
+              <div className="flex items-center justify-between p-2.5 rounded-xl neu-pressed">
+                <span className="uppercase tracking-wider font-extrabold text-[11px]">Deepak + MID Total</span>
+                <span className="text-sm font-black text-[var(--color-text-primary)]">{formatCurrency(expenseDeepakMidTotal)}</span>
+              </div>
+              <div className="flex items-center justify-between p-2.5 rounded-xl neu-pressed">
+                <span className="uppercase tracking-wider font-extrabold text-[11px]">Elumugam + MID Total</span>
+                <span className="text-sm font-black text-[var(--color-text-primary)]">{formatCurrency(expenseElumugamMidTotal)}</span>
+              </div>
+            </div>
             <div className="flex items-center justify-between p-2.5 rounded-xl neu-pressed border border-[var(--color-primary)]/30 bg-[var(--color-primary)]/5">
               <span className="text-xs font-black uppercase tracking-wider text-[var(--color-text-primary)]">Total Amount</span>
               <span className="text-base font-black text-[var(--color-primary)]">{formatCurrency(expenseOverallTotal)}</span>
@@ -1025,6 +1075,34 @@ export function FinanceView({ task }: FinanceViewProps) {
                 <span className="text-xs font-bold text-[var(--color-text-primary)]">{viewingEntry.person}</span>
               </div>
 
+              {/* Separate Component Breakdown when applicable */}
+              {(viewingEntry.person === 'Deepak + MID' || viewingEntry.person === 'Elumugam + MID') && (
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div className="p-3 rounded-2xl neu-pressed flex items-center justify-between">
+                    <span className="text-[var(--color-text-secondary)] uppercase tracking-wider text-[10px] font-extrabold">
+                      {viewingEntry.person === 'Deepak + MID' ? 'Deepak' : 'Elumugam'}
+                    </span>
+                    <span className="text-xs font-black text-[var(--color-text-primary)]">
+                      {formatCurrency(
+                        Number(
+                          viewingEntry.person === 'Deepak + MID'
+                            ? viewingEntry.deepak_amount
+                            : viewingEntry.elumugam_amount
+                        ) || 0
+                      )}
+                    </span>
+                  </div>
+                  <div className="p-3 rounded-2xl neu-pressed flex items-center justify-between">
+                    <span className="text-[var(--color-text-secondary)] uppercase tracking-wider text-[10px] font-extrabold">
+                      MID
+                    </span>
+                    <span className="text-xs font-black text-[var(--color-text-primary)]">
+                      {formatCurrency(Number(viewingEntry.mid_amount) || 0)}
+                    </span>
+                  </div>
+                </div>
+              )}
+
               {/* Amount */}
               <div className="p-3.5 rounded-2xl neu-pressed border border-[var(--color-primary)]/30 bg-[var(--color-primary)]/5 flex items-center justify-between">
                 <span className="text-xs font-black uppercase tracking-wider text-[var(--color-text-primary)]">Total Amount</span>
@@ -1183,24 +1261,31 @@ export function FinanceView({ task }: FinanceViewProps) {
                 />
               </div>
 
-              {/* Person Dropdown */}
+              {/* Person Role Dropdown */}
               <div>
                 <label className="mb-1 block text-[var(--color-text-secondary)] uppercase tracking-wider">
-                  Person *
+                  Person Role *
                 </label>
                 <select
                   value={formData.person}
-                  onChange={(e) => setFormData({ ...formData, person: e.target.value })}
+                  onChange={(e) => handlePersonChange(e.target.value)}
                   required
                   className="w-full rounded-xl neu-input px-3 py-2.5 text-sm text-[var(--color-text-primary)] font-semibold"
                 >
-                  <option value="Deepak">Deepak</option>
-                  <option value="Elumugam">Elumugam</option>
-                  <option value="Elumugam+Deepak">Elumugam+Deepak</option>
+                  {FINANCE_PERSON_ROLES.map((role) => (
+                    <option key={role} value={role}>
+                      {role}
+                    </option>
+                  ))}
+                  {!FINANCE_PERSON_ROLES.includes(
+                    formData.person as (typeof FINANCE_PERSON_ROLES)[number]
+                  ) && (
+                    <option value={formData.person}>{formData.person}</option>
+                  )}
                 </select>
               </div>
 
-              {/* Amount Inputs — Dynamic per Person */}
+              {/* Amount Inputs — Dynamic per Person Role */}
               {isBothPersons ? (
                 <div className="space-y-3">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1238,6 +1323,110 @@ export function FinanceView({ task }: FinanceViewProps) {
                   <div className="rounded-xl neu-pressed p-3 flex items-center justify-between text-xs font-black text-[var(--color-primary)] border border-[var(--color-primary)]/20">
                     <span className="uppercase tracking-wider">Total</span>
                     <span className="text-base">{formatCurrency((parseFloat(formData.elumugamAmount) || 0) + (parseFloat(formData.deepakAmount) || 0))}</span>
+                  </div>
+                </div>
+              ) : isDeepakMid ? (
+                <div className="space-y-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="mb-1 block text-[var(--color-text-secondary)] uppercase tracking-wider">
+                        1. Deepak Amount (₹) *
+                      </label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        value={formData.deepakAmount}
+                        onChange={(e) => setFormData({ ...formData, deepakAmount: e.target.value })}
+                        placeholder="0.00"
+                        required
+                        className="w-full rounded-xl neu-input px-3.5 py-2.5 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] font-bold"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-[var(--color-text-secondary)] uppercase tracking-wider">
+                        2. MID Amount (₹) *
+                      </label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        value={formData.midAmount}
+                        onChange={(e) => setFormData({ ...formData, midAmount: e.target.value })}
+                        placeholder="0.00"
+                        required
+                        className="w-full rounded-xl neu-input px-3.5 py-2.5 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] font-bold"
+                      />
+                    </div>
+                  </div>
+                  <div className="rounded-xl neu-pressed p-3 flex items-center justify-between text-xs font-black text-[var(--color-primary)] border border-[var(--color-primary)]/20">
+                    <span className="uppercase tracking-wider">Total Amount</span>
+                    <span className="text-base">
+                      {formatCurrency((parseFloat(formData.deepakAmount) || 0) + (parseFloat(formData.midAmount) || 0))}
+                    </span>
+                  </div>
+                </div>
+              ) : isElumugamMid ? (
+                <div className="space-y-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="mb-1 block text-[var(--color-text-secondary)] uppercase tracking-wider">
+                        1. Elumugam Amount (₹) *
+                      </label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        value={formData.elumugamAmount}
+                        onChange={(e) => setFormData({ ...formData, elumugamAmount: e.target.value })}
+                        placeholder="0.00"
+                        required
+                        className="w-full rounded-xl neu-input px-3.5 py-2.5 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] font-bold"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-[var(--color-text-secondary)] uppercase tracking-wider">
+                        2. MID Amount (₹) *
+                      </label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        value={formData.midAmount}
+                        onChange={(e) => setFormData({ ...formData, midAmount: e.target.value })}
+                        placeholder="0.00"
+                        required
+                        className="w-full rounded-xl neu-input px-3.5 py-2.5 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] font-bold"
+                      />
+                    </div>
+                  </div>
+                  <div className="rounded-xl neu-pressed p-3 flex items-center justify-between text-xs font-black text-[var(--color-primary)] border border-[var(--color-primary)]/20">
+                    <span className="uppercase tracking-wider">Total Amount</span>
+                    <span className="text-base">
+                      {formatCurrency((parseFloat(formData.elumugamAmount) || 0) + (parseFloat(formData.midAmount) || 0))}
+                    </span>
+                  </div>
+                </div>
+              ) : isMidOnly ? (
+                <div className="space-y-3">
+                  <div>
+                    <label className="mb-1 block text-[var(--color-text-secondary)] uppercase tracking-wider">
+                      MID Amount (₹) *
+                    </label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={formData.midAmount}
+                      onChange={(e) => setFormData({ ...formData, midAmount: e.target.value })}
+                      placeholder="0.00"
+                      required
+                      className="w-full rounded-xl neu-input px-3.5 py-2.5 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] font-bold"
+                    />
+                  </div>
+                  <div className="rounded-xl neu-pressed p-3 flex items-center justify-between text-xs font-black text-[var(--color-primary)] border border-[var(--color-primary)]/20">
+                    <span className="uppercase tracking-wider">Total</span>
+                    <span className="text-base">{formatCurrency(parseFloat(formData.midAmount) || 0)}</span>
                   </div>
                 </div>
               ) : formData.person === 'Elumugam' ? (

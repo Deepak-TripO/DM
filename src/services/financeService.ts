@@ -12,11 +12,89 @@ export interface FinanceEntry {
   amount: number;
   elumugam_amount?: number | null;
   deepak_amount?: number | null;
+  mid_amount?: number | null;
   is_deleted?: boolean;
   deleted_at?: string | null;
   created_by?: string;
   created_at?: string;
   updated_at?: string;
+}
+
+export const FINANCE_PERSON_ROLES = [
+  'Deepak',
+  'Elumugam',
+  'MID',
+  'Deepak + MID',
+  'Elumugam + MID',
+  'Elumugam+Deepak',
+] as const;
+
+export interface FinanceExpenseSummary {
+  deepakTotal: number;
+  elumugamTotal: number;
+  midTotal: number;
+  deepakMidTotal: number;
+  elumugamMidTotal: number;
+  overallTotal: number;
+}
+
+/**
+ * Aggregates Finance expense totals separately per component (Deepak, Elumugam, MID)
+ * plus combined role subtotals (Deepak + MID Total, Elumugam + MID Total) without double counting.
+ */
+export function calculateFinanceExpenseSummary(entries: FinanceEntry[]): FinanceExpenseSummary {
+  let deepak = 0;
+  let elumugam = 0;
+  let mid = 0;
+  let deepakMid = 0;
+  let elumugamMid = 0;
+
+  entries.forEach((entry) => {
+    const amt = Number(entry.amount) || 0;
+    const p = (entry.person || '').trim();
+
+    if (p === 'MID') {
+      const mComp = entry.mid_amount != null ? Number(entry.mid_amount) || 0 : amt;
+      mid += mComp;
+    } else if (p === 'Deepak + MID') {
+      const dComp = entry.deepak_amount != null ? Number(entry.deepak_amount) || 0 : 0;
+      const mComp =
+        entry.mid_amount != null
+          ? Number(entry.mid_amount) || 0
+          : Math.max(0, Number((amt - dComp).toFixed(2)));
+      deepak += dComp;
+      mid += mComp;
+      deepakMid += dComp + mComp;
+    } else if (p === 'Elumugam + MID') {
+      const eComp = entry.elumugam_amount != null ? Number(entry.elumugam_amount) || 0 : 0;
+      const mComp =
+        entry.mid_amount != null
+          ? Number(entry.mid_amount) || 0
+          : Math.max(0, Number((amt - eComp).toFixed(2)));
+      elumugam += eComp;
+      mid += mComp;
+      elumugamMid += eComp + mComp;
+    } else if (entry.deepak_amount != null || entry.elumugam_amount != null) {
+      deepak += Number(entry.deepak_amount) || 0;
+      elumugam += Number(entry.elumugam_amount) || 0;
+    } else if (p === 'Deepak') {
+      deepak += amt;
+    } else if (p === 'Elumugam') {
+      elumugam += amt;
+    } else if (p === 'Elumugam+Deepak' || p === 'Elumugam + Deepak') {
+      deepak += amt / 2;
+      elumugam += amt / 2;
+    }
+  });
+
+  return {
+    deepakTotal: deepak,
+    elumugamTotal: elumugam,
+    midTotal: mid,
+    deepakMidTotal: deepakMid,
+    elumugamMidTotal: elumugamMid,
+    overallTotal: deepak + elumugam + mid,
+  };
 }
 
 export const DEFAULT_FINANCE_CATEGORIES = [
@@ -168,6 +246,118 @@ export async function deleteFinanceItem(category: string, itemName: string): Pro
 }
 
 const ENTRIES_STORAGE_KEY = 'dm_finance_entries_data';
+const MID_AMOUNTS_STORAGE_KEY = 'dm_finance_mid_amounts';
+const USER_SETTINGS_FINANCE_MID_KEY = 'finance_entry_mid_amounts';
+
+function getLocalMidAmountMap(): Record<string, number> {
+  try {
+    const raw = localStorage.getItem(MID_AMOUNTS_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function setLocalMidAmountMap(map: Record<string, number>): void {
+  try {
+    localStorage.setItem(MID_AMOUNTS_STORAGE_KEY, JSON.stringify(map));
+  } catch {}
+}
+
+async function getRemoteMidAmountMap(): Promise<Record<string, number>> {
+  try {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return {};
+    const { data: settingsRow } = await supabase
+      .from('user_settings')
+      .select('preferences')
+      .eq('user_id', user.id)
+      .maybeSingle();
+    const prefs = (settingsRow?.preferences || {}) as Record<string, unknown>;
+    const rawMap = prefs[USER_SETTINGS_FINANCE_MID_KEY];
+    return rawMap && typeof rawMap === 'object' ? (rawMap as Record<string, number>) : {};
+  } catch {
+    return {};
+  }
+}
+
+async function syncMidAmountBackup(entryId: string, midAmount: number | null | undefined): Promise<void> {
+  const localMap = getLocalMidAmountMap();
+  if (midAmount != null) {
+    localMap[entryId] = Number(midAmount);
+  } else {
+    delete localMap[entryId];
+  }
+  setLocalMidAmountMap(localMap);
+
+  try {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+    const { data: settingsRow } = await supabase
+      .from('user_settings')
+      .select('preferences')
+      .eq('user_id', user.id)
+      .maybeSingle();
+    const existingPrefs = (settingsRow?.preferences as Record<string, any>) || {};
+    const existingMidMap = {
+      ...((existingPrefs[USER_SETTINGS_FINANCE_MID_KEY] || {}) as Record<string, number>),
+    };
+    if (midAmount != null) {
+      existingMidMap[entryId] = Number(midAmount);
+    } else {
+      delete existingMidMap[entryId];
+    }
+
+    await supabase.from('user_settings').upsert(
+      {
+        user_id: user.id,
+        preferences: {
+          ...existingPrefs,
+          [USER_SETTINGS_FINANCE_MID_KEY]: existingMidMap,
+        },
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'user_id' }
+    );
+  } catch {
+    // Local map already updated
+  }
+}
+
+function normalizeFinanceEntry(row: any, midMap: Record<string, number> = {}): FinanceEntry {
+  const p = (row.person || '').trim();
+  const totalAmt = Number(row.amount || 0);
+  const dAmt = row.deepak_amount != null ? Number(row.deepak_amount) : null;
+  const eAmt = row.elumugam_amount != null ? Number(row.elumugam_amount) : null;
+
+  let mAmt: number | null =
+    row.mid_amount != null
+      ? Number(row.mid_amount)
+      : midMap[row.id] != null
+        ? Number(midMap[row.id])
+        : null;
+
+  if (mAmt == null) {
+    if (p === 'MID') {
+      mAmt = totalAmt;
+    } else if (p === 'Deepak + MID') {
+      mAmt = dAmt != null ? Math.max(0, Number((totalAmt - dAmt).toFixed(2))) : totalAmt;
+    } else if (p === 'Elumugam + MID') {
+      mAmt = eAmt != null ? Math.max(0, Number((totalAmt - eAmt).toFixed(2))) : totalAmt;
+    }
+  }
+
+  return {
+    ...row,
+    item: mapLegacyItemName(row.item),
+    amount: totalAmt,
+    elumugam_amount: eAmt,
+    deepak_amount: dAmt,
+    mid_amount: mAmt,
+  } as FinanceEntry;
+}
 
 function loadStoredFinanceEntries(): FinanceEntry[] {
   try {
@@ -268,14 +458,11 @@ export async function getFinanceEntries(
     }
 
     const activeRows = (data || []).filter((row: any) => !row.is_deleted);
+    const localMidMap = getLocalMidAmountMap();
+    const remoteMidMap = await getRemoteMidAmountMap();
+    const combinedMidMap = { ...remoteMidMap, ...localMidMap };
 
-    return activeRows.map((row: any) => ({
-      ...row,
-      item: mapLegacyItemName(row.item),
-      amount: Number(row.amount || 0),
-      elumugam_amount: row.elumugam_amount != null ? Number(row.elumugam_amount) : null,
-      deepak_amount: row.deepak_amount != null ? Number(row.deepak_amount) : null,
-    })) as FinanceEntry[];
+    return activeRows.map((row: any) => normalizeFinanceEntry(row, combinedMidMap));
   } catch (err) {
     console.error('Unexpected error fetching finance entries:', err);
     return filterMemoryEntries(taskId, search, categoryFilter);
@@ -287,12 +474,10 @@ function filterMemoryEntries(
   search?: string,
   categoryFilter?: string
 ): FinanceEntry[] {
+  const localMidMap = getLocalMidAmountMap();
   let list = memoryFinanceEntries
     .filter((e) => !e.is_deleted)
-    .map((e) => ({
-      ...e,
-      item: mapLegacyItemName(e.item),
-    }));
+    .map((e) => normalizeFinanceEntry(e, localMidMap));
 
   if (taskId && isUUID(taskId)) {
     list = list.filter(
@@ -376,11 +561,14 @@ export async function createFinanceEntry(
     amount: Number(entry.amount),
     elumugam_amount: entry.elumugam_amount != null ? Number(entry.elumugam_amount) : null,
     deepak_amount: entry.deepak_amount != null ? Number(entry.deepak_amount) : null,
+    mid_amount: entry.mid_amount != null ? Number(entry.mid_amount) : null,
     is_deleted: false,
     created_by: createdBy,
     created_at: now,
     updated_at: now,
   };
+
+  await syncMidAmountBackup(newId, newRecord.mid_amount);
 
   try {
     const { data, error } = await supabase
@@ -423,12 +611,9 @@ export async function createFinanceEntry(
       return newRecord;
     }
 
-    return {
-      ...data,
-      amount: Number(data.amount || 0),
-      elumugam_amount: data.elumugam_amount != null ? Number(data.elumugam_amount) : null,
-      deepak_amount: data.deepak_amount != null ? Number(data.deepak_amount) : null,
-    } as FinanceEntry;
+    return normalizeFinanceEntry(data, {
+      ...(newRecord.mid_amount != null ? { [newId]: newRecord.mid_amount } : {}),
+    });
   } catch (err: any) {
     if (
       err.message === 'Finance entry access is locked by administrator.' ||
@@ -446,11 +631,16 @@ export async function updateFinanceEntry(
   id: string,
   updates: Partial<Omit<FinanceEntry, 'id' | 'task_id'>>
 ): Promise<void> {
+  const { mid_amount, ...dbUpdates } = updates;
+  if ('mid_amount' in updates) {
+    await syncMidAmountBackup(id, mid_amount ?? null);
+  }
+
   try {
     const { error } = await supabase
       .from('finance_entries')
       .update({
-        ...updates,
+        ...dbUpdates,
         updated_at: new Date().toISOString(),
       })
       .eq('id', id);

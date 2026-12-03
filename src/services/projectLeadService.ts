@@ -113,10 +113,13 @@ export async function getProjectLeadEntries(taskId: string): Promise<ProjectLead
       .order('created_at', { ascending: false });
 
     if (!error && data) {
-      const localEntries = getLocalEntries(taskId).map(normalizeEntry);
+      const localEntries = getLocalEntries(taskId)
+        .filter((e) => !isCommercialProjectLeadRow(e))
+        .map(normalizeEntry);
       const localMap = new Map(localEntries.map((e) => [e.id, e]));
 
       const merged = (data as ProjectLeadEntry[])
+        .filter((row) => !isCommercialProjectLeadRow(row))
         .map(normalizeEntry)
         .map((dbEntry) => {
           const local = localMap.get(dbEntry.id);
@@ -143,6 +146,7 @@ export async function getProjectLeadEntries(taskId: string): Promise<ProjectLead
   }
 
   return getLocalEntries(taskId)
+    .filter((e) => !isCommercialProjectLeadRow(e))
     .map(normalizeEntry)
     .filter((e) => !e.deleted_at)
     .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
@@ -334,6 +338,466 @@ export async function deleteProjectLeadEntry(taskId: string, entryId: string): P
       )
     : local;
   saveLocalEntries(taskId, updatedLocal);
+
+  try {
+    await supabase
+      .from('project_lead_entries')
+      .update({ deleted_at: now, updated_at: now })
+      .eq('id', entryId);
+  } catch {
+    // Local persistence already marked deleted
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Commercial Project Lead Section (isolated from Student records)
+// ---------------------------------------------------------------------------
+
+export type CommercialProjectLeadStatus = 'Complete' | 'Follow Up' | 'N/A';
+
+export const COMMERCIAL_PROJECT_LEAD_STATUS_OPTIONS: CommercialProjectLeadStatus[] = [
+  'Complete',
+  'Follow Up',
+  'N/A',
+];
+
+export const PROJECT_LEAD_TAMIL_NADU_DISTRICTS: string[] = [
+  'Ariyalur',
+  'Chengalpattu',
+  'Chennai',
+  'Coimbatore',
+  'Cuddalore',
+  'Dharmapuri',
+  'Dindigul',
+  'Erode',
+  'Kallakurichi',
+  'Kanchipuram',
+  'Kanyakumari',
+  'Karur',
+  'Krishnagiri',
+  'Madurai',
+  'Mayiladuthurai',
+  'Nagapattinam',
+  'Namakkal',
+  'Nilgiris',
+  'Perambalur',
+  'Pudukkottai',
+  'Ramanathapuram',
+  'Ranipet',
+  'Salem',
+  'Sivagangai',
+  'Tenkasi',
+  'Thanjavur',
+  'Theni',
+  'Thoothukudi (Tuticorin)',
+  'Tiruchirappalli (Trichy)',
+  'Tirunelveli',
+  'Tirupathur',
+  'Tiruppur',
+  'Tiruvallur',
+  'Tiruvannamalai',
+  'Tiruvarur',
+  'Vellore',
+  'Viluppuram',
+  'Virudhunagar',
+];
+
+export interface CommercialProjectLeadEntry {
+  id: string;
+  task_id: string;
+  company_name: string;
+  address: string;
+  district: string;
+  mobile_number: string;
+  service: string;
+  status: CommercialProjectLeadStatus | null;
+  created_by?: string | null;
+  deleted_at?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export const COMMERCIAL_AREA_MARKER = '__COMMERCIAL__';
+const COMMERCIAL_LOCAL_STORAGE_PREFIX = 'dm_projectlead_commercial_entries_';
+const COMMERCIAL_NOTES_PREFIX = '__COMMERCIAL_JSON__:';
+
+/** Identifies database rows belonging to the Commercial section of Project Lead. */
+export function isCommercialProjectLeadRow(
+  row: Pick<ProjectLeadEntry, 'area' | 'short_notes'>
+): boolean {
+  if (row.area === COMMERCIAL_AREA_MARKER) return true;
+  if (typeof row.short_notes === 'string' && row.short_notes.startsWith(COMMERCIAL_NOTES_PREFIX)) {
+    return true;
+  }
+  return false;
+}
+
+export function normalizeCommercialStatus(
+  value?: string | null
+): CommercialProjectLeadStatus | null {
+  if (value === 'Complete' || value === 'Follow Up' || value === 'N/A') {
+    return value;
+  }
+  return null;
+}
+
+export function encodeCommercialMeta(meta: {
+  address: string;
+  service: string;
+  district: string;
+}): string {
+  return `${COMMERCIAL_NOTES_PREFIX}${JSON.stringify({
+    address: meta.address.trim(),
+    service: meta.service.trim(),
+    district: meta.district.trim(),
+  })}`;
+}
+
+function decodeCommercialMeta(raw?: string | null): {
+  address?: string;
+  service?: string;
+  district?: string;
+} {
+  if (!raw || !raw.startsWith(COMMERCIAL_NOTES_PREFIX)) {
+    return {};
+  }
+  try {
+    const parsed = JSON.parse(raw.slice(COMMERCIAL_NOTES_PREFIX.length)) as Record<string, unknown>;
+    return {
+      address: typeof parsed.address === 'string' ? parsed.address : undefined,
+      service: typeof parsed.service === 'string' ? parsed.service : undefined,
+      district: typeof parsed.district === 'string' ? parsed.district : undefined,
+    };
+  } catch {
+    return {};
+  }
+}
+
+export function decodeCommercialProjectLeadRow(
+  row: ProjectLeadEntry
+): CommercialProjectLeadEntry {
+  const meta = decodeCommercialMeta(row.short_notes);
+  return {
+    id: row.id,
+    task_id: row.task_id,
+    company_name: (row.company_name || row.name || '').trim(),
+    address: (meta.address || '').trim(),
+    district: (row.district || meta.district || '').trim(),
+    mobile_number: (row.mobile_number || '').trim(),
+    service: (row.location_link || meta.service || '').trim(),
+    status: normalizeCommercialStatus(row.status),
+    created_by: row.created_by ?? null,
+    deleted_at: row.deleted_at ?? null,
+    created_at: row.created_at,
+    updated_at: row.updated_at,
+  };
+}
+
+function getLocalCommercialEntries(taskId: string): CommercialProjectLeadEntry[] {
+  try {
+    const raw = localStorage.getItem(`${COMMERCIAL_LOCAL_STORAGE_PREFIX}${taskId}`);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as CommercialProjectLeadEntry[];
+    return Array.isArray(parsed)
+      ? parsed.map((entry) => ({
+          ...entry,
+          status: normalizeCommercialStatus(entry.status),
+        }))
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveLocalCommercialEntries(
+  taskId: string,
+  entries: CommercialProjectLeadEntry[]
+): void {
+  try {
+    localStorage.setItem(
+      `${COMMERCIAL_LOCAL_STORAGE_PREFIX}${taskId}`,
+      JSON.stringify(entries)
+    );
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+/** Fetches active Commercial Project Lead entries for a task, isolated from Student entries. */
+export async function getCommercialProjectLeadEntries(
+  taskId: string
+): Promise<CommercialProjectLeadEntry[]> {
+  try {
+    const { data, error } = await supabase
+      .from('project_lead_entries')
+      .select('*')
+      .eq('task_id', taskId)
+      .is('deleted_at', null)
+      .order('created_at', { ascending: false });
+
+    if (!error && data) {
+      const localEntries = getLocalCommercialEntries(taskId);
+      const localMap = new Map(localEntries.map((e) => [e.id, e]));
+
+      const merged = (data as ProjectLeadEntry[])
+        .filter((row) => isCommercialProjectLeadRow(row))
+        .map(decodeCommercialProjectLeadRow)
+        .map((dbEntry) => {
+          const local = localMap.get(dbEntry.id);
+          if (local && local.updated_at > dbEntry.updated_at) {
+            return local;
+          }
+          return dbEntry;
+        })
+        .filter((entry) => !entry.deleted_at);
+
+      const dbIds = new Set(
+        (data as ProjectLeadEntry[])
+          .filter((row) => isCommercialProjectLeadRow(row))
+          .map((d) => d.id)
+      );
+      localEntries.forEach((loc) => {
+        if (!dbIds.has(loc.id) && !loc.deleted_at) {
+          merged.unshift(loc);
+        }
+      });
+
+      const sorted = merged.sort(
+        (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+      );
+      saveLocalCommercialEntries(taskId, sorted);
+      return sorted;
+    }
+  } catch {
+    // Fall back to localStorage when table/network is unavailable
+  }
+
+  return getLocalCommercialEntries(taskId)
+    .filter((e) => !e.deleted_at)
+    .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+}
+
+/** Creates and persists a new Commercial Project Lead entry. */
+export async function addCommercialProjectLeadEntry(
+  taskId: string,
+  entry: {
+    company_name: string;
+    address: string;
+    district: string;
+    mobile_number: string;
+    service: string;
+  },
+  userId?: string
+): Promise<CommercialProjectLeadEntry> {
+  const now = new Date().toISOString();
+  const newEntry: CommercialProjectLeadEntry = {
+    id: crypto.randomUUID(),
+    task_id: taskId,
+    company_name: entry.company_name.trim(),
+    address: entry.address.trim(),
+    district: entry.district.trim(),
+    mobile_number: entry.mobile_number.trim(),
+    service: entry.service.trim(),
+    status: null,
+    created_by: userId || null,
+    deleted_at: null,
+    created_at: now,
+    updated_at: now,
+  };
+
+  const local = getLocalCommercialEntries(taskId);
+  local.unshift(newEntry);
+  saveLocalCommercialEntries(taskId, local);
+
+  const encodedMeta = encodeCommercialMeta({
+    address: newEntry.address,
+    service: newEntry.service,
+    district: newEntry.district,
+  });
+
+  try {
+    const { data, error } = await supabase
+      .from('project_lead_entries')
+      .insert({
+        id: newEntry.id,
+        task_id: taskId,
+        name: newEntry.company_name,
+        company_name: newEntry.company_name,
+        district: newEntry.district,
+        mobile_number: newEntry.mobile_number,
+        area: COMMERCIAL_AREA_MARKER,
+        location_link: newEntry.service,
+        short_notes: encodedMeta,
+        status: null,
+        created_by: userId || null,
+      })
+      .select()
+      .single();
+
+    if (!error && data) {
+      const normalized = decodeCommercialProjectLeadRow(data as ProjectLeadEntry);
+      const updatedLocal = getLocalCommercialEntries(taskId).map((e) =>
+        e.id === newEntry.id ? normalized : e
+      );
+      saveLocalCommercialEntries(taskId, updatedLocal);
+      return normalized;
+    }
+
+    if (isMissingColumnError(error)) {
+      const { data: fallbackData, error: fallbackErr } = await supabase
+        .from('project_lead_entries')
+        .insert({
+          id: newEntry.id,
+          task_id: taskId,
+          name: newEntry.company_name,
+          company_name: newEntry.company_name,
+          mobile_number: newEntry.mobile_number,
+          short_notes: encodedMeta,
+          status: null,
+          created_by: userId || null,
+        })
+        .select()
+        .single();
+
+      if (!fallbackErr && fallbackData) {
+        const normalized = decodeCommercialProjectLeadRow(fallbackData as ProjectLeadEntry);
+        const updatedLocal = getLocalCommercialEntries(taskId).map((e) =>
+          e.id === newEntry.id ? normalized : e
+        );
+        saveLocalCommercialEntries(taskId, updatedLocal);
+        return normalized;
+      }
+    }
+  } catch {
+    // Local persistence already succeeded
+  }
+
+  return newEntry;
+}
+
+/** Updates an existing Commercial Project Lead entry or its status. */
+export async function updateCommercialProjectLeadEntry(
+  taskId: string,
+  entryId: string,
+  updates: {
+    company_name?: string;
+    address?: string;
+    district?: string;
+    mobile_number?: string;
+    service?: string;
+    status?: CommercialProjectLeadStatus | null;
+  }
+): Promise<void> {
+  const now = new Date().toISOString();
+
+  const local = getLocalCommercialEntries(taskId);
+  const existingLocal = local.find((item) => item.id === entryId);
+  const mergedFields: CommercialProjectLeadEntry | null = existingLocal
+    ? {
+        ...existingLocal,
+        company_name:
+          updates.company_name !== undefined
+            ? updates.company_name.trim()
+            : existingLocal.company_name,
+        address:
+          updates.address !== undefined ? updates.address.trim() : existingLocal.address,
+        district:
+          updates.district !== undefined ? updates.district.trim() : existingLocal.district,
+        mobile_number:
+          updates.mobile_number !== undefined
+            ? updates.mobile_number.trim()
+            : existingLocal.mobile_number,
+        service:
+          updates.service !== undefined ? updates.service.trim() : existingLocal.service,
+        status:
+          updates.status !== undefined
+            ? normalizeCommercialStatus(updates.status)
+            : existingLocal.status,
+        updated_at: now,
+      }
+    : null;
+
+  if (mergedFields) {
+    const updatedLocal = local.map((item) => (item.id === entryId ? mergedFields : item));
+    saveLocalCommercialEntries(taskId, updatedLocal);
+  }
+
+  const dbPayload: Record<string, unknown> = {
+    area: COMMERCIAL_AREA_MARKER,
+    updated_at: now,
+  };
+  if (updates.company_name !== undefined) {
+    const trimmed = updates.company_name.trim();
+    dbPayload.name = trimmed;
+    dbPayload.company_name = trimmed;
+  }
+  if (updates.district !== undefined) {
+    dbPayload.district = updates.district.trim();
+  }
+  if (updates.mobile_number !== undefined) {
+    dbPayload.mobile_number = updates.mobile_number.trim();
+  }
+  if (updates.service !== undefined) {
+    dbPayload.location_link = updates.service.trim();
+  }
+  if (updates.status !== undefined) {
+    dbPayload.status = normalizeCommercialStatus(updates.status);
+  }
+  if (
+    updates.address !== undefined ||
+    updates.service !== undefined ||
+    updates.district !== undefined
+  ) {
+    const address =
+      updates.address !== undefined ? updates.address.trim() : existingLocal?.address || '';
+    const service =
+      updates.service !== undefined ? updates.service.trim() : existingLocal?.service || '';
+    const district =
+      updates.district !== undefined ? updates.district.trim() : existingLocal?.district || '';
+    dbPayload.short_notes = encodeCommercialMeta({ address, service, district });
+  }
+
+  try {
+    const { error } = await supabase
+      .from('project_lead_entries')
+      .update(dbPayload)
+      .eq('id', entryId);
+
+    if (isMissingColumnError(error)) {
+      const fallbackUpdates: Record<string, unknown> = {
+        updated_at: now,
+      };
+      if (dbPayload.name !== undefined) fallbackUpdates.name = dbPayload.name;
+      if (dbPayload.company_name !== undefined)
+        fallbackUpdates.company_name = dbPayload.company_name;
+      if (dbPayload.mobile_number !== undefined)
+        fallbackUpdates.mobile_number = dbPayload.mobile_number;
+      if (dbPayload.status !== undefined) fallbackUpdates.status = dbPayload.status;
+      if (dbPayload.short_notes !== undefined)
+        fallbackUpdates.short_notes = dbPayload.short_notes;
+
+      await supabase
+        .from('project_lead_entries')
+        .update(fallbackUpdates)
+        .eq('id', entryId);
+    }
+  } catch {
+    // Local persistence already updated
+  }
+}
+
+/** Soft-deletes a Commercial Project Lead entry. */
+export async function deleteCommercialProjectLeadEntry(
+  taskId: string,
+  entryId: string
+): Promise<void> {
+  const now = new Date().toISOString();
+
+  const local = getLocalCommercialEntries(taskId);
+  const updatedLocal = local.map((item) =>
+    item.id === entryId ? { ...item, deleted_at: now, updated_at: now } : item
+  );
+  saveLocalCommercialEntries(taskId, updatedLocal);
 
   try {
     await supabase
