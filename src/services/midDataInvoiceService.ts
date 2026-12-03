@@ -1,4 +1,9 @@
 import { supabase } from '@/lib/supabase/client';
+import {
+  getMidFinanceEntries,
+  createMidFinanceEntry,
+  updateMidFinanceEntry,
+} from '@/services/midFinanceService';
 
 export type MidDataInvoiceProjectType = 'student_project' | 'project';
 
@@ -49,6 +54,8 @@ export interface MidDataInvoiceProjectSnapshot {
   mobile_number?: string;
   project_domain?: string;
   items?: MidDataInvoiceItem[];
+  finance_description?: string;
+  finance_entry_id?: string;
 }
 
 export interface MidDataInvoiceRecord {
@@ -62,6 +69,7 @@ export interface MidDataInvoiceRecord {
   item_name: string;
   amount: number;
   items: MidDataInvoiceItem[];
+  description?: string;
   payment_method: InvoicePaymentMethod;
   payment_method_custom?: string | null;
   template_snapshot: MidDataInvoiceTemplate;
@@ -76,6 +84,7 @@ export interface CreateMidDataInvoiceInput {
   project_id: string;
   project_snapshot: MidDataInvoiceProjectSnapshot;
   items: MidDataInvoiceItem[];
+  description?: string;
   payment_method: InvoicePaymentMethod;
   payment_method_custom?: string;
   template_snapshot: MidDataInvoiceTemplate;
@@ -353,10 +362,18 @@ function normalizeInvoiceRow(row: MidDataInvoiceRecord): MidDataInvoiceRecord {
       },
     ];
 
+  const extractedDescription =
+    typeof (row as Partial<MidDataInvoiceRecord>).description === 'string'
+      ? (row as MidDataInvoiceRecord).description
+      : typeof row.project_snapshot?.finance_description === 'string'
+        ? row.project_snapshot.finance_description
+        : '';
+
   return {
     ...row,
     amount: Number(row.amount || 0),
     items,
+    description: extractedDescription,
     template_snapshot: normalizedSnapshot,
   };
 }
@@ -516,13 +533,107 @@ export async function getMidDataInvoicesForProject(
 ): Promise<MidDataInvoiceRecord[]> {
   if (!projectId) return [];
   const all = await getMidDataInvoices(taskId);
-  return all.filter(
-    (inv) => inv.project_type === projectType && inv.project_id === projectId
-  );
+  const seenIds = new Set<string>();
+  return all.filter((inv) => {
+    if (
+      !inv.id ||
+      !inv.project_id ||
+      inv.project_type !== projectType ||
+      inv.project_id !== projectId ||
+      seenIds.has(inv.id)
+    ) {
+      return false;
+    }
+    seenIds.add(inv.id);
+    return true;
+  });
+}
+
+const INVOICE_FINANCE_LINK_PREFIX = '__MDLNK__:';
+const activeInvoiceFinanceSyncs = new Map<string, Promise<string | null>>();
+
+export function getInvoiceFinanceLinkCategory(invoiceId: string): string {
+  return `${INVOICE_FINANCE_LINK_PREFIX}${invoiceId}`;
 }
 
 /**
- * Creates a new generated invoice independently without modifying original project or student records.
+ * Creates or updates the MID DATA -> Finance Incoming transaction linked to a saved invoice.
+ * Ensures exactly one Finance transaction exists per unique invoice ID.
+ */
+async function syncInvoiceToMidDataFinance(
+  taskId: string,
+  invoice: MidDataInvoiceRecord,
+  userId?: string
+): Promise<string | null> {
+  const inflight = activeInvoiceFinanceSyncs.get(invoice.id);
+  if (inflight) {
+    return inflight;
+  }
+
+  const runSync = async (): Promise<string | null> => {
+    const linkCategory = getInvoiceFinanceLinkCategory(invoice.id);
+    const companyName = (invoice.project_snapshot?.primary_name || '').trim() || 'General';
+    const descriptionText = (
+      invoice.description ??
+      invoice.project_snapshot?.finance_description ??
+      ''
+    ).trim();
+    const finalAmount = Number(invoice.amount || 0);
+
+    const existingEntries = await getMidFinanceEntries(taskId);
+    const linkedIdFromSnapshot = invoice.project_snapshot?.finance_entry_id;
+    const existingLinked =
+      existingEntries.find((entry) => entry.category === linkCategory) ||
+      (linkedIdFromSnapshot
+        ? existingEntries.find((entry) => entry.id === linkedIdFromSnapshot)
+        : undefined);
+
+    if (existingLinked) {
+      await updateMidFinanceEntry(existingLinked.id, {
+        date: invoice.invoice_date,
+        company_name: companyName,
+        item: companyName,
+        category: linkCategory,
+        description: descriptionText,
+        person: 'Incoming',
+        amount: finalAmount,
+        incoming_amount: finalAmount,
+        outgoing_amount: null,
+        deepak_amount: finalAmount,
+        elumugam_amount: null,
+      });
+      return existingLinked.id;
+    }
+
+    const createdFinanceEntry = await createMidFinanceEntry({
+      task_id: taskId,
+      date: invoice.invoice_date,
+      company_name: companyName,
+      item: companyName,
+      category: linkCategory,
+      description: descriptionText,
+      person: 'Incoming',
+      amount: finalAmount,
+      incoming_amount: finalAmount,
+      outgoing_amount: null,
+      deepak_amount: finalAmount,
+      elumugam_amount: null,
+      created_by: isUUID(userId) ? userId : undefined,
+    });
+
+    return createdFinanceEntry.id;
+  };
+
+  const promise = runSync().finally(() => {
+    activeInvoiceFinanceSyncs.delete(invoice.id);
+  });
+  activeInvoiceFinanceSyncs.set(invoice.id, promise);
+  return promise;
+}
+
+/**
+ * Creates a new generated invoice independently without modifying original project or student records,
+ * and automatically creates the linked Incoming transaction in MID DATA -> Finance.
  */
 export async function createMidDataInvoice(
   taskId: string,
@@ -542,12 +653,14 @@ export async function createMidDataInvoice(
     normalizedItems.length === 1
       ? normalizedItems[0].item_name
       : normalizedItems.map((it) => it.item_name).join(', ');
+  const descriptionText = (input.description || '').trim();
   const snapshotWithItems: MidDataInvoiceProjectSnapshot = {
     ...input.project_snapshot,
     items: normalizedItems,
+    finance_description: descriptionText,
   };
 
-  const record: MidDataInvoiceRecord = {
+  let record: MidDataInvoiceRecord = {
     id,
     task_id: taskId,
     invoice_number: invoiceNumber,
@@ -558,6 +671,7 @@ export async function createMidDataInvoice(
     item_name: primaryItemSummary,
     amount: totalAmount,
     items: normalizedItems,
+    description: descriptionText,
     payment_method: input.payment_method,
     payment_method_custom:
       input.payment_method === 'Other' ? input.payment_method_custom?.trim() || null : null,
@@ -567,7 +681,7 @@ export async function createMidDataInvoice(
     updated_at: now,
   };
 
-  const nextLocalList = [record, ...existing];
+  let nextLocalList = [record, ...existing];
   setLocalItem(`${INVOICES_KEY_PREFIX}${taskId}`, nextLocalList);
 
   if (isUUID(taskId) && isUUID(input.project_id)) {
@@ -593,22 +707,169 @@ export async function createMidDataInvoice(
         .single();
 
       if (!error && data) {
-        const saved = normalizeInvoiceRow({
+        record = normalizeInvoiceRow({
           ...(data as MidDataInvoiceRecord),
+          description: descriptionText,
           template_snapshot: record.template_snapshot,
         });
-        const updatedList = [saved, ...existing];
-        setLocalItem(`${INVOICES_KEY_PREFIX}${taskId}`, updatedList);
-        await syncInvoicesToUserSettings(taskId, updatedList, userId);
-        return saved;
+        nextLocalList = [record, ...existing];
+        setLocalItem(`${INVOICES_KEY_PREFIX}${taskId}`, nextLocalList);
       }
     } catch {
-      // Fallback persisted below
+      // Fallback persisted locally and synced below
     }
+  }
+
+  // Create linked Finance entry only after the invoice has been saved
+  try {
+    const financeEntryId = await syncInvoiceToMidDataFinance(taskId, record, userId);
+    if (financeEntryId && financeEntryId !== record.project_snapshot.finance_entry_id) {
+      const linkedSnapshot: MidDataInvoiceProjectSnapshot = {
+        ...record.project_snapshot,
+        finance_entry_id: financeEntryId,
+      };
+      record = {
+        ...record,
+        project_snapshot: linkedSnapshot,
+      };
+      nextLocalList = nextLocalList.map((inv) => (inv.id === record.id ? record : inv));
+      setLocalItem(`${INVOICES_KEY_PREFIX}${taskId}`, nextLocalList);
+
+      if (isUUID(taskId) && isUUID(record.id)) {
+        await supabase
+          .from('mid_data_invoices')
+          .update({ project_snapshot: linkedSnapshot })
+          .eq('id', record.id);
+      }
+    }
+  } catch {
+    // Do not roll back or duplicate the already-saved invoice
   }
 
   await syncInvoicesToUserSettings(taskId, nextLocalList, userId);
   return record;
+}
+
+/**
+ * Updates an existing generated invoice and updates its linked MID DATA -> Finance transaction
+ * without creating duplicate Finance entries.
+ */
+export async function updateMidDataInvoice(
+  taskId: string,
+  invoiceId: string,
+  input: CreateMidDataInvoiceInput,
+  userId?: string
+): Promise<MidDataInvoiceRecord> {
+  const existing = await getMidDataInvoices(taskId);
+  const previous = existing.find((inv) => inv.id === invoiceId);
+  if (!previous) {
+    throw new Error('Invoice not found.');
+  }
+
+  const now = new Date().toISOString();
+  const normalizedItems = input.items.map((it) => ({
+    item_name: it.item_name.trim(),
+    amount: Number(it.amount),
+  }));
+  const totalAmount = normalizedItems.reduce((sum, it) => sum + it.amount, 0);
+  const primaryItemSummary =
+    normalizedItems.length === 1
+      ? normalizedItems[0].item_name
+      : normalizedItems.map((it) => it.item_name).join(', ');
+  const descriptionText = (input.description || '').trim();
+  const snapshotWithItems: MidDataInvoiceProjectSnapshot = {
+    ...input.project_snapshot,
+    items: normalizedItems,
+    finance_description: descriptionText,
+    finance_entry_id: previous.project_snapshot?.finance_entry_id,
+  };
+
+  let updatedRecord: MidDataInvoiceRecord = {
+    ...previous,
+    invoice_date: input.invoice_date,
+    project_type: input.project_type,
+    project_id: input.project_id,
+    project_snapshot: snapshotWithItems,
+    item_name: primaryItemSummary,
+    amount: totalAmount,
+    items: normalizedItems,
+    description: descriptionText,
+    payment_method: input.payment_method,
+    payment_method_custom:
+      input.payment_method === 'Other' ? input.payment_method_custom?.trim() || null : null,
+    template_snapshot: normalizeTemplate(taskId, input.template_snapshot),
+    updated_at: now,
+  };
+
+  let nextLocalList = existing.map((inv) => (inv.id === invoiceId ? updatedRecord : inv));
+  setLocalItem(`${INVOICES_KEY_PREFIX}${taskId}`, nextLocalList);
+
+  if (isUUID(taskId) && isUUID(invoiceId)) {
+    try {
+      const { data, error } = await supabase
+        .from('mid_data_invoices')
+        .update({
+          invoice_date: updatedRecord.invoice_date,
+          project_type: updatedRecord.project_type,
+          project_id: updatedRecord.project_id,
+          project_snapshot: snapshotWithItems,
+          item_name: updatedRecord.item_name,
+          amount: updatedRecord.amount,
+          payment_method: updatedRecord.payment_method,
+          payment_method_custom: updatedRecord.payment_method_custom,
+          template_snapshot: updatedRecord.template_snapshot,
+          updated_at: now,
+        })
+        .eq('id', invoiceId)
+        .select('*')
+        .single();
+
+      if (!error && data) {
+        updatedRecord = normalizeInvoiceRow({
+          ...(data as MidDataInvoiceRecord),
+          description: descriptionText,
+          template_snapshot: updatedRecord.template_snapshot,
+        });
+        nextLocalList = existing.map((inv) => (inv.id === invoiceId ? updatedRecord : inv));
+        setLocalItem(`${INVOICES_KEY_PREFIX}${taskId}`, nextLocalList);
+      }
+    } catch {
+      // Fallback persisted locally and synced below
+    }
+  }
+
+  try {
+    const financeEntryId = await syncInvoiceToMidDataFinance(taskId, updatedRecord, userId);
+    if (
+      financeEntryId &&
+      financeEntryId !== updatedRecord.project_snapshot.finance_entry_id
+    ) {
+      const linkedSnapshot: MidDataInvoiceProjectSnapshot = {
+        ...updatedRecord.project_snapshot,
+        finance_entry_id: financeEntryId,
+      };
+      updatedRecord = {
+        ...updatedRecord,
+        project_snapshot: linkedSnapshot,
+      };
+      nextLocalList = nextLocalList.map((inv) =>
+        inv.id === updatedRecord.id ? updatedRecord : inv
+      );
+      setLocalItem(`${INVOICES_KEY_PREFIX}${taskId}`, nextLocalList);
+
+      if (isUUID(taskId) && isUUID(updatedRecord.id)) {
+        await supabase
+          .from('mid_data_invoices')
+          .update({ project_snapshot: linkedSnapshot })
+          .eq('id', updatedRecord.id);
+      }
+    }
+  } catch {
+    // Preserve updated invoice even if remote finance sync fails
+  }
+
+  await syncInvoicesToUserSettings(taskId, nextLocalList, userId);
+  return updatedRecord;
 }
 
 /**

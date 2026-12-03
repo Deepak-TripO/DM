@@ -1,4 +1,4 @@
-import { useState, useMemo, type ReactNode } from 'react';
+import { useState, useMemo, useRef, type ReactNode } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   type MidFinanceProject,
@@ -23,6 +23,12 @@ import {
   type MidFinanceProjectExpense,
 } from '@/services/midFinanceProjectService';
 import { getMidDataInvoicesForProject } from '@/services/midDataInvoiceService';
+import { calculateProjectInvoiceSummary } from './projectInvoiceCalculations';
+import {
+  syncProjectExpenseToMidDataFinance,
+  removeProjectExpenseFromMidDataFinance,
+} from '@/services/midDataExpenseFinanceService';
+import { useAuth } from '@/features/auth/AuthProvider';
 import { formatDate, formatBytes } from '@/utils';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { ProjectGeneratedInvoicesList } from './ProjectGeneratedInvoicesList';
@@ -80,12 +86,24 @@ export function MidDataProjectDetailView({
   statusBadge,
   onBack,
 }: MidDataProjectDetailViewProps) {
+  const { user } = useAuth();
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<DetailTab>('overview');
 
   // Total Amount State & Mutation
-  const [projectTotalAmount, setProjectTotalAmount] = useState(String(project.total_amount || ''));
+  const [savedTotalOverride, setSavedTotalOverride] = useState<{
+    projectId: string;
+    amount: number;
+  } | null>(null);
+  const [projectTotalAmount, setProjectTotalAmount] = useState(String(project.total_amount ?? ''));
   const [isEditingTotal, setIsEditingTotal] = useState(false);
+
+  const effectiveProjectTotal = Math.max(
+    0,
+    savedTotalOverride?.projectId === project.id
+      ? savedTotalOverride.amount
+      : Number(project.total_amount) || 0
+  );
 
   // Queries
   const { data: payments = [], isLoading: loadingPayments } = useQuery({
@@ -114,45 +132,46 @@ export function MidDataProjectDetailView({
     queryFn: () => getMidFinanceProjectExpenses(project.id),
   });
 
-  // Financial Calculations
+  // Financial Calculations (Total Paid & Remaining derived strictly from this project's saved invoices)
   const {
     totalScheduledAmount,
     totalPaidAmount,
-    remainingScheduledAmount,
+    remainingAmount,
     totalExpensesAmount,
   } = useMemo(() => {
     let scheduled = 0;
-    let paid = 0;
     let expenseTotal = 0;
 
     payments.forEach((p) => {
-      const amt = Number(p.amount) || 0;
-      scheduled += amt;
-      if (p.status === 'Paid') {
-        paid += amt;
-      }
+      scheduled += Number(p.amount) || 0;
     });
 
     expenses.forEach((e) => {
       expenseTotal += Number(e.amount) || 0;
     });
 
-    const projectTotal = parseFloat(projectTotalAmount) || project.total_amount || 0;
-    const remaining = Math.max(0, projectTotal - paid);
+    const invoiceSummary = calculateProjectInvoiceSummary({
+      projectId: project.id,
+      totalProjectAmount: effectiveProjectTotal,
+      generatedInvoices,
+      uploadedInvoices: invoices,
+    });
 
     return {
       totalScheduledAmount: scheduled,
-      totalPaidAmount: paid,
-      remainingScheduledAmount: remaining,
+      totalPaidAmount: invoiceSummary.totalPaidAmount,
+      remainingAmount: invoiceSummary.remainingAmount,
       totalExpensesAmount: expenseTotal,
     };
-  }, [payments, expenses, projectTotalAmount, project.total_amount]);
+  }, [payments, expenses, project.id, effectiveProjectTotal, generatedInvoices, invoices]);
 
   // Update Total Amount Mutation
   const updateTotalAmountMutation = useMutation({
     mutationFn: (newAmount: number) =>
       updateMidFinanceProjectTotalAmount(project.id, newAmount),
     onSuccess: (_, newAmount) => {
+      setSavedTotalOverride({ projectId: project.id, amount: newAmount });
+      setProjectTotalAmount(String(newAmount));
       queryClient.invalidateQueries({ queryKey: ['midFinanceProjects'] });
       setIsEditingTotal(false);
       toast.success(`Total project amount updated to ${formatCurrency(newAmount)}`);
@@ -326,6 +345,7 @@ export function MidDataProjectDetailView({
   });
 
   // Expense Breakdown State & Modals
+  const expenseSaveLockRef = useRef(false);
   const [expenseModalOpen, setExpenseModalOpen] = useState(false);
   const [editingExpense, setEditingExpense] = useState<MidFinanceProjectExpense | null>(null);
   const [deletingExpense, setDeletingExpense] = useState<MidFinanceProjectExpense | null>(null);
@@ -339,6 +359,13 @@ export function MidDataProjectDetailView({
 
   const expenseMutation = useMutation({
     mutationFn: async () => {
+      const trimmedTitle = expenseForm.title.trim();
+      if (!trimmedTitle) {
+        throw new Error('Expense Title is required.');
+      }
+      if (!expenseForm.date) {
+        throw new Error('Expense Date is required.');
+      }
       const amt = parseFloat(expenseForm.amount);
       if (isNaN(amt) || amt < 0) {
         throw new Error('Please enter a valid amount.');
@@ -347,7 +374,7 @@ export function MidDataProjectDetailView({
         await updateMidFinanceProjectExpense(
           editingExpense.id,
           {
-            title: expenseForm.title.trim(),
+            title: trimmedTitle,
             category: editingExpense.category || 'General',
             description: expenseForm.description.trim() || undefined,
             date: expenseForm.date,
@@ -355,11 +382,26 @@ export function MidDataProjectDetailView({
           },
           expenseReceiptFile || undefined
         );
+        try {
+          await syncProjectExpenseToMidDataFinance(
+            taskId,
+            {
+              id: editingExpense.id,
+              title: trimmedTitle,
+              date: expenseForm.date,
+              amount: amt,
+            },
+            project.company_name,
+            user?.id
+          );
+        } catch {
+          // Keep saved project expense intact if remote finance sync fails
+        }
       } else {
-        await createMidFinanceProjectExpense(
+        const savedExpense = await createMidFinanceProjectExpense(
           {
             project_id: project.id,
-            title: expenseForm.title.trim(),
+            title: trimmedTitle,
             category: 'General',
             description: expenseForm.description.trim() || undefined,
             date: expenseForm.date,
@@ -367,22 +409,45 @@ export function MidDataProjectDetailView({
           },
           expenseReceiptFile || undefined
         );
+        try {
+          await syncProjectExpenseToMidDataFinance(
+            taskId,
+            savedExpense,
+            project.company_name,
+            user?.id
+          );
+        } catch {
+          // Keep saved project expense intact if remote finance sync fails
+        }
       }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['midFinanceExpenses', project.id] });
+      queryClient.invalidateQueries({ queryKey: ['midFinanceEntries'] });
       setExpenseModalOpen(false);
       setEditingExpense(null);
       setExpenseReceiptFile(null);
       toast.success(editingExpense ? 'Expense updated' : 'Expense recorded');
     },
-    onError: () => toast.error('Failed to save expense'),
+    onError: (err: unknown) =>
+      toast.error(err instanceof Error ? err.message : 'Failed to save expense'),
+    onSettled: () => {
+      expenseSaveLockRef.current = false;
+    },
   });
 
   const deleteExpenseMutation = useMutation({
-    mutationFn: (id: string) => deleteMidFinanceProjectExpense(id, project.id),
+    mutationFn: async (id: string) => {
+      await deleteMidFinanceProjectExpense(id, project.id);
+      try {
+        await removeProjectExpenseFromMidDataFinance(taskId, id);
+      } catch {
+        // Keep expense deletion intact
+      }
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['midFinanceExpenses', project.id] });
+      queryClient.invalidateQueries({ queryKey: ['midFinanceEntries'] });
       setDeletingExpense(null);
       toast.success('Expense deleted');
     },
@@ -509,7 +574,10 @@ export function MidDataProjectDetailView({
             <span className="truncate">Project Total</span>
             <button
               type="button"
-              onClick={() => setIsEditingTotal(true)}
+              onClick={() => {
+                setProjectTotalAmount(String(effectiveProjectTotal));
+                setIsEditingTotal(true);
+              }}
               className="text-[#8B5CF6] hover:underline text-[9px] sm:text-[10px] font-bold cursor-pointer shrink-0 ml-1"
             >
               Edit
@@ -517,9 +585,9 @@ export function MidDataProjectDetailView({
           </div>
           <p
             className="text-xs sm:text-base lg:text-lg font-black text-[#8B5CF6] truncate"
-            title={formatCurrency(parseFloat(projectTotalAmount) || project.total_amount)}
+            title={formatCurrency(effectiveProjectTotal)}
           >
-            {formatCurrency(parseFloat(projectTotalAmount) || project.total_amount)}
+            {formatCurrency(effectiveProjectTotal)}
           </p>
         </div>
 
@@ -553,9 +621,9 @@ export function MidDataProjectDetailView({
           </p>
           <p
             className="text-xs sm:text-base lg:text-lg font-black text-amber-600 truncate"
-            title={formatCurrency(remainingScheduledAmount)}
+            title={formatCurrency(remainingAmount)}
           >
-            {formatCurrency(remainingScheduledAmount)}
+            {formatCurrency(remainingAmount)}
           </p>
         </div>
 
@@ -605,7 +673,7 @@ export function MidDataProjectDetailView({
             <button
               type="button"
               onClick={() => {
-                setProjectTotalAmount(String(project.total_amount));
+                setProjectTotalAmount(String(effectiveProjectTotal));
                 setIsEditingTotal(false);
               }}
               className="flex-1 sm:flex-initial rounded-xl neu-btn px-3 py-2 text-xs font-bold text-[var(--color-text-primary)] cursor-pointer"
@@ -940,6 +1008,34 @@ export function MidDataProjectDetailView({
                 <Plus className="h-3.5 w-3.5" />
                 <span>Add Invoice</span>
               </button>
+            </div>
+
+            {/* Project Invoice Summary (Total Project, Total Paid, Remaining) */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div className="rounded-2xl neu-pressed px-3.5 py-2.5 space-y-0.5">
+                <p className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--color-text-secondary)]">
+                  Total Project Amount
+                </p>
+                <p className="text-sm font-black text-[#8B5CF6]">
+                  {formatCurrency(effectiveProjectTotal)}
+                </p>
+              </div>
+              <div className="rounded-2xl neu-pressed px-3.5 py-2.5 space-y-0.5">
+                <p className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-600">
+                  Total Paid Amount
+                </p>
+                <p className="text-sm font-black text-emerald-600">
+                  {formatCurrency(totalPaidAmount)}
+                </p>
+              </div>
+              <div className="rounded-2xl neu-pressed px-3.5 py-2.5 space-y-0.5">
+                <p className="text-[10px] font-extrabold uppercase tracking-wider text-amber-600">
+                  Remaining Amount
+                </p>
+                <p className="text-sm font-black text-amber-600">
+                  {formatCurrency(remainingAmount)}
+                </p>
+              </div>
             </div>
 
             {taskId && (
@@ -1437,6 +1533,8 @@ export function MidDataProjectDetailView({
             <form
               onSubmit={(e) => {
                 e.preventDefault();
+                if (expenseSaveLockRef.current || expenseMutation.isPending) return;
+                expenseSaveLockRef.current = true;
                 expenseMutation.mutate();
               }}
               className="space-y-3.5 text-xs font-bold"

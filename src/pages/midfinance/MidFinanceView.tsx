@@ -80,6 +80,15 @@ interface MidFinanceViewProps {
   renderExtraSection?: (section: string) => React.ReactNode;
 }
 
+function resolveFinanceCompanyName(entry: MidFinanceEntry, displayPerson: string): string {
+  const raw = (entry.company_name || entry.item || '').trim();
+  if (displayPerson === 'Outgoing') {
+    if (!raw || raw === 'General') return '—';
+    return raw;
+  }
+  return raw || '—';
+}
+
 export function MidFinanceView({
   task,
   allowedSections,
@@ -1112,6 +1121,7 @@ export function MidFinanceView({
                   <tbody className="divide-y divide-[var(--color-border-light)]/30 text-[var(--color-text-primary)]">
                     {entries.map((entry, idx) => {
                       const displayPerson = entry.person === 'Deepak' ? 'Incoming' : entry.person === 'Elumugam' ? 'Outgoing' : (entry.person || 'Incoming');
+                      const displayCompanyName = resolveFinanceCompanyName(entry, displayPerson);
                       return (
                         <tr key={entry.id} className="transition-colors hover:bg-[var(--color-primary)]/5">
                           <td className="py-3.5 px-4 text-center font-extrabold text-[var(--color-text-tertiary)]">
@@ -1121,7 +1131,7 @@ export function MidFinanceView({
                             {formatDateString(entry.date)}
                           </td>
                           <td className="py-3.5 px-4 font-extrabold text-sm text-[var(--color-text-primary)]">
-                            {displayPerson === 'Outgoing' ? '—' : (entry.company_name || entry.item || '—')}
+                            {displayCompanyName}
                           </td>
                           <td className="py-3.5 px-4 max-w-xs truncate text-[var(--color-text-secondary)] font-medium">
                             {entry.description || '--'}
@@ -1181,6 +1191,7 @@ export function MidFinanceView({
               <div className="block md:hidden space-y-2.5 max-h-[60vh] overflow-y-auto pr-0.5">
                 {entries.map((entry) => {
                   const displayPerson = entry.person === 'Deepak' ? 'Incoming' : entry.person === 'Elumugam' ? 'Outgoing' : (entry.person || 'Incoming');
+                  const displayCompanyName = resolveFinanceCompanyName(entry, displayPerson);
                   return (
                     <div
                       key={entry.id}
@@ -1223,9 +1234,9 @@ export function MidFinanceView({
                       </div>
 
                       {/* 2. Company Name */}
-                      {displayPerson !== 'Outgoing' && (
+                      {displayCompanyName !== '—' && (
                         <div className="font-black text-sm text-[var(--color-text-primary)] tracking-tight">
-                          {entry.company_name || entry.item || '—'}
+                          {displayCompanyName}
                         </div>
                       )}
 
@@ -1293,10 +1304,26 @@ export function MidFinanceView({
                   <span className="text-xs font-bold text-[var(--color-text-primary)]">{formatDateString(viewingEntry.date)}</span>
                 </div>
 
-                {viewingEntry.person !== 'Outgoing' && viewingEntry.person !== 'Elumugam' && (
+                {resolveFinanceCompanyName(
+                  viewingEntry,
+                  viewingEntry.person === 'Deepak'
+                    ? 'Incoming'
+                    : viewingEntry.person === 'Elumugam'
+                      ? 'Outgoing'
+                      : viewingEntry.person || 'Incoming'
+                ) !== '—' && (
                   <div className="p-3 rounded-2xl neu-pressed flex items-center justify-between">
                     <span className="text-[var(--color-text-secondary)] uppercase tracking-wider text-[10px] font-extrabold">Company Name</span>
-                    <span className="text-xs font-black text-[var(--color-primary)] truncate max-w-[200px]">{viewingEntry.company_name || viewingEntry.item || '—'}</span>
+                    <span className="text-xs font-black text-[var(--color-primary)] truncate max-w-[200px]">
+                      {resolveFinanceCompanyName(
+                        viewingEntry,
+                        viewingEntry.person === 'Deepak'
+                          ? 'Incoming'
+                          : viewingEntry.person === 'Elumugam'
+                            ? 'Outgoing'
+                            : viewingEntry.person || 'Incoming'
+                      )}
+                    </span>
                   </div>
                 )}
 

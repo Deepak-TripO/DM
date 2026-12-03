@@ -428,8 +428,13 @@ export async function createMidFinanceEntry(
     }
   }
 
-  const companyName = entry.company_name?.trim() || entry.item?.trim() || 'General';
   const mappedPerson = mapMidPersonClassification(entry.person);
+  const allowBlankCompany =
+    mappedPerson === 'Outgoing' || (entry.category || '').startsWith('__MDPEXP__:');
+  const companyName =
+    entry.company_name?.trim() ||
+    entry.item?.trim() ||
+    (allowBlankCompany ? '' : 'General');
   const incVal = entry.incoming_amount != null ? Number(entry.incoming_amount) : (entry.deepak_amount != null ? Number(entry.deepak_amount) : null);
   const outVal = entry.outgoing_amount != null ? Number(entry.outgoing_amount) : (entry.elumugam_amount != null ? Number(entry.elumugam_amount) : null);
 

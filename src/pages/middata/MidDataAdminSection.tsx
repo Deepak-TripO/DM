@@ -10,6 +10,7 @@ import {
   saveMidDataInvoiceTemplate,
   getMidDataInvoices,
   createMidDataInvoice,
+  updateMidDataInvoice,
   deleteMidDataInvoice,
   type InvoicePaymentMethod,
   type MidDataInvoiceItem,
@@ -52,6 +53,7 @@ import {
   Printer,
   Download,
   Eye,
+  Pencil,
   Trash2,
   Upload,
   X,
@@ -176,6 +178,7 @@ export function MidDataAdminSection({ taskId, resetSignal }: MidDataAdminSection
 
   const prevResetSignalRef = useRef(resetSignal ?? 0);
   const saveInvoiceLockRef = useRef(false);
+  const entryFormRef = useRef<HTMLDivElement>(null);
   const modalInvoiceRef = useRef<HTMLDivElement>(null);
   const templatePreviewRef = useRef<HTMLDivElement>(null);
 
@@ -240,8 +243,10 @@ export function MidDataAdminSection({ taskId, resetSignal }: MidDataAdminSection
   );
 
   // Entry Form State
+  const [editingInvoice, setEditingInvoice] = useState<MidDataInvoiceRecord | null>(null);
   const [entryDate, setEntryDate] = useState(getTodayDateString());
   const [projectType, setProjectType] = useState<MidDataInvoiceProjectType>('student_project');
+  const [description, setDescription] = useState('');
   const [selectedProjectId, setSelectedProjectId] = useState('');
   const [items, setItems] = useState<EntryItemRow[]>([{ item_name: '', amount: '' }]);
   const [paymentMethod, setPaymentMethod] = useState<InvoicePaymentMethod>('UPI');
@@ -293,20 +298,57 @@ export function MidDataAdminSection({ taskId, resetSignal }: MidDataAdminSection
     projectType === 'project' &&
     selectedProjectId &&
     !loadingProjects &&
+    editingInvoice?.project_id !== selectedProjectId &&
     !activeRegularProjects.some((proj) => proj.id === selectedProjectId)
       ? ''
       : selectedProjectId;
 
-  const selectedSnapshot = useMemo(
-    () =>
-      buildProjectSnapshot(
-        projectType,
-        studentProjects,
-        activeRegularProjects,
-        effectiveSelectedProjectId
-      ),
-    [projectType, studentProjects, activeRegularProjects, effectiveSelectedProjectId]
-  );
+  const selectedSnapshot = useMemo(() => {
+    const built = buildProjectSnapshot(
+      projectType,
+      studentProjects,
+      regularProjects,
+      effectiveSelectedProjectId
+    );
+    if (built) return built;
+    if (
+      editingInvoice &&
+      editingInvoice.project_type === projectType &&
+      editingInvoice.project_id === effectiveSelectedProjectId
+    ) {
+      return editingInvoice.project_snapshot;
+    }
+    return null;
+  }, [projectType, studentProjects, regularProjects, effectiveSelectedProjectId, editingInvoice]);
+
+  const resetInvoiceEntryForm = () => {
+    setEditingInvoice(null);
+    setEntryDate(getTodayDateString());
+    setProjectType('student_project');
+    setDescription('');
+    setSelectedProjectId('');
+    setItems([{ item_name: '', amount: '' }]);
+    setPaymentMethod('UPI');
+    setPaymentMethodCustom('');
+    setEntryErrors({});
+  };
+
+  const handleStartEditInvoice = (inv: MidDataInvoiceRecord) => {
+    setEditingInvoice(inv);
+    setEntryDate(inv.invoice_date || getTodayDateString());
+    setProjectType(inv.project_type);
+    setDescription(inv.description ?? inv.project_snapshot?.finance_description ?? '');
+    setSelectedProjectId(inv.project_id);
+    setItems(
+      inv.items && inv.items.length > 0
+        ? inv.items.map((it) => ({ item_name: it.item_name, amount: String(it.amount) }))
+        : [{ item_name: inv.item_name || '', amount: String(inv.amount || '') }]
+    );
+    setPaymentMethod(inv.payment_method);
+    setPaymentMethodCustom(inv.payment_method_custom || '');
+    setEntryErrors({});
+    entryFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   // Mutations
   const createInvoiceMutation = useMutation({
@@ -314,31 +356,35 @@ export function MidDataAdminSection({ taskId, resetSignal }: MidDataAdminSection
       if (!selectedSnapshot || !effectiveSelectedProjectId) {
         throw new Error('Please select a stored project record.');
       }
-      return createMidDataInvoice(
-        taskId,
-        {
-          invoice_date: entryDate,
-          project_type: projectType,
-          project_id: effectiveSelectedProjectId,
-          project_snapshot: selectedSnapshot,
-          items: normalizedItems,
-          payment_method: paymentMethod,
-          payment_method_custom: paymentMethod === 'Other' ? paymentMethodCustom : undefined,
-          template_snapshot: activeTemplate,
-        },
-        user?.id
-      );
+      const payload = {
+        invoice_date: entryDate,
+        project_type: projectType,
+        project_id: effectiveSelectedProjectId,
+        project_snapshot: selectedSnapshot,
+        items: normalizedItems,
+        description,
+        payment_method: paymentMethod,
+        payment_method_custom: paymentMethod === 'Other' ? paymentMethodCustom : undefined,
+        template_snapshot: activeTemplate,
+      };
+      if (editingInvoice) {
+        const updated = await updateMidDataInvoice(taskId, editingInvoice.id, payload, user?.id);
+        return { action: 'updated' as const, record: updated };
+      }
+      const created = await createMidDataInvoice(taskId, payload, user?.id);
+      return { action: 'created' as const, record: created };
     },
-    onSuccess: (created) => {
+    onSuccess: ({ action, record }) => {
       queryClient.invalidateQueries({ queryKey: ['midDataInvoices'] });
-      toast.success(`Invoice ${created.invoice_number} saved and generated`);
+      queryClient.invalidateQueries({ queryKey: ['midFinanceEntries'] });
+      toast.success(
+        action === 'updated'
+          ? `Invoice ${record.invoice_number} updated`
+          : `Invoice ${record.invoice_number} saved and generated`
+      );
       setPreviewInvoiceData(null);
-      setViewingInvoice(created);
-      setSelectedProjectId('');
-      setItems([{ item_name: '', amount: '' }]);
-      setPaymentMethod('UPI');
-      setPaymentMethodCustom('');
-      setEntryErrors({});
+      setViewingInvoice(record);
+      resetInvoiceEntryForm();
     },
     onError: (err: unknown) => {
       toast.error(err instanceof Error ? err.message : 'Failed to save invoice');
@@ -474,7 +520,7 @@ export function MidDataAdminSection({ taskId, resetSignal }: MidDataAdminSection
 
     const totalAmount = normalizedItems.reduce((sum, item) => sum + item.amount, 0);
     setPreviewInvoiceData({
-      invoice_number: 'PREVIEW',
+      invoice_number: editingInvoice ? editingInvoice.invoice_number : 'PREVIEW',
       invoice_date: entryDate,
       items: normalizedItems,
       item_name: normalizedItems[0]?.item_name,
@@ -682,19 +728,43 @@ export function MidDataAdminSection({ taskId, resetSignal }: MidDataAdminSection
       {/* INVOICE -> ENTRY */}
       {invoiceTab === 'entry' && (
         <div className="space-y-6">
-          <div className="rounded-3xl neu-card p-5 sm:p-6 border border-[#0B438C]/15 space-y-5">
-            <div className="flex items-center gap-2.5 border-b border-[var(--color-border-light)]/40 pb-3">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl neu-circle text-[#0B438C]">
-                <FileText className="h-4.5 w-4.5" />
+          <div
+            ref={entryFormRef}
+            className="rounded-3xl neu-card p-5 sm:p-6 border border-[#0B438C]/15 space-y-5"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[var(--color-border-light)]/40 pb-3">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl neu-circle text-[#0B438C]">
+                  <FileText className="h-4.5 w-4.5" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-sm sm:text-base font-black text-[var(--color-text-primary)]">
+                      {editingInvoice ? `Edit Invoice (${editingInvoice.invoice_number})` : 'Invoice Entry'}
+                    </h2>
+                    {editingInvoice && (
+                      <span className="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-amber-600">
+                        Editing
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-[11px] font-semibold text-[var(--color-text-secondary)]">
+                    Generate an invoice from a stored Student Project or Project record
+                  </p>
+                </div>
               </div>
-              <div>
-                <h2 className="text-sm sm:text-base font-black text-[var(--color-text-primary)]">
-                  Invoice Entry
-                </h2>
-                <p className="text-[11px] font-semibold text-[var(--color-text-secondary)]">
-                  Generate an invoice from a stored Student Project or Project record
-                </p>
-              </div>
+
+              {editingInvoice && (
+                <button
+                  type="button"
+                  onClick={resetInvoiceEntryForm}
+                  disabled={createInvoiceMutation.isPending}
+                  className="flex items-center gap-1 rounded-xl neu-btn px-3 py-1.5 text-[11px] font-extrabold text-[var(--color-text-secondary)] hover:text-red-500 cursor-pointer disabled:opacity-50"
+                >
+                  <X className="h-3.5 w-3.5" />
+                  <span>Cancel Edit</span>
+                </button>
+              )}
             </div>
 
             <form onSubmit={handleSaveInvoiceSubmit} className="space-y-4 text-xs font-bold" noValidate>
@@ -759,6 +829,27 @@ export function MidDataAdminSection({ taskId, resetSignal }: MidDataAdminSection
                 {entryErrors.project_type && (
                   <p className="mt-1 text-[11px] font-bold text-red-500">{entryErrors.project_type}</p>
                 )}
+              </div>
+
+              {/* Description (3rd row — internal MID DATA -> Finance storage only) */}
+              <div>
+                <label
+                  htmlFor="mid-data-invoice-description"
+                  className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-[var(--color-text-secondary)] uppercase tracking-wider"
+                >
+                  <span>Description</span>
+                  <span className="text-[10px] font-semibold normal-case tracking-normal text-[var(--color-text-tertiary)]">
+                    Internal use only · Stored in Finance
+                  </span>
+                </label>
+                <textarea
+                  id="mid-data-invoice-description"
+                  rows={3}
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="Enter purpose or details of the invoice (stored in MID DATA Finance only)"
+                  className="w-full rounded-xl neu-input px-3.5 py-2.5 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] focus:outline-none resize-y"
+                />
               </div>
 
               {/* 3. Select Stored Project */}
@@ -1050,12 +1141,12 @@ export function MidDataAdminSection({ taskId, resetSignal }: MidDataAdminSection
                   {createInvoiceMutation.isPending ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin" />
-                      <span>Saving Invoice...</span>
+                      <span>{editingInvoice ? 'Updating Invoice...' : 'Saving Invoice...'}</span>
                     </>
                   ) : (
                     <>
                       <Save className="h-4 w-4" />
-                      <span>Save Invoice</span>
+                      <span>{editingInvoice ? 'Update Invoice' : 'Save Invoice'}</span>
                     </>
                   )}
                 </button>
@@ -1154,6 +1245,15 @@ export function MidDataAdminSection({ taskId, resetSignal }: MidDataAdminSection
                                 title="View / Print / Export Invoice"
                               >
                                 <Eye className="h-3.5 w-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleStartEditInvoice(inv)}
+                                className="rounded-lg p-1.5 neu-btn text-emerald-600 hover:bg-emerald-500/10 cursor-pointer"
+                                title="Edit Invoice"
+                                aria-label={`Edit invoice ${inv.invoice_number}`}
+                              >
+                                <Pencil className="h-3.5 w-3.5" />
                               </button>
                               <button
                                 type="button"
@@ -1541,12 +1641,12 @@ export function MidDataAdminSection({ taskId, resetSignal }: MidDataAdminSection
                   {createInvoiceMutation.isPending ? (
                     <>
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      <span>Saving Invoice...</span>
+                      <span>{editingInvoice ? 'Updating Invoice...' : 'Saving Invoice...'}</span>
                     </>
                   ) : (
                     <>
                       <Save className="h-3.5 w-3.5" />
-                      <span>Save Invoice</span>
+                      <span>{editingInvoice ? 'Update Invoice' : 'Save Invoice'}</span>
                     </>
                   )}
                 </button>
