@@ -74,6 +74,7 @@ export function MidDataView({ task }: MidDataViewProps) {
     <MidFinanceView
       task={task}
       allowedSections={MID_DATA_SECTIONS}
+      enableOutgoingCompanyName
       renderSidebar={({ isOpen, onClose, activeSection, onSectionChange }) => (
         <MidDataSidebar
           isOpen={isOpen}

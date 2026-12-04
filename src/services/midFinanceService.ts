@@ -558,9 +558,10 @@ export async function updateMidFinanceEntry(
   updates: Partial<Omit<MidFinanceEntry, 'id' | 'task_id'>>
 ): Promise<void> {
   const payload: any = { ...updates, updated_at: new Date().toISOString() };
-  if (updates.company_name) {
-    payload.company_name = updates.company_name;
-    payload.item = updates.company_name;
+  if (updates.company_name !== undefined) {
+    const normalizedCompany = updates.company_name.trim();
+    payload.company_name = normalizedCompany;
+    payload.item = normalizedCompany;
   }
   if (updates.person) {
     payload.person = mapMidPersonClassification(updates.person);

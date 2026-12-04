@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
@@ -67,6 +67,7 @@ import { toast } from 'sonner';
 interface MidFinanceViewProps {
   task?: TaskItem;
   allowedSections?: string[];
+  enableOutgoingCompanyName?: boolean;
   renderSidebar?: (props: {
     isOpen: boolean;
     onClose: () => void;
@@ -92,6 +93,7 @@ function resolveFinanceCompanyName(entry: MidFinanceEntry, displayPerson: string
 export function MidFinanceView({
   task,
   allowedSections,
+  enableOutgoingCompanyName = false,
   renderSidebar,
   renderMobileNav,
   renderExtraSection,
@@ -200,6 +202,8 @@ export function MidFinanceView({
     incomingAmount: '',
     outgoingAmount: '',
   });
+  const [companyError, setCompanyError] = useState<string | null>(null);
+  const isSubmittingRef = useRef(false);
 
   useEffect(() => {
     const unsubscribe = subscribeToMidFinanceChange(() => {
@@ -372,7 +376,13 @@ export function MidFinanceView({
       resetForm();
       toast.success('MID Finance entry added successfully');
     },
-    onError: () => toast.error('Failed to add MID finance entry'),
+    onError: (err: unknown) => {
+      const msg = err instanceof Error ? err.message : 'Failed to add MID finance entry';
+      toast.error(msg || 'Failed to add MID finance entry');
+    },
+    onSettled: () => {
+      isSubmittingRef.current = false;
+    },
   });
 
   const updateMutation = useMutation({
@@ -384,7 +394,13 @@ export function MidFinanceView({
       resetForm();
       toast.success('MID Finance entry updated successfully');
     },
-    onError: () => toast.error('Failed to update MID finance entry'),
+    onError: (err: unknown) => {
+      const msg = err instanceof Error ? err.message : 'Failed to update MID finance entry';
+      toast.error(msg || 'Failed to update MID finance entry');
+    },
+    onSettled: () => {
+      isSubmittingRef.current = false;
+    },
   });
 
   const deleteMutation = useMutation({
@@ -398,6 +414,8 @@ export function MidFinanceView({
   });
 
   const resetForm = () => {
+    isSubmittingRef.current = false;
+    setCompanyError(null);
     setFormData({
       date: new Date().toISOString().split('T')[0],
       company_name: '',
@@ -419,14 +437,21 @@ export function MidFinanceView({
   };
 
   const handleOpenEdit = (entry: MidFinanceEntry) => {
+    isSubmittingRef.current = false;
+    setCompanyError(null);
     setEditingEntry(entry);
     const mappedPerson = (entry.person === 'Outgoing' || entry.person === 'Elumugam') ? 'Outgoing' : 'Incoming';
     const incVal = entry.incoming_amount ?? entry.deepak_amount ?? null;
     const outVal = entry.outgoing_amount ?? entry.elumugam_amount ?? null;
+    const rawCompany = (entry.company_name || entry.item || '').trim();
+    const loadedCompanyName =
+      enableOutgoingCompanyName && mappedPerson === 'Outgoing' && rawCompany === 'General'
+        ? ''
+        : rawCompany;
 
     setFormData({
       date: entry.date,
-      company_name: entry.company_name || entry.item || '',
+      company_name: loadedCompanyName,
       description: entry.description || '',
       person: mappedPerson,
       amount: String(entry.amount || ''),
@@ -435,17 +460,34 @@ export function MidFinanceView({
     });
   };
 
+  const rawEditingCompany = editingEntry
+    ? (editingEntry.company_name || (editingEntry.item && editingEntry.item !== 'General' ? editingEntry.item : '') || '').trim()
+    : '';
+  const isHistoricalBlankOutgoingEdit =
+    enableOutgoingCompanyName &&
+    !!editingEntry &&
+    formData.person === 'Outgoing' &&
+    rawEditingCompany === '';
+  const isCompanyRequired =
+    formData.person === 'Incoming' || (enableOutgoingCompanyName && !isHistoricalBlankOutgoingEdit);
+
   const handleFormSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmittingRef.current || createMutation.isPending || updateMutation.isPending) {
+      return;
+    }
     if (!editingEntry && !canAddEntry) {
       toast.error('MID Finance entry access is locked by administrator.');
       return;
     }
     const isIncoming = formData.person === 'Incoming';
-    if (isIncoming && !formData.company_name.trim()) {
+    const trimmedCompanyName = formData.company_name.trim();
+    if (isCompanyRequired && !trimmedCompanyName) {
+      setCompanyError('Please enter company name');
       toast.error('Please enter company name');
       return;
     }
+    setCompanyError(null);
     if (!formData.person.trim()) {
       toast.error('Please select an entry type (Incoming or Outgoing)');
       return;
@@ -473,10 +515,13 @@ export function MidFinanceView({
       finalTotal = val;
     }
 
-    // Preserve company_name for historical records if switching to Outgoing, or use entered name for Incoming
-    const finalCompanyName = isIncoming
-      ? formData.company_name.trim()
-      : (editingEntry?.company_name || formData.company_name.trim() || '');
+    // Use entered company name for Incoming and (when enabled in MID DATA) Outgoing; preserve legacy behavior otherwise
+    const finalCompanyName =
+      isIncoming || enableOutgoingCompanyName
+        ? trimmedCompanyName
+        : (editingEntry?.company_name || trimmedCompanyName || '');
+
+    isSubmittingRef.current = true;
 
     if (editingEntry) {
       updateMutation.mutate({
@@ -1113,7 +1158,7 @@ export function MidFinanceView({
                       <th className="py-3.5 px-4">Description</th>
                       <th className="py-3.5 px-4">Type</th>
                       <th className="py-3.5 px-4 text-right">Amount</th>
-                      <th className="py-3.5 px-4 w-24 text-center">Action</th>
+                      <th className="py-3.5 px-4 w-28 text-center">Action</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[var(--color-border-light)]/30 text-[var(--color-text-primary)]">
@@ -1150,33 +1195,45 @@ export function MidFinanceView({
                             {formatCurrency(Number(entry.amount))}
                           </td>
                           <td className="py-2.5 px-3.5 text-center whitespace-nowrap">
-                            {(!entry.created_by || entry.created_by === user?.id || isAdmin) ? (
-                              <div className="flex items-center justify-center gap-1.5">
-                                {/* Edit Button */}
+                            <div className="flex items-center justify-center gap-1.5">
+                              {enableOutgoingCompanyName && (
                                 <button
-                                  onClick={() => handleOpenEdit(entry)}
-                                  className="rounded-lg p-1.5 neu-btn text-green-600 hover:text-green-700 hover:bg-green-500/10 transition-colors cursor-pointer"
-                                  aria-label="Edit entry"
-                                  title="Edit entry"
+                                  onClick={() => setViewingEntry(entry)}
+                                  className="rounded-lg p-1.5 neu-btn text-blue-500 hover:text-blue-600 hover:bg-blue-500/10 transition-colors cursor-pointer"
+                                  aria-label="View entry details"
+                                  title="View entry details"
                                 >
-                                  <Pencil className="h-3.5 w-3.5" />
+                                  <Eye className="h-3.5 w-3.5" />
                                 </button>
+                              )}
+                              {(!entry.created_by || entry.created_by === user?.id || isAdmin) ? (
+                                <>
+                                  {/* Edit Button */}
+                                  <button
+                                    onClick={() => handleOpenEdit(entry)}
+                                    className="rounded-lg p-1.5 neu-btn text-green-600 hover:text-green-700 hover:bg-green-500/10 transition-colors cursor-pointer"
+                                    aria-label="Edit entry"
+                                    title="Edit entry"
+                                  >
+                                    <Pencil className="h-3.5 w-3.5" />
+                                  </button>
 
-                                {/* Delete Button */}
-                                <button
-                                  onClick={() => setDeletingEntry(entry)}
-                                  className="rounded-lg p-1.5 neu-btn text-red-500 hover:text-red-600 hover:bg-red-500/10 transition-colors cursor-pointer"
-                                  aria-label="Delete entry"
-                                  title="Delete entry"
-                                >
-                                  <Trash2 className="h-3.5 w-3.5" />
-                                </button>
-                              </div>
-                            ) : (
-                              <span className="text-[10px] font-extrabold text-[var(--color-text-tertiary)] uppercase tracking-wider">
-                                View Only
-                              </span>
-                            )}
+                                  {/* Delete Button */}
+                                  <button
+                                    onClick={() => setDeletingEntry(entry)}
+                                    className="rounded-lg p-1.5 neu-btn text-red-500 hover:text-red-600 hover:bg-red-500/10 transition-colors cursor-pointer"
+                                    aria-label="Delete entry"
+                                    title="Delete entry"
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                  </button>
+                                </>
+                              ) : (
+                                <span className="text-[10px] font-extrabold text-[var(--color-text-tertiary)] uppercase tracking-wider">
+                                  View Only
+                                </span>
+                              )}
+                            </div>
                           </td>
                         </tr>
                       );
@@ -1363,6 +1420,7 @@ export function MidFinanceView({
             <div
               className="absolute inset-0 bg-black/40 backdrop-blur-xs"
               onClick={() => {
+                if (createMutation.isPending || updateMutation.isPending) return;
                 setAddModalOpen(false);
                 setEditingEntry(null);
               }}
@@ -1382,7 +1440,10 @@ export function MidFinanceView({
                     <button
                       type="button"
                       id="mid-finance-type-incoming"
-                      onClick={() => setFormData({ ...formData, person: 'Incoming' })}
+                      onClick={() => {
+                        if (companyError) setCompanyError(null);
+                        setFormData({ ...formData, person: 'Incoming' });
+                      }}
                       className={cn(
                         'w-full py-2.5 px-3 rounded-xl text-xs font-extrabold transition-all duration-150 flex items-center justify-center gap-2 cursor-pointer',
                         formData.person === 'Incoming'
@@ -1403,7 +1464,10 @@ export function MidFinanceView({
                     <button
                       type="button"
                       id="mid-finance-type-outgoing"
-                      onClick={() => setFormData({ ...formData, person: 'Outgoing' })}
+                      onClick={() => {
+                        if (companyError) setCompanyError(null);
+                        setFormData({ ...formData, person: 'Outgoing' });
+                      }}
                       className={cn(
                         'w-full py-2.5 px-3 rounded-xl text-xs font-extrabold transition-all duration-150 flex items-center justify-center gap-2 cursor-pointer',
                         formData.person === 'Outgoing'
@@ -1424,21 +1488,33 @@ export function MidFinanceView({
                   </div>
                 </div>
 
-                {/* 2. Company Name (Conditional: Incoming only) */}
-                {formData.person === 'Incoming' && (
+                {/* 2. Company Name (Shown for Incoming, and for Outgoing in MID DATA) */}
+                {(enableOutgoingCompanyName || formData.person === 'Incoming') && (
                   <div>
-                    <label className="mb-1 block text-[var(--color-text-secondary)] uppercase tracking-wider">
-                      Company Name *
+                    <label
+                      htmlFor="mid-finance-company-name"
+                      className="mb-1 block text-[var(--color-text-secondary)] uppercase tracking-wider"
+                    >
+                      Company Name {isCompanyRequired ? '*' : ''}
                     </label>
                     <input
                       type="text"
                       id="mid-finance-company-name"
                       value={formData.company_name}
-                      onChange={(e) => setFormData({ ...formData, company_name: e.target.value })}
+                      onChange={(e) => {
+                        if (companyError) setCompanyError(null);
+                        setFormData({ ...formData, company_name: e.target.value });
+                      }}
                       placeholder="Enter company name"
-                      required={formData.person === 'Incoming'}
-                      className="w-full rounded-xl neu-input px-3.5 py-2.5 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] font-semibold"
+                      required={isCompanyRequired}
+                      className={cn(
+                        'w-full rounded-xl neu-input px-3.5 py-2.5 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] font-semibold',
+                        companyError && 'border border-rose-500/70'
+                      )}
                     />
+                    {companyError && (
+                      <p className="mt-1 text-[11px] font-semibold text-rose-500">{companyError}</p>
+                    )}
                   </div>
                 )}
 
