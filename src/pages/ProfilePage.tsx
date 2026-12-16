@@ -132,95 +132,88 @@ export default function ProfilePage() {
   }
 
   return (
-    <div className="flex flex-col">
+    <div className="flex flex-col min-h-screen bg-black">
       <Header title="Profile" onLogoClick={toggleSidebar} sidebarOpen={sidebarOpen} />
-      <div className="mx-auto w-full max-w-lg p-4 md:p-6 space-y-6">
+      <div className="mx-auto w-full max-w-lg p-3 md:p-5 space-y-4">
         {/* Avatar */}
-        <div className="mb-2 flex items-center gap-5 neu-card p-6 rounded-3xl">
+        <div className="flex items-center gap-4 bg-[#0D0D0D] border border-[#252525] p-4 rounded-xl">
           <div className="relative">
-            <div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-full neu-circle">
+            <div className="flex h-14 w-14 items-center justify-center overflow-hidden rounded-full bg-black border border-[#252525]">
               {profile?.avatar_url ? (
                 <img src={profile.avatar_url} alt="Avatar" className="h-full w-full object-cover" />
               ) : (
-                <User className="h-10 w-10 text-[var(--color-primary)]" />
+                <User className="h-7 w-7 text-[#00E5F0]" />
               )}
             </div>
             <button
               onClick={() => fileInputRef.current?.click()}
-              className="absolute -bottom-1 -right-1 flex h-8 w-8 items-center justify-center rounded-full neu-circle bg-[var(--color-primary)] text-white hover:scale-105"
+              className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full bg-[#00E5F0] text-black hover:bg-[#33ECF5] cursor-pointer"
               aria-label="Change photo"
             >
-              <Camera className="h-4 w-4" />
+              <Camera className="h-3 w-3" />
             </button>
             <input ref={fileInputRef} type="file" accept="image/*" onChange={handleAvatarUpload} className="hidden" />
           </div>
-          <div>
-            <h2 className="text-xl font-extrabold text-[var(--color-text-primary)]">{profile?.full_name || 'User'}</h2>
-            {/* Account Email — Desktop view ONLY (hidden on mobile view) */}
-            <p className="hidden md:block text-xs font-semibold text-[var(--color-text-tertiary)]">{user?.email}</p>
+          <div className="min-w-0">
+            <h2 className="text-base font-semibold text-white truncate">{profile?.full_name || 'User'}</h2>
+            <p className="hidden md:block text-xs text-[#BDBDBD] truncate">{user?.email}</p>
           </div>
         </div>
 
-        {/* Admin Dashboard Access Button — Rendered ONLY if user is an authorized admin */}
+        {/* Admin Dashboard Access */}
         {isAdmin && (
-          <div className="rounded-3xl neu-card p-5">
-            <button
-              onClick={() => navigate('/admin')}
-              className="flex w-full items-center justify-between gap-3 rounded-2xl neu-btn p-3.5 text-sm font-bold text-[var(--color-primary)] hover:scale-[1.01] transition-all cursor-pointer"
-            >
-              <div className="flex items-center gap-3">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl neu-circle text-[var(--color-primary)]">
-                  <ShieldCheck className="h-5 w-5 text-[var(--color-primary)]" />
-                </div>
-                <span>Admin Dashboard</span>
-              </div>
-              <span className="text-xs font-extrabold">&rarr;</span>
-            </button>
-          </div>
+          <button
+            onClick={() => navigate('/admin')}
+            className="flex w-full items-center justify-between gap-3 rounded-xl bg-[#0D0D0D] border border-[#00E5F0] p-3.5 text-xs font-semibold text-[#00E5F0] hover:bg-[#00E5F0]/10 transition-colors cursor-pointer"
+          >
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="h-4 w-4 text-[#00E5F0]" />
+              <span>Admin Dashboard</span>
+            </div>
+            <span>&rarr;</span>
+          </button>
         )}
 
         {/* Profile fields */}
-        <div className="space-y-4 rounded-3xl neu-card p-6">
+        <div className="space-y-3 rounded-xl bg-[#0D0D0D] border border-[#252525] p-4">
           <div>
-            <label className="mb-1.5 block text-xs font-bold text-[var(--color-text-primary)] uppercase tracking-wider">Full Name</label>
+            <label className="mb-1 block text-[11px] font-medium text-[#BDBDBD] uppercase tracking-wider">Full Name</label>
             <input
               value={fullName}
               onChange={(e) => { setFullName(e.target.value); setEditing(true); }}
-              className="w-full rounded-xl neu-input px-3.5 py-2.5 text-sm text-[var(--color-text-primary)]"
+              className="w-full rounded-lg neu-input px-3 py-2 text-[13px]"
             />
           </div>
 
-          {/* Username — Desktop View ONLY (hidden on mobile view) */}
           <div className="hidden md:block">
-            <label className="mb-1.5 block text-xs font-bold text-[var(--color-text-primary)] uppercase tracking-wider">Username</label>
+            <label className="mb-1 block text-[11px] font-medium text-[#BDBDBD] uppercase tracking-wider">Username</label>
             <input
               value={username}
               onChange={(e) => { setUsername(e.target.value); setEditing(true); }}
-              className="w-full rounded-xl neu-input px-3.5 py-2.5 text-sm text-[var(--color-text-primary)]"
+              className="w-full rounded-lg neu-input px-3 py-2 text-[13px]"
             />
           </div>
 
-          {/* Bio — Desktop View ONLY (hidden on mobile view) */}
           <div className="hidden md:block">
-            <label className="mb-1.5 block text-xs font-bold text-[var(--color-text-primary)] uppercase tracking-wider">Bio</label>
+            <label className="mb-1 block text-[11px] font-medium text-[#BDBDBD] uppercase tracking-wider">Bio</label>
             <textarea
               value={bio}
               onChange={(e) => { setBio(e.target.value); setEditing(true); }}
               rows={3}
-              className="w-full resize-none rounded-xl neu-input px-3.5 py-2.5 text-sm text-[var(--color-text-primary)]"
+              className="w-full resize-none rounded-lg neu-input px-3 py-2 text-[13px]"
             />
           </div>
 
           {editing && (
-            <div className="flex gap-3 pt-2">
-              <button onClick={() => { setEditing(false); setFullName(profile?.full_name || ''); setUsername(profile?.username || ''); setBio(profile?.bio || ''); }} className="flex-1 rounded-xl neu-btn px-4 py-2.5 text-sm font-bold text-[var(--color-text-primary)]">Cancel</button>
-              <button onClick={handleSave} disabled={saving} className="flex flex-1 items-center justify-center gap-2 rounded-xl neu-btn-primary px-4 py-2.5 text-sm font-bold text-white disabled:opacity-60">
-                {saving && <Loader2 className="h-4 w-4 animate-spin" />} Save
+            <div className="flex gap-2.5 pt-1">
+              <button onClick={() => { setEditing(false); setFullName(profile?.full_name || ''); setUsername(profile?.username || ''); setBio(profile?.bio || ''); }} className="flex-1 rounded-lg neu-btn px-3 py-2 text-xs font-medium cursor-pointer">Cancel</button>
+              <button onClick={handleSave} disabled={saving} className="flex flex-1 items-center justify-center gap-1.5 rounded-lg neu-btn-primary px-3 py-2 text-xs disabled:opacity-60">
+                {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Save
               </button>
             </div>
           )}
 
-          <div className="flex items-center gap-2 pt-2 text-xs font-semibold text-[var(--color-text-tertiary)]">
+          <div className="flex items-center gap-1.5 pt-1 text-[11px] text-[#BDBDBD]">
             <Calendar className="h-3.5 w-3.5" />
             Joined {profile?.created_at ? formatDate(profile.created_at) : 'Unknown'}
           </div>
@@ -228,91 +221,85 @@ export default function ProfilePage() {
 
         {/* Storage */}
         {quota && (
-          <div className="rounded-3xl neu-card p-6">
-            <div className="mb-3 flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <div className="flex h-8 w-8 items-center justify-center rounded-xl neu-circle text-[var(--color-primary)]">
-                  <HardDrive className="h-4 w-4 text-[var(--color-primary)]" />
-                </div>
-                <span className="text-sm font-bold text-[var(--color-text-primary)]">Storage Quota</span>
+          <div className="rounded-xl bg-[#0D0D0D] border border-[#252525] p-4">
+            <div className="mb-2 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <HardDrive className="h-4 w-4 text-[#00E5F0]" />
+                <span className="text-xs font-semibold text-white">Storage Quota</span>
               </div>
-              <span className="text-xs font-bold text-[var(--color-primary)]">{usedPercent.toFixed(1)}%</span>
+              <span className="text-xs font-semibold text-[#00E5F0]">{usedPercent.toFixed(1)}%</span>
             </div>
-            <div className="mb-2 h-3 neu-progress-track">
+            <div className="mb-1.5 h-2 neu-progress-track">
               <div className="h-full neu-progress-bar" style={{ width: `${usedPercent}%` }} />
             </div>
-            <p className="text-xs font-semibold text-[var(--color-text-secondary)]">
+            <p className="text-[11px] text-[#BDBDBD]">
               {formatBytes(quota.used_bytes)} used of {formatBytes(quota.quota_bytes)}
             </p>
           </div>
         )}
 
-        {/* Account Email — Desktop View ONLY (hidden on mobile view) */}
-        <div className="hidden md:block rounded-3xl neu-card p-6">
-          <div className="mb-4 flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl neu-circle text-[var(--color-primary)]">
-              <Mail className="h-4 w-4 text-[var(--color-primary)]" />
-            </div>
-            <h3 className="text-sm font-bold text-[var(--color-text-primary)]">Account Email</h3>
+        {/* Account Email */}
+        <div className="hidden md:block rounded-xl bg-[#0D0D0D] border border-[#252525] p-4">
+          <div className="mb-3 flex items-center gap-2">
+            <Mail className="h-4 w-4 text-[#00E5F0]" />
+            <h3 className="text-xs font-semibold text-white">Account Email</h3>
           </div>
           {changingEmail ? (
-            <div className="space-y-3">
+            <div className="space-y-2.5">
               <input
                 type="email"
                 value={newEmail}
                 onChange={(e) => setNewEmail(e.target.value)}
                 placeholder="New login email"
-                className="w-full rounded-xl neu-input px-3.5 py-2.5 text-sm text-[var(--color-text-primary)]"
+                className="w-full rounded-lg neu-input px-3 py-2 text-[13px]"
               />
-              <div className="flex gap-3">
-                <button onClick={() => setChangingEmail(false)} className="flex-1 rounded-xl neu-btn px-4 py-2.5 text-sm font-bold text-[var(--color-text-primary)]">Cancel</button>
-                <button onClick={handleEmailChange} disabled={emailLoading} className="flex flex-1 items-center justify-center gap-2 rounded-xl neu-btn-primary px-4 py-2.5 text-sm font-bold text-white disabled:opacity-60">
-                  {emailLoading && <Loader2 className="h-4 w-4 animate-spin" />} Update Email
+              <div className="flex gap-2.5">
+                <button onClick={() => setChangingEmail(false)} className="flex-1 rounded-lg neu-btn px-3 py-2 text-xs font-medium cursor-pointer">Cancel</button>
+                <button onClick={handleEmailChange} disabled={emailLoading} className="flex flex-1 items-center justify-center gap-1.5 rounded-lg neu-btn-primary px-3 py-2 text-xs disabled:opacity-60">
+                  {emailLoading && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Update Email
                 </button>
               </div>
             </div>
           ) : (
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-[var(--color-text-secondary)]">{user?.email}</span>
-              <button onClick={() => setChangingEmail(true)} className="rounded-xl neu-btn px-3 py-1.5 text-xs font-bold text-[var(--color-text-primary)]">Change Email</button>
+              <span className="text-xs text-[#BDBDBD]">{user?.email}</span>
+              <button onClick={() => setChangingEmail(true)} className="rounded-lg neu-btn px-3 py-1.5 text-xs font-medium cursor-pointer">Change Email</button>
             </div>
           )}
         </div>
 
         {/* Security & Password */}
-        <div className="rounded-3xl neu-card p-6">
-          <div className="mb-4 flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl neu-circle text-[var(--color-primary)]">
-              <Key className="h-4 w-4 text-[var(--color-primary)]" />
-            </div>
-            <h3 className="text-sm font-bold text-[var(--color-text-primary)]">Security & Password</h3>
+        <div className="rounded-xl bg-[#0D0D0D] border border-[#252525] p-4">
+          <div className="mb-3 flex items-center gap-2">
+            <Key className="h-4 w-4 text-[#00E5F0]" />
+            <h3 className="text-xs font-semibold text-white">Security & Password</h3>
           </div>
           {changingPassword ? (
-            <div className="space-y-3">
-              <input type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} placeholder="New password" className="w-full rounded-xl neu-input px-3.5 py-2.5 text-sm text-[var(--color-text-primary)]" />
-              <input type="password" value={confirmNewPassword} onChange={(e) => setConfirmNewPassword(e.target.value)} placeholder="Confirm new password" className="w-full rounded-xl neu-input px-3.5 py-2.5 text-sm text-[var(--color-text-primary)]" />
-              <div className="flex gap-3">
-                <button onClick={() => setChangingPassword(false)} className="flex-1 rounded-xl neu-btn px-4 py-2.5 text-sm font-bold text-[var(--color-text-primary)]">Cancel</button>
-                <button onClick={handlePasswordChange} disabled={passwordLoading} className="flex flex-1 items-center justify-center gap-2 rounded-xl neu-btn-primary px-4 py-2.5 text-sm font-bold text-white disabled:opacity-60">
-                  {passwordLoading && <Loader2 className="h-4 w-4 animate-spin" />} Update Password
+            <div className="space-y-2.5">
+              <input type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} placeholder="New password" className="w-full rounded-lg neu-input px-3 py-2 text-[13px]" />
+              <input type="password" value={confirmNewPassword} onChange={(e) => setConfirmNewPassword(e.target.value)} placeholder="Confirm new password" className="w-full rounded-lg neu-input px-3 py-2 text-[13px]" />
+              <div className="flex gap-2.5">
+                <button onClick={() => setChangingPassword(false)} className="flex-1 rounded-lg neu-btn px-3 py-2 text-xs font-medium cursor-pointer">Cancel</button>
+                <button onClick={handlePasswordChange} disabled={passwordLoading} className="flex flex-1 items-center justify-center gap-1.5 rounded-lg neu-btn-primary px-3 py-2 text-xs disabled:opacity-60">
+                  {passwordLoading && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Update Password
                 </button>
               </div>
             </div>
           ) : (
-            <button onClick={() => setChangingPassword(true)} className="rounded-xl neu-btn px-3.5 py-2 text-xs font-bold text-[var(--color-text-primary)]">Change Password</button>
+            <button onClick={() => setChangingPassword(true)} className="rounded-lg neu-btn px-3 py-1.5 text-xs font-medium cursor-pointer">Change Password</button>
           )}
         </div>
 
         {/* Mobile Sign Out Button */}
-        <div className="block md:hidden pt-2">
+        <div className="block md:hidden">
           <button
             onClick={async () => {
               await signOut();
               navigate('/login', { replace: true });
             }}
-            className="flex w-full items-center justify-center gap-2.5 rounded-2xl neu-btn p-3.5 text-sm font-bold text-[var(--color-danger)] hover:bg-red-500/10 transition-all cursor-pointer"
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#0D0D0D] border border-red-500/40 p-3 text-xs font-medium text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer"
           >
-            <LogOut className="h-5 w-5 text-[var(--color-danger)]" />
+            <LogOut className="h-4 w-4" />
             <span>Sign Out</span>
           </button>
         </div>

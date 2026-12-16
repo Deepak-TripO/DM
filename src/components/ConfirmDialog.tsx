@@ -25,39 +25,38 @@ export function ConfirmDialog({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/40 backdrop-blur-xs" onClick={onClose} />
-      <div className="relative w-full max-w-sm rounded-3xl neu-modal p-7 shadow-2xl space-y-4">
+      <div className="absolute inset-0 bg-black/75" onClick={onClose} />
+      <div className="relative w-full max-w-sm rounded-xl bg-[#0D0D0D] border border-[#252525] p-5 space-y-4">
         <button
           onClick={onClose}
-          className="absolute right-4 top-4 h-8 w-8 neu-circle text-[var(--color-text-tertiary)]"
+          className="absolute right-3.5 top-3.5 flex h-7 w-7 items-center justify-center rounded-lg bg-black border border-[#252525] text-[#BDBDBD] hover:border-[#00E5F0] hover:text-[#00E5F0] cursor-pointer"
           aria-label="Close"
         >
-          <X className="h-4 w-4" />
+          <X className="h-3.5 w-3.5" />
         </button>
 
-        <div className="flex h-12 w-12 items-center justify-center rounded-2xl neu-circle text-[var(--color-danger)]">
-          <AlertTriangle className="h-6 w-6 text-red-500" />
+        <div className="flex items-start gap-2.5 pr-7">
+          <AlertTriangle className="h-5 w-5 text-red-400 shrink-0 mt-0.5" />
+          <div>
+            <h3 className="text-sm font-semibold text-white">{title}</h3>
+            <p className="mt-1 text-xs text-[#BDBDBD]">{description}</p>
+          </div>
         </div>
 
-        <div>
-          <h3 className="text-base font-extrabold text-[var(--color-text-primary)]">{title}</h3>
-          <p className="mt-1 text-xs font-semibold text-[var(--color-text-secondary)]">{description}</p>
-        </div>
-
-        <div className="pt-2 flex gap-3">
+        <div className="flex gap-2.5 pt-1">
           <button
             onClick={onClose}
-            className="flex-1 rounded-xl neu-btn px-4 py-2.5 text-xs font-bold text-[var(--color-text-primary)]"
+            className="flex-1 rounded-lg bg-[#0D0D0D] border border-[#00E5F0] px-3.5 py-2 text-xs font-medium text-[#00E5F0] hover:bg-[#00E5F0]/10 cursor-pointer"
           >
             Cancel
           </button>
           <button
             onClick={onConfirm}
             disabled={loading}
-            className={`flex-1 rounded-xl px-4 py-2.5 text-xs font-bold text-white transition-all disabled:opacity-60 ${
+            className={`flex-1 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors disabled:opacity-60 cursor-pointer ${
               confirmVariant === 'danger'
-                ? 'neu-btn-danger text-red-500'
-                : 'neu-btn-primary'
+                ? 'bg-red-500 text-white hover:bg-red-600'
+                : 'bg-[#00E5F0] text-black hover:bg-[#33ECF5]'
             }`}
           >
             {confirmLabel}

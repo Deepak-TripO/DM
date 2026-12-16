@@ -13,7 +13,7 @@ export interface TaskItem {
 
 export async function setupTaskPermissionsForUser(
   userId: string,
-  allowedKeywords: string[] = ['tripo', 'freelance']
+  allowedKeywords: string[] = ['projectlead', 'tripo']
 ): Promise<void> {
   try {
     const { data: rootTasks } = await supabase

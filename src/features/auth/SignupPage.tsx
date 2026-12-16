@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/features/auth/AuthProvider';
-import { Mail, Lock, User, Loader2, Eye, EyeOff } from 'lucide-react';
+import { Mail, Loader2, Eye, EyeOff } from 'lucide-react';
 
 export default function SignupPage() {
   const { signUp } = useAuth();
@@ -44,83 +44,70 @@ export default function SignupPage() {
 
   if (success) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[var(--neu-bg)] px-4">
-        <div className="w-full max-w-sm text-center">
-          <div className="rounded-3xl neu-flat p-8">
-            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl neu-circle text-[var(--color-primary)]">
-              <Mail className="h-7 w-7" />
-            </div>
-            <h2 className="text-lg font-bold text-[var(--color-text-primary)]">Check your email</h2>
-            <p className="mt-2 text-xs font-medium text-[var(--color-text-secondary)]">
-              We sent a verification link to <strong>{email}</strong>. Please verify your email to continue.
-            </p>
-          </div>
+      <div className="flex min-h-screen items-center justify-center bg-black px-4">
+        <div className="w-full max-w-sm text-center rounded-xl bg-[#0D0D0D] border border-[#252525] p-6">
+          <Mail className="mx-auto mb-3 h-7 w-7 text-[#00E5F0]" />
+          <h2 className="text-base font-semibold text-white">Check your email</h2>
+          <p className="mt-1.5 text-xs text-[#BDBDBD]">
+            We sent a verification link to <strong className="text-white">{email}</strong>. Please verify your email to continue.
+          </p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[var(--neu-bg)] px-4">
+    <div className="flex min-h-screen items-center justify-center bg-black px-4 py-8">
       <div className="w-full max-w-sm">
-        <div className="mb-8 text-center">
-          <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl neu-circle p-2">
-            <img src="/dm-logo.png" alt="DM Logo" className="h-10 w-auto object-contain" />
-          </div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-[var(--color-text-primary)]">Create Account</h1>
-          <p className="mt-1 text-xs font-semibold text-[var(--color-text-secondary)]">Get started with your cloud storage</p>
+        <div className="mb-5 text-center">
+          <img src="/dm-logo.png" alt="DM Logo" className="mx-auto mb-2.5 h-8 w-auto object-contain" />
+          <h1 className="text-lg font-semibold tracking-tight text-white">Create Account</h1>
+          <p className="mt-0.5 text-xs text-[#BDBDBD]">Get started with DM</p>
         </div>
 
-        <div className="rounded-3xl neu-flat p-7">
-          <form onSubmit={handleSubmit} className="space-y-4">
+        <div className="rounded-xl bg-[#0D0D0D] border border-[#252525] p-5">
+          <form onSubmit={handleSubmit} className="space-y-3.5">
             {error && (
-              <div className="rounded-xl neu-pressed p-3 text-xs font-semibold text-red-600 dark:text-red-400">
+              <div className="rounded-lg bg-black border border-red-500/40 p-2.5 text-xs text-red-400">
                 {error}
               </div>
             )}
 
             <div>
-              <label htmlFor="fullName" className="mb-1.5 block text-xs font-bold text-[var(--color-text-primary)] uppercase tracking-wider">
+              <label htmlFor="fullName" className="mb-1 block text-[11px] font-medium text-[#BDBDBD] uppercase tracking-wider">
                 Full Name
               </label>
-              <div className="relative">
-                <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-text-tertiary)]" />
-                <input
-                  id="fullName"
-                  type="text"
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  placeholder="Your full name"
-                  required
-                  className="w-full rounded-xl neu-input py-3 pl-10 pr-3 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)]"
-                />
-              </div>
+              <input
+                id="fullName"
+                type="text"
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                placeholder="Your full name"
+                required
+                className="w-full rounded-lg neu-input px-3 py-2 text-[13px]"
+              />
             </div>
 
             <div>
-              <label htmlFor="email" className="mb-1.5 block text-xs font-bold text-[var(--color-text-primary)] uppercase tracking-wider">
+              <label htmlFor="email" className="mb-1 block text-[11px] font-medium text-[#BDBDBD] uppercase tracking-wider">
                 Email Address
               </label>
-              <div className="relative">
-                <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-text-tertiary)]" />
-                <input
-                  id="email"
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@example.com"
-                  required
-                  className="w-full rounded-xl neu-input py-3 pl-10 pr-3 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)]"
-                />
-              </div>
+              <input
+                id="email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@example.com"
+                required
+                className="w-full rounded-lg neu-input px-3 py-2 text-[13px]"
+              />
             </div>
 
             <div>
-              <label htmlFor="password" className="mb-1.5 block text-xs font-bold text-[var(--color-text-primary)] uppercase tracking-wider">
+              <label htmlFor="password" className="mb-1 block text-[11px] font-medium text-[#BDBDBD] uppercase tracking-wider">
                 Password
               </label>
               <div className="relative">
-                <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-text-tertiary)]" />
                 <input
                   id="password"
                   type={showPassword ? 'text' : 'password'}
@@ -129,12 +116,12 @@ export default function SignupPage() {
                   placeholder="Min. 6 characters"
                   required
                   minLength={6}
-                  className="w-full rounded-xl neu-input py-3 pl-10 pr-10 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)]"
+                  className="w-full rounded-lg neu-input py-2 pl-3 pr-9 text-[13px]"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[var(--color-text-tertiary)] hover:text-[var(--color-text-secondary)]"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#BDBDBD] hover:text-[#00E5F0] cursor-pointer"
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -143,38 +130,35 @@ export default function SignupPage() {
             </div>
 
             <div>
-              <label htmlFor="confirmPassword" className="mb-1.5 block text-xs font-bold text-[var(--color-text-primary)] uppercase tracking-wider">
+              <label htmlFor="confirmPassword" className="mb-1 block text-[11px] font-medium text-[#BDBDBD] uppercase tracking-wider">
                 Confirm Password
               </label>
-              <div className="relative">
-                <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-text-tertiary)]" />
-                <input
-                  id="confirmPassword"
-                  type={showPassword ? 'text' : 'password'}
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  placeholder="Confirm your password"
-                  required
-                  minLength={6}
-                  className="w-full rounded-xl neu-input py-3 pl-10 pr-3 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)]"
-                />
-              </div>
+              <input
+                id="confirmPassword"
+                type={showPassword ? 'text' : 'password'}
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder="Confirm your password"
+                required
+                minLength={6}
+                className="w-full rounded-lg neu-input px-3 py-2 text-[13px]"
+              />
             </div>
 
             <button
               type="submit"
               disabled={loading}
-              className="flex w-full items-center justify-center gap-2 rounded-xl neu-btn-primary px-4 py-3 text-sm font-bold text-white transition-all disabled:opacity-60 mt-2"
+              className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#00E5F0] hover:bg-[#33ECF5] px-4 py-2 text-xs font-semibold text-black transition-colors disabled:opacity-60 cursor-pointer"
             >
-              {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+              {loading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
               Create account
             </button>
           </form>
         </div>
 
-        <p className="mt-6 text-center text-sm font-semibold text-[var(--color-text-secondary)]">
+        <p className="mt-4 text-center text-xs text-[#BDBDBD]">
           Already have an account?{' '}
-          <Link to="/login" className="font-bold text-[var(--color-primary)] hover:underline">
+          <Link to="/login" className="font-semibold text-[#00E5F0] hover:underline">
             Sign in
           </Link>
         </p>

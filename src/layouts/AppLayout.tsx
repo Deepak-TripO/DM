@@ -42,13 +42,13 @@ export function AppLayout() {
   };
 
   return (
-    <div className="flex min-h-screen bg-[var(--color-surface-secondary)] relative">
+    <div className="flex min-h-screen bg-black text-white relative">
       {hasSidebar && <Sidebar open={sidebarOpen} onToggle={toggleSidebar} />}
 
       <div
         className={cn(
           'flex flex-1 flex-col min-w-0 transition-[margin] duration-200',
-          hasSidebar && sidebarOpen ? 'md:ml-64' : 'ml-0'
+          hasSidebar && sidebarOpen ? 'md:ml-56' : 'ml-0'
         )}
       >
         <main className={cn('flex-1 min-w-0', !hasSidebar ? 'pb-0' : 'pb-20 md:pb-0')}>

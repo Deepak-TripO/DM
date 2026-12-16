@@ -10,8 +10,8 @@ const FinanceView = lazy(() =>
 
 function HomeLoader() {
   return (
-    <div className="flex min-h-screen items-center justify-center">
-      <Loader2 className="h-8 w-8 animate-spin text-[var(--color-primary)]" />
+    <div className="flex min-h-screen items-center justify-center bg-black">
+      <Loader2 className="h-6 w-6 animate-spin text-[#00E5F0]" />
     </div>
   );
 }

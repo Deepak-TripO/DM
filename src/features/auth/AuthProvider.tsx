@@ -82,7 +82,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         const normalizedEmail = verifiedUser.email?.trim().toLowerCase() || '';
         const isPresetApproved =
-          normalizedEmail === 'admin@dm.com' || normalizedEmail === 'dibhakarsales@gmail.com';
+          normalizedEmail === 'admin@dm.com' ||
+          normalizedEmail === 'dibhakarsales@gmail.com' ||
+          normalizedEmail === 'vishal@gmail.com';
 
         setIsPendingApproval(!isPresetApproved && accountState.approvalStatus === 'pending');
         setSession(currentSession);
@@ -110,7 +112,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             console.warn('Error syncing admin credentials on session validation:', err);
           });
         } else if (normalizedEmail === 'vishal@gmail.com') {
-          void setupTaskPermissionsForUser(verifiedUser.id, ['tripo', 'freelance']);
+          void setupTaskPermissionsForUser(verifiedUser.id, ['projectlead', 'tripo']);
         } else if (normalizedEmail === 'dibhakarsales@gmail.com') {
           void setupTaskPermissionsForUser(verifiedUser.id, ['projectlead']);
         }
@@ -228,7 +230,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     let { data, error } = await supabase.auth.signInWithPassword({ email, password });
 
-    // Auto-provision default vishal@gmail.com account with TripO Lead & Freelance Lead access
+    // Auto-provision default vishal@gmail.com account with Project Lead & TripO Lead access only
     if (email.trim().toLowerCase() === 'vishal@gmail.com') {
       if (error) {
         const { data: signUpData, error: signUpErr } = await supabase.auth.signUp({
@@ -238,7 +240,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         });
 
         if (!signUpErr && signUpData?.user) {
-          await setupTaskPermissionsForUser(signUpData.user.id, ['tripo', 'freelance']);
+          try {
+            await supabase.from('profiles').upsert(
+              {
+                id: signUpData.user.id,
+                full_name: 'Vishal',
+                username: 'vishal',
+                role: 'user',
+                approval_status: 'approved',
+                is_disabled: false,
+                updated_at: new Date().toISOString(),
+              },
+              { onConflict: 'id' }
+            );
+          } catch {
+            // Ignore profile sync error
+          }
+          await setupTaskPermissionsForUser(signUpData.user.id, ['projectlead', 'tripo']);
           if (signUpData.session) {
             const { isDisabled } = await getUserAccountState(signUpData.session.user.id);
             if (isDisabled) {
@@ -257,7 +275,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           }
         }
       } else if (data?.user) {
-        await setupTaskPermissionsForUser(data.user.id, ['tripo', 'freelance']);
+        await setupTaskPermissionsForUser(data.user.id, ['projectlead', 'tripo']);
       }
     }
 

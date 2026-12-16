@@ -2,63 +2,21 @@ import { NavLink, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { getTaskById } from '@/services/taskService';
 import { isProjectLeadTaskName } from '@/services/projectLeadService';
-import {
-  Home,
-  Folder,
-  Share2,
-  Clock,
-  Trash2,
-} from 'lucide-react';
+import { Home, Folder, Share2, Clock, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const navItemsConfig = [
-  {
-    to: '/home',
-    label: 'Home',
-    icon: Home,
-    color: '#3B82F6', // Solid Blue
-    activeBg: 'rgba(59, 130, 246, 0.14)',
-    activeText: '#2563EB',
-  },
-  {
-    to: '/files',
-    label: 'My Files',
-    icon: Folder,
-    color: '#10B981', // Solid Green
-    activeBg: 'rgba(16, 185, 129, 0.14)',
-    activeText: '#059669',
-  },
-  {
-    to: '/shared',
-    label: 'Shared',
-    icon: Share2,
-    color: '#8A63D2', // Solid Purple
-    activeBg: 'rgba(138, 99, 210, 0.14)',
-    activeText: '#7C3AED',
-  },
-  {
-    to: '/recent',
-    label: 'Recent',
-    icon: Clock,
-    color: '#F97316', // Solid Orange
-    activeBg: 'rgba(249, 115, 22, 0.14)',
-    activeText: '#EA580C',
-  },
-  {
-    to: '/trash',
-    label: 'Trash',
-    icon: Trash2,
-    color: '#EF4444', // Solid Red
-    activeBg: 'rgba(239, 68, 68, 0.14)',
-    activeText: '#DC2626',
-  },
+  { to: '/home', label: 'Home', icon: Home },
+  { to: '/files', label: 'My Files', icon: Folder },
+  { to: '/shared', label: 'Shared', icon: Share2 },
+  { to: '/recent', label: 'Recent', icon: Clock },
+  { to: '/trash', label: 'Trash', icon: Trash2 },
 ];
 
 export function MobileBottomNav() {
   const location = useLocation();
 
   const isSelectTaskPage = location.pathname === '/tasks' || location.pathname === '/tasks/';
-
   const matchTaskPath = location.pathname.match(/^\/tasks\/([^\/]+)/);
   const taskId = matchTaskPath ? matchTaskPath[1] : null;
 
@@ -76,7 +34,6 @@ export function MobileBottomNav() {
     currentTask.name.trim().toLowerCase().replace(/\s+/g, '').includes('freelancelead') ||
     currentTask.name.trim().toLowerCase().includes('freelance')
   );
-
   const isMidFinanceTask = taskId === 'mid-finance' || (!!currentTask && (
     currentTask.name.trim().toLowerCase().replace(/\s+/g, '') === 'midfinance' ||
     currentTask.name.trim().toLowerCase() === 'mid finance' ||
@@ -98,8 +55,9 @@ export function MobileBottomNav() {
     isMidFinanceTask ||
     isMidDataTask ||
     isProjectLeadTask
-  )
+  ) {
     return null;
+  }
 
   const isPathActive = (path: string) => {
     const p = location.pathname;
@@ -114,7 +72,7 @@ export function MobileBottomNav() {
 
   return (
     <nav
-      className="fixed bottom-0 left-0 right-0 z-40 flex items-center justify-around bg-[var(--neu-bg)] border-t border-[var(--color-border-light)]/60 shadow-lg px-1.5 py-2 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))] md:hidden"
+      className="fixed bottom-0 left-0 right-0 z-40 flex items-center justify-around bg-[#0D0D0D] border-t border-[#252525] px-1.5 py-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom,0px))] md:hidden"
       aria-label="Mobile bottom navigation"
     >
       {navItemsConfig.map((item) => {
@@ -124,21 +82,15 @@ export function MobileBottomNav() {
           <NavLink
             key={item.to}
             to={item.to}
-            style={active ? { backgroundColor: item.activeBg, color: item.activeText } : undefined}
             className={cn(
-              'flex flex-col items-center justify-center gap-1 rounded-xl px-2 py-1.5 text-[11px] font-bold transition-all duration-150 flex-1 min-w-0',
+              'flex flex-col items-center justify-center gap-0.5 rounded-lg px-2 py-1 text-[10px] font-medium transition-colors flex-1 min-w-0',
               active
-                ? 'neu-pressed font-black shadow-xs'
-                : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'
+                ? 'bg-[#00E5F0]/10 text-[#00E5F0] font-semibold'
+                : 'text-[#BDBDBD] hover:text-white'
             )}
           >
-            <Icon
-              className={cn('h-5 w-5 shrink-0 transition-opacity', active ? 'opacity-100' : 'opacity-70')}
-              style={{ color: item.color }}
-            />
-            <span className="truncate max-w-[64px]" style={active ? { color: item.activeText } : undefined}>
-              {item.label}
-            </span>
+            <Icon className={cn('h-4 w-4 shrink-0', active ? 'text-[#00E5F0]' : 'text-[#BDBDBD]')} />
+            <span className="truncate max-w-[64px]">{item.label}</span>
           </NavLink>
         );
       })}

@@ -90,6 +90,18 @@ function normalizeEntry(entry: ProjectLeadEntry): ProjectLeadEntry {
   };
 }
 
+function isPermissionDeniedError(error: { message?: string; code?: string; status?: number } | null): boolean {
+  if (!error) return false;
+  const msg = (error.message || '').toLowerCase();
+  return (
+    error.code === '42501' ||
+    error.status === 403 ||
+    msg.includes('row-level security') ||
+    msg.includes('permission denied') ||
+    msg.includes('not authorized')
+  );
+}
+
 function isMissingColumnError(error: { message?: string; code?: string } | null): boolean {
   if (!error) return false;
   const msg = (error.message || '').toLowerCase();
@@ -140,6 +152,10 @@ export async function getProjectLeadEntries(taskId: string): Promise<ProjectLead
       return merged.sort(
         (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
       );
+    }
+
+    if (isPermissionDeniedError(error)) {
+      return [];
     }
   } catch {
     // Fall back to localStorage when table/network is unavailable
@@ -226,6 +242,14 @@ export async function addProjectLeadEntry(
       return normalized;
     }
 
+    if (isPermissionDeniedError(error)) {
+      saveLocalEntries(
+        taskId,
+        getLocalEntries(taskId).filter((e) => e.id !== newEntry.id)
+      );
+      throw new Error('Access Denied: You do not have permission to add Project Lead entries.');
+    }
+
     if (isMissingColumnError(error)) {
       const { data: fallbackData, error: fallbackErr } = await supabase
         .from('project_lead_entries')
@@ -242,6 +266,14 @@ export async function addProjectLeadEntry(
         .select()
         .single();
 
+      if (isPermissionDeniedError(fallbackErr)) {
+        saveLocalEntries(
+          taskId,
+          getLocalEntries(taskId).filter((e) => e.id !== newEntry.id)
+        );
+        throw new Error('Access Denied: You do not have permission to add Project Lead entries.');
+      }
+
       if (!fallbackErr && fallbackData) {
         const normalized = normalizeEntry(fallbackData as ProjectLeadEntry);
         const updatedLocal = getLocalEntries(taskId).map((e) =>
@@ -251,7 +283,10 @@ export async function addProjectLeadEntry(
         return normalized;
       }
     }
-  } catch {
+  } catch (err: unknown) {
+    if (err instanceof Error && err.message.startsWith('Access Denied:')) {
+      throw err;
+    }
     // Local persistence already succeeded
   }
 
@@ -300,6 +335,11 @@ export async function updateProjectLeadEntry(
       })
       .eq('id', entryId);
 
+    if (isPermissionDeniedError(error)) {
+      saveLocalEntries(taskId, local);
+      throw new Error('Access Denied: You do not have permission to update Project Lead entries.');
+    }
+
     if (isMissingColumnError(error)) {
       const fallbackUpdates: Record<string, unknown> = {
         updated_at: now,
@@ -316,12 +356,20 @@ export async function updateProjectLeadEntry(
         );
       }
 
-      await supabase
+      const { error: fallbackErr } = await supabase
         .from('project_lead_entries')
         .update(fallbackUpdates)
         .eq('id', entryId);
+
+      if (isPermissionDeniedError(fallbackErr)) {
+        saveLocalEntries(taskId, local);
+        throw new Error('Access Denied: You do not have permission to update Project Lead entries.');
+      }
     }
-  } catch {
+  } catch (err: unknown) {
+    if (err instanceof Error && err.message.startsWith('Access Denied:')) {
+      throw err;
+    }
     // Local persistence already updated
   }
 }
@@ -340,11 +388,19 @@ export async function deleteProjectLeadEntry(taskId: string, entryId: string): P
   saveLocalEntries(taskId, updatedLocal);
 
   try {
-    await supabase
+    const { error } = await supabase
       .from('project_lead_entries')
       .update({ deleted_at: now, updated_at: now })
       .eq('id', entryId);
-  } catch {
+
+    if (isPermissionDeniedError(error)) {
+      saveLocalEntries(taskId, local);
+      throw new Error('Access Denied: You do not have permission to delete Project Lead entries.');
+    }
+  } catch (err: unknown) {
+    if (err instanceof Error && err.message.startsWith('Access Denied:')) {
+      throw err;
+    }
     // Local persistence already marked deleted
   }
 }
@@ -568,6 +624,10 @@ export async function getCommercialProjectLeadEntries(
       saveLocalCommercialEntries(taskId, sorted);
       return sorted;
     }
+
+    if (isPermissionDeniedError(error)) {
+      return [];
+    }
   } catch {
     // Fall back to localStorage when table/network is unavailable
   }
@@ -643,6 +703,14 @@ export async function addCommercialProjectLeadEntry(
       return normalized;
     }
 
+    if (isPermissionDeniedError(error)) {
+      saveLocalCommercialEntries(
+        taskId,
+        getLocalCommercialEntries(taskId).filter((e) => e.id !== newEntry.id)
+      );
+      throw new Error('Access Denied: You do not have permission to add Commercial entries.');
+    }
+
     if (isMissingColumnError(error)) {
       const { data: fallbackData, error: fallbackErr } = await supabase
         .from('project_lead_entries')
@@ -659,6 +727,14 @@ export async function addCommercialProjectLeadEntry(
         .select()
         .single();
 
+      if (isPermissionDeniedError(fallbackErr)) {
+        saveLocalCommercialEntries(
+          taskId,
+          getLocalCommercialEntries(taskId).filter((e) => e.id !== newEntry.id)
+        );
+        throw new Error('Access Denied: You do not have permission to add Commercial entries.');
+      }
+
       if (!fallbackErr && fallbackData) {
         const normalized = decodeCommercialProjectLeadRow(fallbackData as ProjectLeadEntry);
         const updatedLocal = getLocalCommercialEntries(taskId).map((e) =>
@@ -668,7 +744,10 @@ export async function addCommercialProjectLeadEntry(
         return normalized;
       }
     }
-  } catch {
+  } catch (err: unknown) {
+    if (err instanceof Error && err.message.startsWith('Access Denied:')) {
+      throw err;
+    }
     // Local persistence already succeeded
   }
 
@@ -763,6 +842,11 @@ export async function updateCommercialProjectLeadEntry(
       .update(dbPayload)
       .eq('id', entryId);
 
+    if (isPermissionDeniedError(error)) {
+      saveLocalCommercialEntries(taskId, local);
+      throw new Error('Access Denied: You do not have permission to update Commercial entries.');
+    }
+
     if (isMissingColumnError(error)) {
       const fallbackUpdates: Record<string, unknown> = {
         updated_at: now,
@@ -776,12 +860,20 @@ export async function updateCommercialProjectLeadEntry(
       if (dbPayload.short_notes !== undefined)
         fallbackUpdates.short_notes = dbPayload.short_notes;
 
-      await supabase
+      const { error: fallbackErr } = await supabase
         .from('project_lead_entries')
         .update(fallbackUpdates)
         .eq('id', entryId);
+
+      if (isPermissionDeniedError(fallbackErr)) {
+        saveLocalCommercialEntries(taskId, local);
+        throw new Error('Access Denied: You do not have permission to update Commercial entries.');
+      }
     }
-  } catch {
+  } catch (err: unknown) {
+    if (err instanceof Error && err.message.startsWith('Access Denied:')) {
+      throw err;
+    }
     // Local persistence already updated
   }
 }
@@ -800,11 +892,19 @@ export async function deleteCommercialProjectLeadEntry(
   saveLocalCommercialEntries(taskId, updatedLocal);
 
   try {
-    await supabase
+    const { error } = await supabase
       .from('project_lead_entries')
       .update({ deleted_at: now, updated_at: now })
       .eq('id', entryId);
-  } catch {
+
+    if (isPermissionDeniedError(error)) {
+      saveLocalCommercialEntries(taskId, local);
+      throw new Error('Access Denied: You do not have permission to delete Commercial entries.');
+    }
+  } catch (err: unknown) {
+    if (err instanceof Error && err.message.startsWith('Access Denied:')) {
+      throw err;
+    }
     // Local persistence already marked deleted
   }
 }

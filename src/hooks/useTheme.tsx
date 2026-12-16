@@ -8,36 +8,28 @@ interface ThemeContextType {
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
-function getSystemTheme(): 'light' | 'dark' {
-  if (typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-    return 'dark';
+function applyBlackCyanDocumentTheme() {
+  if (typeof document !== 'undefined') {
+    document.documentElement.classList.add('dark');
+    document.documentElement.style.colorScheme = 'dark';
   }
-  return 'light';
-}
-
-function resolveTheme(theme: 'light' | 'dark' | 'system'): 'light' | 'dark' {
-  return theme === 'system' ? getSystemTheme() : theme;
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<'light' | 'dark' | 'system'>(() => {
     const stored = localStorage.getItem('dm-theme');
-    return (stored as 'light' | 'dark' | 'system') || 'system';
+    return (stored as 'light' | 'dark' | 'system') || 'dark';
   });
 
-  const resolved = resolveTheme(theme);
+  const resolved: 'light' | 'dark' = 'dark';
 
   const setTheme = useCallback((newTheme: 'light' | 'dark' | 'system') => {
     setThemeState(newTheme);
     localStorage.setItem('dm-theme', newTheme);
-    const r = resolveTheme(newTheme);
-    document.documentElement.classList.toggle('dark', r === 'dark');
+    applyBlackCyanDocumentTheme();
   }, []);
 
-  // Apply on mount
-  if (typeof document !== 'undefined') {
-    document.documentElement.classList.toggle('dark', resolved === 'dark');
-  }
+  applyBlackCyanDocumentTheme();
 
   return (
     <ThemeContext.Provider value={{ theme, setTheme, resolved }}>

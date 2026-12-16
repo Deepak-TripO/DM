@@ -1,4 +1,4 @@
-import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
+import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAdmin } from '@/hooks/useAdmin';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { AccessDenied } from '@/components/admin/AccessDenied';
@@ -18,39 +18,36 @@ import {
   Loader2,
   LogOut,
   User,
-  Shield,
 } from 'lucide-react';
 
 const adminNavItems = [
-  { to: '/admin', icon: LayoutDashboard, label: 'Overview', end: true, color: '#4D94E8', bg: '#EAF4FF' },
-  { to: '/admin/users', icon: Users, label: 'Users', color: '#22A06B', bg: '#EAF8F1' },
-  { to: '/admin/storage', icon: HardDrive, label: 'Storage', color: '#18AFAF', bg: '#E8FAFA' },
-  { to: '/admin/files', icon: FileText, label: 'Files', color: '#8A63D2', bg: '#F3EDFF' },
-  { to: '/admin/shared-links', icon: Link2, label: 'Shared Links', color: '#159A8A', bg: '#E8F8F5' },
-  { to: '/admin/activity', icon: Activity, label: 'Activity', color: '#E59A32', bg: '#FFF4E5' },
-  { to: '/admin/categories', icon: FolderTree, label: 'Category', color: '#18AFAF', bg: '#E8FAFA' },
-  { to: '/admin/tasks', icon: CheckSquare, label: 'Task', color: '#4D94E8', bg: '#EAF4FF' },
-  { to: '/admin/settings', icon: Settings, label: 'Settings', color: '#65758B', bg: '#F1F5F9' },
+  { to: '/admin', icon: LayoutDashboard, label: 'Overview', end: true },
+  { to: '/admin/users', icon: Users, label: 'Users' },
+  { to: '/admin/storage', icon: HardDrive, label: 'Storage' },
+  { to: '/admin/files', icon: FileText, label: 'Files' },
+  { to: '/admin/shared-links', icon: Link2, label: 'Shared Links' },
+  { to: '/admin/activity', icon: Activity, label: 'Activity' },
+  { to: '/admin/categories', icon: FolderTree, label: 'Category' },
+  { to: '/admin/tasks', icon: CheckSquare, label: 'Task' },
+  { to: '/admin/settings', icon: Settings, label: 'Settings' },
 ];
 
 export default function AdminLayout() {
   const { isAdmin, loading } = useAdmin();
   const { signOut } = useAuth();
   const navigate = useNavigate();
-  const location = useLocation();
 
   if (loading) {
     return (
-      <div className="flex h-screen w-full items-center justify-center bg-[var(--color-surface-secondary)]">
-        <div className="flex flex-col items-center gap-3">
-          <Loader2 className="h-8 w-8 animate-spin text-[var(--color-primary)]" />
-          <span className="text-sm font-medium text-[var(--color-text-secondary)]">Verifying admin permissions...</span>
+      <div className="flex h-screen w-full items-center justify-center bg-black">
+        <div className="flex flex-col items-center gap-2">
+          <Loader2 className="h-6 w-6 animate-spin text-[#00E5F0]" />
+          <span className="text-xs font-medium text-[#BDBDBD]">Verifying permissions...</span>
         </div>
       </div>
     );
   }
 
-  // Access control check: non-admin users see Access Denied
   if (!isAdmin) {
     return <AccessDenied />;
   }
@@ -61,108 +58,102 @@ export default function AdminLayout() {
   };
 
   return (
-    <div className="flex min-h-screen bg-[var(--neu-bg)]">
-      {/* Desktop & Tablet Dedicated Admin Sidebar */}
-      <aside className="fixed left-0 top-0 z-30 hidden h-screen w-60 flex-col neu-flat md:flex">
-        {/* Admin Header Branding */}
-        <div className="flex h-[var(--header-height)] items-center justify-between px-4 border-b border-[var(--color-border-light)]">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl neu-circle text-[#5B9FF3]">
-              <Shield className="h-4 w-4 text-[#5B9FF3]" />
-            </div>
-            <div>
-              <img src="/dm-logo.png" alt="DM Logo" className="h-6 w-auto object-contain" />
-              <div className="text-[10px] font-bold uppercase tracking-wider text-[#5B9FF3]">Administration</div>
-            </div>
+    <div className="flex min-h-screen bg-black text-white">
+      {/* Desktop & Tablet Admin Sidebar */}
+      <aside className="fixed left-0 top-0 z-30 hidden h-screen w-56 flex-col bg-[#0D0D0D] border-r border-[#252525] md:flex">
+        <div className="flex h-[var(--header-height)] items-center justify-between px-4 border-b border-[#252525]">
+          <div className="flex items-center gap-2">
+            <img src="/dm-logo.png" alt="DM Logo" className="h-5 w-auto object-contain" />
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#00E5F0]">
+              Admin
+            </span>
           </div>
         </div>
 
-        {/* Navigation */}
-        <nav className="flex-1 space-y-2 px-3 py-4 overflow-y-auto">
+        <nav className="flex-1 space-y-1 px-2.5 py-3 overflow-y-auto scrollbar-none">
           {adminNavItems.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}
               end={item.end}
-              style={({ isActive }) =>
-                isActive
-                  ? { backgroundColor: item.bg, color: item.color }
-                  : undefined
-              }
               className={({ isActive }) =>
                 cn(
-                  'flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-all duration-150',
-                  isActive
-                    ? 'neu-pressed font-bold'
-                    : 'neu-btn text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'
+                  'flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium transition-colors',
+                  isActive ? 'nav-link-clean-active font-semibold' : 'nav-link-clean'
                 )
               }
             >
-              {() => (
+              {({ isActive }) => (
                 <>
-                  <item.icon className="h-4 w-4 shrink-0" style={{ color: item.color }} />
-                  <span>{item.label}</span>
+                  <item.icon
+                    className={cn(
+                      'h-4 w-4 shrink-0',
+                      isActive ? 'text-[#00E5F0]' : 'text-[#BDBDBD]'
+                    )}
+                  />
+                  <span className="truncate">{item.label}</span>
                 </>
               )}
             </NavLink>
           ))}
         </nav>
 
-        {/* Sidebar Bottom Controls */}
-        <div className="p-3 space-y-2 neu-pressed-deep my-2 mx-2 rounded-2xl">
+        <div className="p-2.5 space-y-1.5 border-t border-[#252525]">
           <button
             onClick={() => navigate('/')}
-            className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold neu-btn text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] cursor-pointer"
+            className="flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium text-[#BDBDBD] hover:text-white hover:bg-black border border-transparent hover:border-[#252525] transition-colors cursor-pointer"
           >
-            <ArrowLeft className="h-4 w-4 text-[var(--color-text-tertiary)]" />
-            Back to App
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>Back to App</span>
           </button>
 
           <button
             onClick={() => navigate('/profile')}
-            className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold neu-btn text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] cursor-pointer"
+            className="flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium text-[#BDBDBD] hover:text-white hover:bg-black border border-transparent hover:border-[#252525] transition-colors cursor-pointer"
           >
-            <User className="h-4 w-4 text-[var(--color-text-tertiary)]" />
+            <User className="h-3.5 w-3.5" />
             <span className="truncate">Admin Profile</span>
           </button>
 
           <button
             onClick={handleLogout}
-            className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold neu-btn text-[var(--color-danger)] hover:text-[var(--color-danger)] cursor-pointer"
+            className="flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium text-red-400 hover:bg-red-500/10 border border-transparent hover:border-red-500/30 transition-colors cursor-pointer"
           >
-            <LogOut className="h-4 w-4" />
-            Logout
+            <LogOut className="h-3.5 w-3.5" />
+            <span>Logout</span>
           </button>
         </div>
       </aside>
 
-      {/* Mobile Header Bar — Clean top bar for Admin (Top Category scroll bar removed) */}
-      <div className="fixed left-0 right-0 top-0 z-40 flex h-13 items-center justify-between px-3 bg-[var(--neu-bg)] border-b border-[var(--color-border-light)]/60 shadow-xs md:hidden">
+      {/* Mobile Header Bar */}
+      <div className="fixed left-0 right-0 top-0 z-40 flex h-12 items-center justify-between px-3 bg-[#0D0D0D] border-b border-[#252525] md:hidden">
         <div className="flex items-center gap-2">
           <button
             onClick={() => navigate('/')}
-            className="rounded-lg p-1.5 neu-circle text-[var(--color-text-tertiary)] cursor-pointer"
+            className="rounded-lg p-1.5 bg-black border border-[#252525] text-[#BDBDBD] hover:text-[#00E5F0] cursor-pointer"
             aria-label="Back to DM"
           >
             <ArrowLeft className="h-4 w-4" />
           </button>
-          <span className="text-xs font-black uppercase tracking-wider text-[var(--color-primary)]">DM Admin</span>
+          <span className="text-xs font-semibold uppercase tracking-wider text-[#00E5F0]">
+            DM Admin
+          </span>
         </div>
         <button
           onClick={handleLogout}
-          className="rounded-lg p-1.5 neu-circle text-[var(--color-danger)] cursor-pointer"
+          className="rounded-lg p-1.5 bg-black border border-[#252525] text-red-400 hover:border-red-500/40 cursor-pointer"
           title="Logout"
+          aria-label="Logout"
         >
           <LogOut className="h-4 w-4" />
         </button>
       </div>
 
       {/* Main Content Area */}
-      <main className="flex-1 min-w-0 pt-14 pb-20 md:ml-60 md:pt-0 md:pb-0">
+      <main className="flex-1 min-w-0 bg-black pt-12 pb-16 md:ml-56 md:pt-0 md:pb-0">
         <Outlet />
       </main>
 
-      {/* Mobile Admin Bottom Navigation */}
       <AdminMobileBottomNav />
     </div>
   );

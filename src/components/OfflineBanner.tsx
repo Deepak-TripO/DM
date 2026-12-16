@@ -31,22 +31,22 @@ export function OfflineBanner() {
 
   return (
     <div
-      className={`fixed top-4 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2.5 px-4 py-2 rounded-full text-xs font-semibold shadow-lg transition-all duration-300 pointer-events-none select-none ${
+      className={`fixed top-3 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-medium bg-[#0D0D0D] pointer-events-none select-none border ${
         isOffline
-          ? 'bg-[var(--neu-bg)] text-[var(--color-danger)] border border-[var(--color-danger)]/30 neu-flat'
-          : 'bg-[var(--neu-bg)] text-[var(--color-success)] border border-[var(--color-success)]/30 neu-flat'
+          ? 'text-red-400 border-red-500/40'
+          : 'text-[#00E5F0] border-[#00E5F0]/50'
       }`}
       role="status"
       aria-live="polite"
     >
       {isOffline ? (
         <>
-          <WifiOff className="h-4 w-4 animate-pulse text-[var(--color-danger)] shrink-0" />
+          <WifiOff className="h-3.5 w-3.5 animate-pulse text-red-400 shrink-0" />
           <span>Offline mode &mdash; using cached application</span>
         </>
       ) : (
         <>
-          <Wifi className="h-4 w-4 text-[var(--color-success)] shrink-0" />
+          <Wifi className="h-3.5 w-3.5 text-[#00E5F0] shrink-0" />
           <span>Connection restored</span>
         </>
       )}

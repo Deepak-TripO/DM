@@ -82,115 +82,109 @@ export function ShareDialog({ open, onClose, item, existingShare }: ShareDialogP
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/40 backdrop-blur-xs" onClick={onClose} />
-      <div className="relative w-full max-w-md rounded-3xl neu-modal p-7 shadow-2xl space-y-4">
+      <div className="absolute inset-0 bg-black/75" onClick={onClose} />
+      <div className="relative w-full max-w-md rounded-xl bg-[#0D0D0D] border border-[#252525] p-5 space-y-3.5">
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-extrabold text-[var(--color-text-primary)]">
+          <h2 className="text-sm font-semibold text-white">
             Share {item.type === 'folder' ? 'folder' : 'file'}
           </h2>
-          <button onClick={onClose} className="h-8 w-8 neu-circle text-[var(--color-text-tertiary)]" aria-label="Close">
-            <X className="h-4 w-4" />
+          <button onClick={onClose} className="flex h-7 w-7 items-center justify-center rounded-lg bg-black border border-[#252525] text-[#BDBDBD] hover:border-[#00E5F0] hover:text-[#00E5F0] cursor-pointer" aria-label="Close">
+            <X className="h-3.5 w-3.5" />
           </button>
         </div>
 
-        <p className="truncate text-xs font-bold text-[var(--color-text-secondary)] neu-pressed p-3 rounded-xl">{item.name}</p>
+        <p className="truncate text-xs font-medium text-[#BDBDBD] bg-black border border-[#252525] px-3 py-2 rounded-lg">{item.name}</p>
 
         {share ? (
-          <div className="space-y-4">
-            {/* Share link */}
+          <div className="space-y-3">
             <div>
-              <label className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-[var(--color-text-secondary)]">
-                <Link2 className="h-3.5 w-3.5 text-[var(--color-primary)]" /> Link
+              <label className="mb-1 flex items-center gap-1.5 text-xs font-medium text-[#BDBDBD]">
+                <Link2 className="h-3.5 w-3.5 text-[#00E5F0]" /> Link
               </label>
-              <div className="flex gap-2.5">
-                <input value={shareUrl} readOnly className="flex-1 rounded-xl neu-input px-3.5 py-2.5 text-xs font-bold text-[var(--color-text-primary)]" />
-                <button onClick={handleCopy} className="rounded-xl neu-btn-primary px-4 py-2.5 text-xs font-bold text-white" aria-label="Copy link">
-                  <Copy className="h-4 w-4" />
+              <div className="flex gap-2">
+                <input value={shareUrl} readOnly className="flex-1 rounded-lg neu-input px-3 py-1.5 text-xs" />
+                <button onClick={handleCopy} className="rounded-lg neu-btn-primary px-3.5 py-1.5 text-xs" aria-label="Copy link">
+                  <Copy className="h-3.5 w-3.5" />
                 </button>
               </div>
             </div>
 
-            {/* Revoke */}
             <button
               onClick={handleRevoke}
               disabled={revoking}
-              className="flex w-full items-center justify-center gap-2 rounded-xl neu-btn-danger px-4 py-2.5 text-xs font-bold text-red-500 disabled:opacity-60"
+              className="flex w-full items-center justify-center gap-2 rounded-lg neu-btn-danger px-4 py-2 text-xs font-medium disabled:opacity-60"
             >
-              {revoking && <Loader2 className="h-4 w-4 animate-spin" />}
+              {revoking && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
               Revoke link
             </button>
           </div>
         ) : (
-          <div className="space-y-4">
-            {/* Password */}
+          <div className="space-y-3">
             <div>
-              <div className="mb-2 flex items-center justify-between">
-                <label className="flex items-center gap-1.5 text-xs font-bold text-[var(--color-text-secondary)]">
-                  <ShieldCheck className="h-3.5 w-3.5 text-[var(--color-primary)]" /> Password protection
+              <div className="mb-1.5 flex items-center justify-between">
+                <label className="flex items-center gap-1.5 text-xs font-medium text-[#BDBDBD]">
+                  <ShieldCheck className="h-3.5 w-3.5 text-[#00E5F0]" /> Password protection
                 </label>
                 <button
                   onClick={() => setPasswordEnabled(!passwordEnabled)}
-                  className={`relative h-6 w-11 rounded-full neu-pressed transition-colors ${passwordEnabled ? 'bg-[var(--color-primary)]/20' : ''}`}
+                  className={`relative h-5 w-10 rounded-full border border-[#252525] transition-colors cursor-pointer ${passwordEnabled ? 'bg-[#00E5F0]/20 border-[#00E5F0]' : 'bg-black'}`}
                   aria-label="Toggle password"
                 >
-                  <span className={`absolute top-0.5 h-5 w-5 rounded-full neu-circle transition-all ${passwordEnabled ? 'left-[22px] bg-[var(--color-primary)]' : 'left-0.5 bg-[var(--color-text-tertiary)]'}`} />
+                  <span className={`absolute top-0.5 h-3.5 w-3.5 rounded-full transition-all ${passwordEnabled ? 'left-[22px] bg-[#00E5F0]' : 'left-0.5 bg-[#BDBDBD]'}`} />
                 </button>
               </div>
               {passwordEnabled && (
-                <div className="space-y-2 pt-1">
+                <div className="space-y-1.5 pt-1">
                   <div className="relative">
                     <input
                       type={showPassword ? 'text' : 'password'}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="Enter password"
-                      className="w-full rounded-xl neu-input px-3.5 py-2.5 pr-16 text-xs font-bold text-[var(--color-text-primary)]"
+                      className="w-full rounded-lg neu-input px-3 py-1.5 pr-9 text-xs"
                     />
-                    <button onClick={() => setShowPassword(!showPassword)} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[var(--color-text-tertiary)]" aria-label={showPassword ? 'Hide' : 'Show'}>
-                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    <button onClick={() => setShowPassword(!showPassword)} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#BDBDBD] hover:text-[#00E5F0]" aria-label={showPassword ? 'Hide' : 'Show'}>
+                      {showPassword ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
                     </button>
                   </div>
-                  <button onClick={handleGeneratePassword} className="flex items-center gap-1.5 text-xs font-bold text-[var(--color-primary)]">
+                  <button onClick={handleGeneratePassword} className="flex items-center gap-1.5 text-xs font-medium text-[#00E5F0] cursor-pointer">
                     <RefreshCw className="h-3 w-3" /> Generate password
                   </button>
                 </div>
               )}
             </div>
 
-            {/* Expiration */}
             <div>
-              <label className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-[var(--color-text-secondary)]">
-                <Calendar className="h-3.5 w-3.5 text-[var(--color-primary)]" /> Expiration
+              <label className="mb-1 flex items-center gap-1.5 text-xs font-medium text-[#BDBDBD]">
+                <Calendar className="h-3.5 w-3.5 text-[#00E5F0]" /> Expiration
               </label>
               <input
                 type="datetime-local"
                 value={expiresAt}
                 onChange={(e) => setExpiresAt(e.target.value)}
-                className="w-full rounded-xl neu-input px-3.5 py-2.5 text-xs font-bold text-[var(--color-text-primary)]"
+                className="w-full rounded-lg neu-input px-3 py-1.5 text-xs"
               />
             </div>
 
-            {/* Download permission */}
             <div className="flex items-center justify-between">
-              <label className="flex items-center gap-1.5 text-xs font-bold text-[var(--color-text-secondary)]">
-                <Download className="h-3.5 w-3.5 text-[var(--color-primary)]" /> Allow download
+              <label className="flex items-center gap-1.5 text-xs font-medium text-[#BDBDBD]">
+                <Download className="h-3.5 w-3.5 text-[#00E5F0]" /> Allow download
               </label>
               <button
                 onClick={() => setAllowDownload(!allowDownload)}
-                className={`relative h-6 w-11 rounded-full neu-pressed transition-colors ${allowDownload ? 'bg-[var(--color-primary)]/20' : ''}`}
+                className={`relative h-5 w-10 rounded-full border border-[#252525] transition-colors cursor-pointer ${allowDownload ? 'bg-[#00E5F0]/20 border-[#00E5F0]' : 'bg-black'}`}
                 aria-label="Toggle download"
               >
-                <span className={`absolute top-0.5 h-5 w-5 rounded-full neu-circle transition-all ${allowDownload ? 'left-[22px] bg-[var(--color-primary)]' : 'left-0.5 bg-[var(--color-text-tertiary)]'}`} />
+                <span className={`absolute top-0.5 h-3.5 w-3.5 rounded-full transition-all ${allowDownload ? 'left-[22px] bg-[#00E5F0]' : 'left-0.5 bg-[#BDBDBD]'}`} />
               </button>
             </div>
 
-            {/* Create */}
             <button
               onClick={handleCreate}
               disabled={loading || (passwordEnabled && !password)}
-              className="flex w-full items-center justify-center gap-2 rounded-xl neu-btn-primary px-4 py-3 text-xs font-bold text-white disabled:opacity-60"
+              className="flex w-full items-center justify-center gap-2 rounded-lg neu-btn-primary px-4 py-2 text-xs disabled:opacity-60"
             >
-              {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+              {loading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
               Create share link
             </button>
           </div>

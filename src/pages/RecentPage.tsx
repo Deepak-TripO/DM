@@ -48,11 +48,11 @@ export default function RecentPage() {
   };
 
   return (
-    <div className="flex flex-col min-h-screen">
+    <div className="flex flex-col min-h-screen bg-black">
       <Header title="Recent" onLogoClick={toggleSidebar} sidebarOpen={sidebarOpen} />
-      <div className="p-4 md:p-6">
+      <div className="p-3 md:p-5">
         {isLoading ? (
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
             {Array.from({ length: 8 }).map((_, i) => (
               <FileCardSkeleton key={i} />
             ))}
@@ -61,29 +61,27 @@ export default function RecentPage() {
           <EmptyState
             icon={Clock}
             title="No recent activity"
-            description="Items or files you create or modify will appear here."
+            description="Items you create or modify will appear here."
           />
         ) : (
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
             {recentItems.map((item) => (
               <button
                 key={item.id}
                 onClick={() => handleItemClick(item)}
-                className="group relative rounded-2xl neu-card p-4 text-left transition-all hover:scale-[1.01] focus:outline-none"
+                className="group relative rounded-xl bg-[#0D0D0D] border border-[#252525] hover:border-[#00E5F0] p-3 text-left transition-colors focus:outline-none cursor-pointer"
               >
-                <div className="mb-3 flex h-28 items-center justify-center rounded-xl neu-pressed">
+                <div className="mb-2 flex h-24 items-center justify-center rounded-lg bg-black border border-[#252525]">
                   {item.itemType === 'finance' ? (
-                    <div className="flex h-14 w-14 items-center justify-center rounded-2xl neu-circle text-emerald-500">
-                      <DollarSign className="h-8 w-8 text-emerald-500" />
-                    </div>
+                    <DollarSign className="h-7 w-7 text-[#00E5F0]" />
                   ) : (
                     <FileIcon extension={item.extension || ''} size="lg" />
                   )}
                 </div>
-                <p className="truncate text-sm font-bold text-[var(--color-text-primary)]">
+                <p className="truncate text-xs font-medium text-white">
                   {item.name}
                 </p>
-                <p className="mt-1 truncate text-xs font-medium text-[var(--color-text-tertiary)]">
+                <p className="mt-0.5 truncate text-[11px] text-[#BDBDBD]">
                   {item.subtitle}
                 </p>
               </button>

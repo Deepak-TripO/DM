@@ -118,17 +118,17 @@ export function UploadDialog({ open, onClose, folderId }: UploadDialogProps) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/40 backdrop-blur-xs" onClick={!uploading ? handleClose : undefined} />
-      <div className="relative w-full max-w-md rounded-3xl neu-modal p-7 shadow-2xl space-y-4">
+      <div className="absolute inset-0 bg-black/75" onClick={!uploading ? handleClose : undefined} />
+      <div className="relative w-full max-w-md rounded-xl bg-[#0D0D0D] border border-[#252525] p-5 space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-extrabold text-[var(--color-text-primary)]">Upload files</h2>
+          <h2 className="text-sm font-semibold text-white">Upload files</h2>
           <button
             onClick={handleClose}
             disabled={uploading}
-            className="h-8 w-8 neu-circle text-[var(--color-text-tertiary)] disabled:opacity-50"
+            className="flex h-7 w-7 items-center justify-center rounded-lg bg-black border border-[#252525] text-[#BDBDBD] hover:border-[#00E5F0] hover:text-[#00E5F0] disabled:opacity-50 cursor-pointer"
             aria-label="Close"
           >
-            <X className="h-4 w-4" />
+            <X className="h-3.5 w-3.5" />
           </button>
         </div>
 
@@ -138,19 +138,17 @@ export function UploadDialog({ open, onClose, folderId }: UploadDialogProps) {
           onDragOver={handleDragOver}
           onDragLeave={() => setIsDragOver(false)}
           onClick={() => fileInputRef.current?.click()}
-          className={`flex cursor-pointer flex-col items-center justify-center rounded-2xl p-8 transition-all ${
+          className={`flex cursor-pointer flex-col items-center justify-center rounded-xl p-6 bg-black border border-dashed transition-colors ${
             isDragOver
-              ? 'neu-pressed border-2 border-[var(--color-primary)]'
-              : 'neu-pressed border-2 border-transparent hover:border-[var(--color-primary)]/40'
+              ? 'border-[#00E5F0]'
+              : 'border-[#252525] hover:border-[#00E5F0]'
           }`}
         >
-          <div className="flex h-14 w-14 items-center justify-center rounded-full neu-circle text-[var(--color-primary)] mb-3">
-            <CloudUpload className="h-7 w-7 text-[var(--color-primary)]" />
-          </div>
-          <p className="text-sm font-extrabold text-[var(--color-text-primary)]">
+          <CloudUpload className="mb-2 h-7 w-7 text-[#00E5F0]" />
+          <p className="text-xs font-medium text-white">
             Drop files here or click to browse
           </p>
-          <p className="mt-1 text-xs font-semibold text-[var(--color-text-tertiary)]">
+          <p className="mt-0.5 text-[11px] text-[#BDBDBD]">
             Any file type supported
           </p>
         </div>
@@ -166,14 +164,14 @@ export function UploadDialog({ open, onClose, folderId }: UploadDialogProps) {
 
         {/* Upload queue */}
         {uploads.length > 0 && (
-          <div className="max-h-48 space-y-2.5 overflow-y-auto pr-1">
+          <div className="max-h-48 space-y-2 overflow-y-auto pr-1">
             {uploads.map((upload) => (
-              <div key={upload.id} className="flex items-center gap-3 rounded-2xl neu-pressed p-3">
-                <File className="h-4 w-4 shrink-0 text-[var(--color-primary)]" />
+              <div key={upload.id} className="flex items-center gap-2.5 rounded-lg bg-black border border-[#252525] p-2.5">
+                <File className="h-4 w-4 shrink-0 text-[#00E5F0]" />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-xs font-bold text-[var(--color-text-primary)]">{upload.file.name}</p>
-                  <div className="mt-1.5 flex items-center gap-2">
-                    <div className="h-2 flex-1 neu-progress-track">
+                  <p className="truncate text-xs font-medium text-white">{upload.file.name}</p>
+                  <div className="mt-1 flex items-center gap-2">
+                    <div className="h-1.5 flex-1 neu-progress-track">
                       <div
                         className={`h-full neu-progress-bar transition-all ${
                           upload.status === 'error' ? 'bg-red-500' : ''
@@ -181,17 +179,17 @@ export function UploadDialog({ open, onClose, folderId }: UploadDialogProps) {
                         style={{ width: `${upload.progress}%` }}
                       />
                     </div>
-                    <span className="text-[10px] font-bold text-[var(--color-text-tertiary)]">
+                    <span className="text-[10px] text-[#BDBDBD]">
                       {formatBytes(upload.file.size)}
                     </span>
                   </div>
                 </div>
                 <div className="shrink-0">
-                  {upload.status === 'uploading' && <Loader2 className="h-4 w-4 animate-spin text-[var(--color-primary)]" />}
-                  {upload.status === 'done' && <CheckCircle className="h-4 w-4 text-emerald-500" />}
+                  {upload.status === 'uploading' && <Loader2 className="h-3.5 w-3.5 animate-spin text-[#00E5F0]" />}
+                  {upload.status === 'done' && <CheckCircle className="h-3.5 w-3.5 text-[#00E5F0]" />}
                   {upload.status === 'error' && (
                     <span title={upload.error}>
-                      <AlertCircle className="h-4 w-4 text-red-500" />
+                      <AlertCircle className="h-3.5 w-3.5 text-red-400" />
                     </span>
                   )}
                 </div>

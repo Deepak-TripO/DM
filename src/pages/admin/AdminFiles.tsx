@@ -31,181 +31,140 @@ export default function AdminFiles() {
   };
 
   return (
-    <div className="p-4 md:p-8 space-y-6">
-      {/* Header */}
-      <div>
-        <h1 className="text-2xl font-extrabold text-[var(--color-text-primary)]">System File Management</h1>
-        <p className="hidden md:block text-xs font-semibold text-[var(--color-text-secondary)]">Administrative overview of stored files across all users, type breakdown, and system-wide storage distribution</p>
-      </div>
+    <div className="p-3 md:p-6 space-y-4">
+      <h1 className="text-base font-semibold text-white">System File Management</h1>
 
       {isLoading ? (
-        <div className="flex items-center justify-center py-16 text-xs font-semibold text-[var(--color-text-tertiary)]">
-          <Loader2 className="h-6 w-6 animate-spin text-[var(--color-primary)] mr-2" />
-          Loading system files telemetry...
+        <div className="flex items-center justify-center py-12 text-xs text-[#BDBDBD]">
+          <Loader2 className="h-5 w-5 animate-spin text-[#00E5F0] mr-2" />
+          Loading system files...
         </div>
       ) : data ? (
         <>
-          {/* Summary Cards */}
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-2xl neu-card p-5">
-              <div className="flex items-center gap-3 mb-2">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl neu-circle text-blue-500">
-                  <FileText className="h-5 w-5 text-blue-500" />
-                </div>
-                <span className="text-xs font-extrabold uppercase tracking-wider text-[var(--color-text-tertiary)]">Total Files</span>
-              </div>
-              <p className="text-2xl font-black text-[var(--color-text-primary)]">{data.totalFiles}</p>
+          <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
+            <div className="rounded-xl bg-[#0D0D0D] border border-[#252525] p-3.5">
+              <span className="text-[10px] font-medium uppercase tracking-wider text-[#BDBDBD]">Total Files</span>
+              <p className="text-base font-semibold text-white mt-0.5">{data.totalFiles}</p>
             </div>
 
-            <div className="rounded-2xl neu-card p-5">
-              <div className="flex items-center gap-3 mb-2">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl neu-circle text-purple-500">
-                  <HardDrive className="h-5 w-5 text-purple-500" />
-                </div>
-                <span className="text-xs font-extrabold uppercase tracking-wider text-[var(--color-text-tertiary)]">Total File Storage</span>
-              </div>
-              <p className="text-2xl font-black text-[var(--color-text-primary)]">{formatBytes(data.totalStorage)}</p>
+            <div className="rounded-xl bg-[#0D0D0D] border border-[#252525] p-3.5">
+              <span className="text-[10px] font-medium uppercase tracking-wider text-[#BDBDBD]">File Storage</span>
+              <p className="text-base font-semibold text-[#00E5F0] mt-0.5">{formatBytes(data.totalStorage)}</p>
             </div>
 
-            <div className="rounded-2xl neu-card p-5">
-              <div className="flex items-center gap-3 mb-2">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl neu-circle text-emerald-500">
-                  <FileIcon extension="pdf" size="sm" />
-                </div>
-                <span className="text-xs font-extrabold uppercase tracking-wider text-[var(--color-text-tertiary)]">Unique Extensions</span>
-              </div>
-              <p className="text-2xl font-black text-[var(--color-text-primary)]">{data.typeDistribution.length}</p>
+            <div className="rounded-xl bg-[#0D0D0D] border border-[#252525] p-3.5">
+              <span className="text-[10px] font-medium uppercase tracking-wider text-[#BDBDBD]">Extensions</span>
+              <p className="text-base font-semibold text-white mt-0.5">{data.typeDistribution.length}</p>
             </div>
 
-            <div className="rounded-2xl neu-card p-5">
-              <div className="flex items-center gap-3 mb-2">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl neu-circle text-amber-500">
-                  <Info className="h-5 w-5 text-amber-500" />
-                </div>
-                <span className="text-xs font-extrabold uppercase tracking-wider text-[var(--color-text-tertiary)]">Recent Uploads</span>
-              </div>
-              <p className="text-2xl font-black text-[var(--color-text-primary)]">{data.recentUploads.length}</p>
+            <div className="rounded-xl bg-[#0D0D0D] border border-[#252525] p-3.5">
+              <span className="text-[10px] font-medium uppercase tracking-wider text-[#BDBDBD]">Recent Uploads</span>
+              <p className="text-base font-semibold text-white mt-0.5">{data.recentUploads.length}</p>
             </div>
           </div>
 
-          {/* Grid: Type Distribution & Largest Files */}
-          <div className="grid gap-6 lg:grid-cols-2">
-            {/* File Type Distribution */}
-            <div className="rounded-3xl neu-card p-6 space-y-4">
-              <h2 className="text-base font-extrabold text-[var(--color-text-primary)]">File Type Distribution</h2>
-              <div className="space-y-3">
+          <div className="grid gap-4 lg:grid-cols-2">
+            <div className="rounded-xl bg-[#0D0D0D] border border-[#252525] p-4 space-y-3">
+              <h2 className="text-sm font-semibold text-white">File Type Distribution</h2>
+              <div className="space-y-2.5">
                 {data.typeDistribution.slice(0, 7).map(({ extension, count }) => {
                   const percent = Math.round((count / Math.max(1, data.totalFiles)) * 100);
 
                   return (
-                    <div key={extension} className="flex items-center gap-3 text-xs">
+                    <div key={extension} className="flex items-center gap-2.5 text-xs">
                       <FileIcon extension={extension} size="sm" />
-                      <span className="w-16 font-mono font-bold text-[var(--color-text-primary)]">.{extension}</span>
-                      <div className="flex-1 h-2.5 neu-progress-track">
+                      <span className="w-14 font-mono text-white">.{extension}</span>
+                      <div className="flex-1 h-1.5 neu-progress-track">
                         <div className="h-full neu-progress-bar" style={{ width: `${percent}%` }} />
                       </div>
-                      <span className="w-16 text-right font-bold text-[var(--color-text-secondary)]">{count} ({percent}%)</span>
+                      <span className="w-14 text-right text-[11px] text-[#BDBDBD]">{count} ({percent}%)</span>
                     </div>
                   );
                 })}
               </div>
             </div>
 
-            {/* Largest Files */}
-            <div className="rounded-3xl neu-card p-6 space-y-4">
-              <h2 className="text-base font-extrabold text-[var(--color-text-primary)]">Largest Files in System</h2>
-              <div className="space-y-2.5 text-xs">
+            <div className="rounded-xl bg-[#0D0D0D] border border-[#252525] p-4 space-y-3">
+              <h2 className="text-sm font-semibold text-white">Largest Files</h2>
+              <div className="space-y-2 text-xs">
                 {data.largestFiles.slice(0, 6).map((f) => (
-                  <div key={f.id} className="flex items-center justify-between rounded-xl neu-pressed p-3">
-                    <div className="flex items-center gap-3 min-w-0 pr-2">
+                  <div key={f.id} className="flex items-center justify-between rounded-lg bg-black border border-[#252525] px-3 py-2">
+                    <div className="flex items-center gap-2.5 min-w-0 pr-2">
                       <FileIcon extension={f.extension} size="sm" />
                       <div className="min-w-0">
-                        <p className="font-bold text-[var(--color-text-primary)] truncate">{f.name}</p>
-                        <p className="text-[10px] font-semibold text-[var(--color-text-tertiary)]">Owner: {f.owner_name}</p>
+                        <p className="font-medium text-white truncate">{f.name}</p>
+                        <p className="text-[11px] text-[#BDBDBD]">Owner: {f.owner_name}</p>
                       </div>
                     </div>
-                    <span className="shrink-0 font-extrabold text-[var(--color-primary)]">{formatBytes(f.size_bytes)}</span>
+                    <span className="shrink-0 font-semibold text-[#00E5F0]">{formatBytes(f.size_bytes)}</span>
                   </div>
                 ))}
               </div>
             </div>
           </div>
 
-          {/* System Files Table */}
-          <div className="rounded-3xl neu-card p-2">
-            <div className="p-4 border-b border-[var(--color-border-light)]/40">
-              <h2 className="text-base font-bold text-[var(--color-text-primary)]">All System Files</h2>
-              <p className="text-xs font-semibold text-[var(--color-text-secondary)]">Administrative index of active stored files</p>
+          <div className="neu-table-container">
+            <div className="px-4 py-3 border-b border-[#252525]">
+              <h2 className="text-sm font-semibold text-white">All System Files</h2>
             </div>
 
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
+              <table className="w-full text-left text-xs neu-table">
                 <thead>
-                  <tr className="border-b border-[var(--color-border-light)]/40 text-[var(--color-text-tertiary)] uppercase font-extrabold tracking-wider">
-                    <th className="px-4 py-3">Filename</th>
-                    <th className="px-4 py-3">Owner</th>
-                    <th className="px-4 py-3">Type</th>
-                    <th className="px-4 py-3">Size</th>
-                    <th className="px-4 py-3">Created</th>
-                    <th className="px-4 py-3">Status</th>
-                    <th className="px-4 py-3 text-right">Actions</th>
+                  <tr>
+                    <th className="px-3.5 py-2.5 uppercase tracking-wider">Filename</th>
+                    <th className="px-3.5 py-2.5 uppercase tracking-wider">Owner</th>
+                    <th className="px-3.5 py-2.5 uppercase tracking-wider">Type</th>
+                    <th className="px-3.5 py-2.5 uppercase tracking-wider">Size</th>
+                    <th className="px-3.5 py-2.5 uppercase tracking-wider">Created</th>
+                    <th className="px-3.5 py-2.5 uppercase tracking-wider">Status</th>
+                    <th className="px-3.5 py-2.5 text-right uppercase tracking-wider">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[var(--color-border-light)]/20">
+                <tbody>
                   {data.files.map((f) => (
-                    <tr key={f.id} className="transition-all hover:neu-pressed">
-                      <td className="px-4 py-3">
-                        <div className="flex items-center gap-3 min-w-0">
+                    <tr key={f.id}>
+                      <td className="px-3.5 py-2.5">
+                        <div className="flex items-center gap-2 min-w-0">
                           <FileIcon extension={f.extension} size="sm" />
-                          <span className="font-bold text-[var(--color-text-primary)] truncate max-w-xs">{f.name}</span>
+                          <span className="font-medium text-white truncate max-w-xs">{f.name}</span>
                         </div>
                       </td>
 
-                      <td className="px-4 py-3 text-[var(--color-text-secondary)] font-bold">
-                        {f.owner_name}
-                      </td>
+                      <td className="px-3.5 py-2.5 text-[#BDBDBD]">{f.owner_name}</td>
+                      <td className="px-3.5 py-2.5 font-mono text-[11px] uppercase text-[#BDBDBD]">{f.extension || 'file'}</td>
+                      <td className="px-3.5 py-2.5 font-medium text-white">{formatBytes(f.size_bytes)}</td>
+                      <td className="px-3.5 py-2.5 text-[#BDBDBD] whitespace-nowrap">{formatDate(f.created_at)}</td>
 
-                      <td className="px-4 py-3 font-mono text-[11px] uppercase font-bold text-[var(--color-text-tertiary)]">
-                        {f.extension || 'file'}
-                      </td>
-
-                      <td className="px-4 py-3 font-bold text-[var(--color-text-primary)]">
-                        {formatBytes(f.size_bytes)}
-                      </td>
-
-                      <td className="px-4 py-3 text-[var(--color-text-tertiary)] font-semibold whitespace-nowrap">
-                        {formatDate(f.created_at)}
-                      </td>
-
-                      <td className="px-4 py-3">
+                      <td className="px-3.5 py-2.5">
                         {f.deleted_at ? (
-                          <span className="rounded-full neu-badge px-2.5 py-0.5 text-[10px] font-bold text-red-500">
+                          <span className="rounded-full bg-red-500/10 border border-red-500/30 px-2 py-0.5 text-[10px] font-medium text-red-400">
                             Deleted
                           </span>
                         ) : (
-                          <span className="rounded-full neu-badge px-2.5 py-0.5 text-[10px] font-bold text-emerald-500">
+                          <span className="rounded-full bg-[#00E5F0]/10 border border-[#00E5F0]/30 px-2 py-0.5 text-[10px] font-medium text-[#00E5F0]">
                             Active
                           </span>
                         )}
                       </td>
 
-                      <td className="px-4 py-3 text-right">
-                        <div className="flex items-center justify-end gap-2">
+                      <td className="px-3.5 py-2.5 text-right">
+                        <div className="flex items-center justify-end gap-1.5">
                           <button
                             onClick={() => setViewingFileDetails(f)}
-                            className="h-8 w-8 neu-circle text-[var(--color-text-secondary)] hover:text-[var(--color-primary)]"
+                            className="h-7 w-7 flex items-center justify-center rounded-lg bg-black border border-[#252525] hover:border-[#00E5F0] text-[#BDBDBD] hover:text-[#00E5F0] cursor-pointer"
                             title="View File Metadata"
                           >
-                            <Eye className="h-4 w-4" />
+                            <Eye className="h-3.5 w-3.5" />
                           </button>
 
                           {!f.deleted_at && (
                             <button
                               onClick={() => setDeletingFileId(f.id)}
-                              className="h-8 w-8 neu-circle text-[var(--color-danger)]"
+                              className="h-7 w-7 flex items-center justify-center rounded-lg bg-black border border-[#252525] hover:border-red-500/60 text-red-400 cursor-pointer"
                               title="Delete File"
                             >
-                              <Trash2 className="h-4 w-4" />
+                              <Trash2 className="h-3.5 w-3.5" />
                             </button>
                           )}
                         </div>
@@ -219,33 +178,29 @@ export default function AdminFiles() {
         </>
       ) : null}
 
-      {/* File Details Modal */}
       {viewingFileDetails && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/40 backdrop-blur-xs" onClick={() => setViewingFileDetails(null)} />
-          <div className="relative w-full max-w-md rounded-3xl neu-modal p-7 shadow-2xl space-y-4 text-xs font-semibold">
-            <div className="flex items-center justify-between border-b border-[var(--color-border-light)]/40 pb-3">
-              <h3 className="text-base font-extrabold text-[var(--color-text-primary)]">Administrative File Metadata</h3>
-              <button onClick={() => setViewingFileDetails(null)} className="h-8 w-8 neu-circle text-[var(--color-text-tertiary)]">
-                <X className="h-4 w-4" />
+          <div className="absolute inset-0 bg-black/75" onClick={() => setViewingFileDetails(null)} />
+          <div className="relative w-full max-w-md rounded-xl neu-modal p-5 space-y-3.5 text-xs">
+            <div className="flex items-center justify-between border-b border-[#252525] pb-2.5">
+              <h3 className="text-sm font-semibold text-white">File Metadata</h3>
+              <button onClick={() => setViewingFileDetails(null)} className="h-7 w-7 flex items-center justify-center rounded-lg bg-black border border-[#252525] text-[#BDBDBD] hover:border-[#00E5F0] hover:text-[#00E5F0] cursor-pointer">
+                <X className="h-3.5 w-3.5" />
               </button>
             </div>
 
-            <div className="space-y-2">
-              <div className="flex justify-between neu-pressed p-2.5 rounded-xl"><span className="text-[var(--color-text-tertiary)]">File ID</span><span className="font-mono text-[11px] font-bold text-[var(--color-text-primary)]">{viewingFileDetails.id}</span></div>
-              <div className="flex justify-between neu-pressed p-2.5 rounded-xl"><span className="text-[var(--color-text-tertiary)]">Filename</span><span className="font-bold text-[var(--color-text-primary)]">{viewingFileDetails.name}</span></div>
-              <div className="flex justify-between neu-pressed p-2.5 rounded-xl"><span className="text-[var(--color-text-tertiary)]">Original Name</span><span className="font-bold text-[var(--color-text-primary)]">{viewingFileDetails.original_name}</span></div>
-              <div className="flex justify-between neu-pressed p-2.5 rounded-xl"><span className="text-[var(--color-text-tertiary)]">MIME Type</span><span className="font-mono text-[11px] font-bold text-[var(--color-text-primary)]">{viewingFileDetails.mime_type}</span></div>
-              <div className="flex justify-between neu-pressed p-2.5 rounded-xl"><span className="text-[var(--color-text-tertiary)]">Size</span><span className="font-bold text-[var(--color-text-primary)]">{formatBytes(viewingFileDetails.size_bytes)}</span></div>
-              <div className="flex justify-between neu-pressed p-2.5 rounded-xl"><span className="text-[var(--color-text-tertiary)]">Owner</span><span className="font-bold text-[var(--color-text-primary)]">{viewingFileDetails.owner_name}</span></div>
-              <div className="flex justify-between neu-pressed p-2.5 rounded-xl"><span className="text-[var(--color-text-tertiary)]">Created Date</span><span className="font-bold text-[var(--color-text-primary)]">{formatDate(viewingFileDetails.created_at)}</span></div>
+            <div className="space-y-1.5">
+              <div className="flex justify-between bg-black border border-[#252525] p-2.5 rounded-lg"><span className="text-[#BDBDBD]">File ID</span><span className="font-mono text-[11px] text-white">{viewingFileDetails.id}</span></div>
+              <div className="flex justify-between bg-black border border-[#252525] p-2.5 rounded-lg"><span className="text-[#BDBDBD]">Filename</span><span className="font-medium text-white">{viewingFileDetails.name}</span></div>
+              <div className="flex justify-between bg-black border border-[#252525] p-2.5 rounded-lg"><span className="text-[#BDBDBD]">Original Name</span><span className="font-medium text-white">{viewingFileDetails.original_name}</span></div>
+              <div className="flex justify-between bg-black border border-[#252525] p-2.5 rounded-lg"><span className="text-[#BDBDBD]">MIME Type</span><span className="font-mono text-[11px] text-white">{viewingFileDetails.mime_type}</span></div>
+              <div className="flex justify-between bg-black border border-[#252525] p-2.5 rounded-lg"><span className="text-[#BDBDBD]">Size</span><span className="font-medium text-white">{formatBytes(viewingFileDetails.size_bytes)}</span></div>
+              <div className="flex justify-between bg-black border border-[#252525] p-2.5 rounded-lg"><span className="text-[#BDBDBD]">Owner</span><span className="font-medium text-white">{viewingFileDetails.owner_name}</span></div>
+              <div className="flex justify-between bg-black border border-[#252525] p-2.5 rounded-lg"><span className="text-[#BDBDBD]">Created Date</span><span className="font-medium text-white">{formatDate(viewingFileDetails.created_at)}</span></div>
             </div>
 
-            <div className="flex justify-end pt-3 border-t border-[var(--color-border-light)]/40">
-              <button
-                onClick={() => setViewingFileDetails(null)}
-                className="rounded-xl neu-btn px-4 py-2 font-bold text-[var(--color-text-primary)]"
-              >
+            <div className="flex justify-end pt-2 border-t border-[#252525]">
+              <button onClick={() => setViewingFileDetails(null)} className="rounded-lg neu-btn px-4 py-1.5 text-xs font-medium">
                 Close
               </button>
             </div>

@@ -26,73 +26,62 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[var(--neu-bg)] px-4">
+    <div className="flex min-h-screen items-center justify-center bg-black px-4 py-8">
       <div className="w-full max-w-sm">
-        <div className="mb-8 text-center">
-          <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl neu-circle p-2">
-            <img src="/dm-logo.png" alt="DM Logo" className="h-10 w-auto object-contain" />
-          </div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-[var(--color-text-primary)]">Reset Password</h1>
-          <p className="mt-1 text-xs font-semibold text-[var(--color-text-secondary)]">We'll send you a recovery link</p>
+        <div className="mb-5 text-center">
+          <img src="/dm-logo.png" alt="DM Logo" className="mx-auto mb-2.5 h-8 w-auto object-contain" />
+          <h1 className="text-lg font-semibold tracking-tight text-white">Reset Password</h1>
+          <p className="mt-0.5 text-xs text-[#BDBDBD]">Enter your email to receive a reset link</p>
         </div>
 
-        <div className="rounded-3xl neu-flat p-7">
+        <div className="rounded-xl bg-[#0D0D0D] border border-[#252525] p-5">
           {sent ? (
             <div className="text-center">
-              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl neu-circle text-[var(--color-primary)]">
-                <Mail className="h-7 w-7" />
-              </div>
-              <h2 className="text-base font-bold text-[var(--color-text-primary)]">Check your email</h2>
-              <p className="mt-2 text-xs font-medium text-[var(--color-text-secondary)]">
-                We sent a password reset link to <strong>{email}</strong>.
+              <Mail className="mx-auto mb-3 h-7 w-7 text-[#00E5F0]" />
+              <h2 className="text-sm font-semibold text-white">Check your email</h2>
+              <p className="mt-1.5 text-xs text-[#BDBDBD]">
+                We sent a password reset link to <strong className="text-white">{email}</strong>.
               </p>
             </div>
           ) : (
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} className="space-y-3.5">
               {error && (
-                <div className="rounded-xl neu-pressed p-3 text-xs font-semibold text-red-600 dark:text-red-400">
+                <div className="rounded-lg bg-black border border-red-500/40 p-2.5 text-xs text-red-400">
                   {error}
                 </div>
               )}
 
-              <p className="text-xs font-medium text-[var(--color-text-secondary)]">
-                Enter your email address and we will send you a link to reset your password.
-              </p>
-
               <div>
-                <label htmlFor="email" className="mb-1.5 block text-xs font-bold text-[var(--color-text-primary)] uppercase tracking-wider">
+                <label htmlFor="email" className="mb-1 block text-[11px] font-medium text-[#BDBDBD] uppercase tracking-wider">
                   Email Address
                 </label>
-                <div className="relative">
-                  <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-text-tertiary)]" />
-                  <input
-                    id="email"
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="you@example.com"
-                    required
-                    className="w-full rounded-xl neu-input py-3 pl-10 pr-3 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)]"
-                  />
-                </div>
+                <input
+                  id="email"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@example.com"
+                  required
+                  className="w-full rounded-lg neu-input px-3 py-2 text-[13px]"
+                />
               </div>
 
               <button
                 type="submit"
                 disabled={loading}
-                className="flex w-full items-center justify-center gap-2 rounded-xl neu-btn-primary px-4 py-3 text-sm font-bold text-white transition-all disabled:opacity-60 mt-2"
+                className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#00E5F0] hover:bg-[#33ECF5] px-4 py-2 text-xs font-semibold text-black transition-colors disabled:opacity-60 cursor-pointer"
               >
-                {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+                {loading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                 Send reset link
               </button>
             </form>
           )}
         </div>
 
-        <div className="mt-6 text-center">
+        <div className="mt-4 text-center">
           <Link
             to="/login"
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] neu-btn px-4 py-2 rounded-xl"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#00E5F0] border border-[#00E5F0] bg-[#0D0D0D] hover:bg-[#00E5F0]/10 px-3.5 py-1.5 rounded-lg"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             Back to sign in

@@ -171,51 +171,50 @@ export function FilePreviewModal({ file, onClose, allowDownload = true }: FilePr
   const isGeneratedSvg = url?.startsWith('data:image/svg+xml');
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-black/80">
+    <div className="fixed inset-0 z-50 flex flex-col bg-black/90">
       {/* Header */}
-      <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 bg-[var(--neu-bg)] border-b border-[var(--color-border-light)]/20 shadow-md gap-2">
-        <div className="flex items-center gap-2.5 min-w-0 overflow-hidden">
+      <div className="flex items-center justify-between px-4 sm:px-5 py-2.5 bg-[#0D0D0D] border-b border-[#252525] gap-2">
+        <div className="flex items-center gap-2 min-w-0 overflow-hidden">
           <FileIcon extension={file.extension} size="sm" className="shrink-0" />
           <div className="min-w-0 truncate">
-            <p className="text-xs sm:text-sm font-extrabold text-[var(--color-text-primary)] truncate">{file.name}</p>
-            <p className="text-[10px] sm:text-xs font-semibold text-[var(--color-text-tertiary)]">{formatBytes(file.size_bytes)}</p>
+            <p className="text-xs font-semibold text-white truncate">{file.name}</p>
+            <p className="text-[11px] text-[#BDBDBD]">{formatBytes(file.size_bytes)}</p>
           </div>
         </div>
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0">
           {(category === 'image' || isGeneratedSvg) && !imgError && (
             <>
-              <button onClick={() => setZoom((z) => Math.max(0.25, z - 0.25))} className="h-8 w-8 sm:h-9 sm:w-9 neu-circle text-[var(--color-text-primary)]" aria-label="Zoom out">
-                <ZoomOut className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+              <button onClick={() => setZoom((z) => Math.max(0.25, z - 0.25))} className="h-8 w-8 rounded-lg bg-black border border-[#252525] hover:border-[#00E5F0] text-[#BDBDBD] hover:text-[#00E5F0] flex items-center justify-center cursor-pointer" aria-label="Zoom out">
+                <ZoomOut className="h-3.5 w-3.5" />
               </button>
-              <span className="min-w-[2.5rem] sm:min-w-[3rem] text-center text-[10px] sm:text-xs font-extrabold text-[var(--color-text-secondary)]">{Math.round(zoom * 100)}%</span>
-              <button onClick={() => setZoom((z) => Math.min(4, z + 0.25))} className="h-8 w-8 sm:h-9 sm:w-9 neu-circle text-[var(--color-text-primary)]" aria-label="Zoom in">
-                <ZoomIn className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+              <span className="min-w-[2.5rem] text-center text-[11px] font-medium text-[#BDBDBD]">{Math.round(zoom * 100)}%</span>
+              <button onClick={() => setZoom((z) => Math.min(4, z + 0.25))} className="h-8 w-8 rounded-lg bg-black border border-[#252525] hover:border-[#00E5F0] text-[#BDBDBD] hover:text-[#00E5F0] flex items-center justify-center cursor-pointer" aria-label="Zoom in">
+                <ZoomIn className="h-3.5 w-3.5" />
               </button>
             </>
           )}
           {allowDownload && (
-            <button onClick={handleDownload} className="h-8 w-8 sm:h-9 sm:w-9 neu-circle text-[var(--color-primary)]" aria-label="Download">
-              <Download className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+            <button onClick={handleDownload} className="h-8 w-8 rounded-lg bg-black border border-[#00E5F0] text-[#00E5F0] hover:bg-[#00E5F0]/10 flex items-center justify-center cursor-pointer" aria-label="Download">
+              <Download className="h-3.5 w-3.5" />
             </button>
           )}
-          <button onClick={onClose} className="h-8 w-8 sm:h-9 sm:w-9 neu-circle text-[var(--color-text-tertiary)]" aria-label="Close preview">
-            <X className="h-4 w-4 sm:h-5 sm:w-5" />
+          <button onClick={onClose} className="h-8 w-8 rounded-lg bg-black border border-[#252525] hover:border-[#00E5F0] text-[#BDBDBD] hover:text-[#00E5F0] flex items-center justify-center cursor-pointer" aria-label="Close preview">
+            <X className="h-4 w-4" />
           </button>
         </div>
       </div>
 
       {/* Preview Content */}
-      <div className="flex flex-1 items-center justify-center overflow-auto p-4 sm:p-6 bg-[var(--neu-bg)]">
+      <div className="flex flex-1 items-center justify-center overflow-auto p-4 sm:p-6 bg-black">
         {loading ? (
-          <div className="text-xs font-bold text-[var(--color-text-tertiary)]">Loading preview...</div>
+          <div className="text-xs text-[#BDBDBD]">Loading preview...</div>
         ) : isMobile ? (
-          /* MOBILE PREVIEW VIEW — Mobile-optimized rendering */
           <div className="flex w-full h-full items-center justify-center p-2">
             {category === 'image' || isGeneratedSvg ? (
               <img
                 src={url!}
                 alt={file.name}
-                className="max-h-[75vh] max-w-full object-contain rounded-2xl neu-card transition-transform"
+                className="max-h-[75vh] max-w-full object-contain rounded-xl border border-[#252525] transition-transform"
                 style={{ transform: `scale(${zoom})` }}
                 onError={() => {
                   const metaPreview = (file.metadata?.preview_url || file.metadata?.data_url) as string | undefined;
@@ -230,16 +229,15 @@ export function FilePreviewModal({ file, onClose, allowDownload = true }: FilePr
               url && url.startsWith('http') ? (
                 <iframe
                   src={`https://docs.google.com/gview?embedded=true&url=${encodeURIComponent(url)}`}
-                  className="h-[75vh] w-full max-w-full rounded-2xl neu-modal border-0"
+                  className="h-[75vh] w-full max-w-full rounded-xl border border-[#252525]"
                   title={file.name}
                 />
               ) : (
-                <div className="max-w-xs rounded-2xl neu-modal p-6 text-center space-y-3">
-                  <FileIcon extension={file.extension} size="lg" className="mx-auto mb-2" />
-                  <p className="text-sm font-extrabold text-[var(--color-text-primary)] truncate">{file.name}</p>
-                  <div className="space-y-1 neu-pressed p-3 rounded-xl text-xs font-semibold text-[var(--color-text-secondary)]">
-                    <p>PDF Document</p>
-                    <p>{formatBytes(file.size_bytes)}</p>
+                <div className="max-w-xs rounded-xl bg-[#0D0D0D] border border-[#252525] p-5 text-center space-y-3">
+                  <FileIcon extension={file.extension} size="lg" className="mx-auto" />
+                  <p className="text-xs font-semibold text-white truncate">{file.name}</p>
+                  <div className="space-y-0.5 bg-black border border-[#252525] p-2.5 rounded-lg text-[11px] text-[#BDBDBD]">
+                    <p>PDF Document &middot; {formatBytes(file.size_bytes)}</p>
                     <p>{formatDate(file.updated_at)}</p>
                   </div>
                   {url && (
@@ -247,7 +245,7 @@ export function FilePreviewModal({ file, onClose, allowDownload = true }: FilePr
                       href={url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-block mt-2 rounded-xl neu-btn-primary px-5 py-2.5 text-xs font-bold text-white shadow-md"
+                      className="inline-block rounded-lg neu-btn-primary px-4 py-2 text-xs"
                     >
                       Open PDF
                     </a>
@@ -259,51 +257,50 @@ export function FilePreviewModal({ file, onClose, allowDownload = true }: FilePr
                 src={url}
                 controls
                 playsInline
-                className="max-h-[75vh] w-full max-w-full rounded-2xl neu-card"
+                className="max-h-[75vh] w-full max-w-full rounded-xl border border-[#252525]"
                 controlsList="nodownload"
                 preload="metadata"
               >
                 Your browser does not support video playback.
               </video>
             ) : category === 'audio' && url ? (
-              <div className="w-full max-w-sm rounded-2xl neu-modal p-6 text-center space-y-4">
+              <div className="w-full max-w-sm rounded-xl bg-[#0D0D0D] border border-[#252525] p-5 text-center space-y-3">
                 <FileIcon extension={file.extension} size="lg" className="mx-auto" />
                 <div>
-                  <p className="text-sm font-extrabold text-[var(--color-text-primary)] truncate">{file.name}</p>
-                  <p className="text-xs font-semibold text-[var(--color-text-tertiary)]">{formatBytes(file.size_bytes)}</p>
+                  <p className="text-xs font-semibold text-white truncate">{file.name}</p>
+                  <p className="text-[11px] text-[#BDBDBD]">{formatBytes(file.size_bytes)}</p>
                 </div>
                 <audio src={url} controls className="w-full" controlsList="nodownload" />
               </div>
             ) : ['doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx'].includes(file.extension.toLowerCase()) && url && url.startsWith('http') ? (
               <iframe
                 src={`https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(url)}`}
-                className="h-[75vh] w-full max-w-full rounded-2xl neu-modal border-0"
+                className="h-[75vh] w-full max-w-full rounded-xl border border-[#252525]"
                 title={file.name}
               />
             ) : file.extension === 'csv' && textContent ? (
-              <div className="max-h-[75vh] w-full max-w-full overflow-auto rounded-2xl neu-modal p-3">
+              <div className="max-h-[75vh] w-full max-w-full overflow-auto rounded-xl bg-[#0D0D0D] border border-[#252525] p-3">
                 <CsvTable content={textContent} />
               </div>
             ) : textContent !== null ? (
-              <div className="max-h-[75vh] w-full max-w-full overflow-auto rounded-2xl neu-pressed p-4">
-                <pre className="whitespace-pre-wrap font-mono text-xs font-semibold text-[var(--color-text-primary)]">
+              <div className="max-h-[75vh] w-full max-w-full overflow-auto rounded-xl bg-[#0D0D0D] border border-[#252525] p-3">
+                <pre className="whitespace-pre-wrap font-mono text-xs text-white">
                   {textContent}
                 </pre>
               </div>
             ) : (
-              <div className="max-w-xs rounded-2xl neu-modal p-6 text-center space-y-3">
-                <FileIcon extension={file.extension} size="lg" className="mx-auto mb-2" />
-                <p className="text-sm font-extrabold text-[var(--color-text-primary)] truncate">{file.name}</p>
-                <div className="space-y-1 neu-pressed p-3 rounded-xl text-xs font-semibold text-[var(--color-text-secondary)]">
-                  <p>{file.extension.toUpperCase()} file</p>
-                  <p>{formatBytes(file.size_bytes)}</p>
+              <div className="max-w-xs rounded-xl bg-[#0D0D0D] border border-[#252525] p-5 text-center space-y-3">
+                <FileIcon extension={file.extension} size="lg" className="mx-auto" />
+                <p className="text-xs font-semibold text-white truncate">{file.name}</p>
+                <div className="space-y-0.5 bg-black border border-[#252525] p-2.5 rounded-lg text-[11px] text-[#BDBDBD]">
+                  <p>{file.extension.toUpperCase()} &middot; {formatBytes(file.size_bytes)}</p>
                   <p>{formatDate(file.updated_at)}</p>
                 </div>
-                <p className="text-xs font-semibold text-[var(--color-text-tertiary)]">Preview not supported for this file type.</p>
+                <p className="text-[11px] text-[#BDBDBD]">Preview not supported for this file type.</p>
                 {allowDownload && (
                   <button
                     onClick={handleDownload}
-                    className="mt-2 rounded-xl neu-btn-primary px-5 py-2.5 text-xs font-bold text-white shadow-md hover:scale-[1.02]"
+                    className="rounded-lg neu-btn-primary px-4 py-2 text-xs"
                   >
                     Download
                   </button>
@@ -312,36 +309,34 @@ export function FilePreviewModal({ file, onClose, allowDownload = true }: FilePr
             )}
           </div>
         ) : (
-          /* DESKTOP PREVIEW VIEW — Unchanged desktop implementation */
           <>
             {!canPreview || imgError ? (
-              <div className="max-w-sm rounded-3xl neu-modal p-8 text-center space-y-3">
-                <FileIcon extension={file.extension} size="lg" className="mx-auto mb-2" />
-                <p className="text-base font-extrabold text-[var(--color-text-primary)]">{file.name}</p>
-                <div className="space-y-1.5 neu-pressed p-4 rounded-2xl text-xs font-semibold text-[var(--color-text-secondary)]">
-                  <p>{file.extension.toUpperCase()} file</p>
-                  <p>{formatBytes(file.size_bytes)}</p>
+              <div className="max-w-sm rounded-xl bg-[#0D0D0D] border border-[#252525] p-6 text-center space-y-3">
+                <FileIcon extension={file.extension} size="lg" className="mx-auto" />
+                <p className="text-sm font-semibold text-white">{file.name}</p>
+                <div className="space-y-1 bg-black border border-[#252525] p-3 rounded-lg text-[11px] text-[#BDBDBD]">
+                  <p>{file.extension.toUpperCase()} &middot; {formatBytes(file.size_bytes)}</p>
                   <p>{formatDate(file.updated_at)}</p>
                 </div>
-                <p className="text-xs font-semibold text-[var(--color-text-tertiary)]">
+                <p className="text-xs text-[#BDBDBD]">
                   {imgError ? 'Image preview unavailable from storage.' : 'Preview unavailable for this file type.'}
                 </p>
                 {allowDownload && (
                   <button
                     onClick={handleDownload}
-                    className="mt-2 rounded-xl neu-btn-primary px-6 py-2.5 text-xs font-bold text-white shadow-md hover:scale-[1.02]"
+                    className="rounded-lg neu-btn-primary px-5 py-2 text-xs"
                   >
                     Download
                   </button>
                 )}
               </div>
             ) : category === 'pdf' && url && !isGeneratedSvg ? (
-              <iframe src={url} className="h-full w-full max-w-4xl rounded-2xl sm:rounded-3xl neu-modal" title={file.name} />
+              <iframe src={url} className="h-full w-full max-w-4xl rounded-xl border border-[#252525]" title={file.name} />
             ) : (category === 'image' || isGeneratedSvg) && url ? (
               <img
                 src={url}
                 alt={file.name}
-                className="max-h-full max-w-full object-contain rounded-2xl neu-card transition-transform"
+                className="max-h-full max-w-full object-contain rounded-xl border border-[#252525] transition-transform"
                 style={{ transform: `scale(${zoom})` }}
                 onError={() => {
                   const metaPreview = (file.metadata?.preview_url || file.metadata?.data_url) as string | undefined;
@@ -353,24 +348,24 @@ export function FilePreviewModal({ file, onClose, allowDownload = true }: FilePr
                 }}
               />
             ) : category === 'pdf' && url ? (
-              <iframe src={url} className="h-full w-full max-w-4xl rounded-3xl neu-modal" title={file.name} />
+              <iframe src={url} className="h-full w-full max-w-4xl rounded-xl border border-[#252525]" title={file.name} />
             ) : category === 'video' && url ? (
               <video
                 src={url}
                 controls
                 muted
-                className="max-h-full max-w-full rounded-3xl neu-card"
+                className="max-h-full max-w-full rounded-xl border border-[#252525]"
                 controlsList="nodownload"
               >
                 Your browser does not support video playback.
               </video>
             ) : category === 'audio' && url ? (
-              <div className="w-full max-w-md rounded-3xl neu-modal p-6">
-                <div className="mb-4 flex items-center gap-3">
+              <div className="w-full max-w-md rounded-xl bg-[#0D0D0D] border border-[#252525] p-5">
+                <div className="mb-3 flex items-center gap-2.5">
                   <FileIcon extension={file.extension} size="lg" />
                   <div>
-                    <p className="font-extrabold text-[var(--color-text-primary)]">{file.name}</p>
-                    <p className="text-xs font-semibold text-[var(--color-text-secondary)]">{formatBytes(file.size_bytes)}</p>
+                    <p className="text-xs font-semibold text-white">{file.name}</p>
+                    <p className="text-[11px] text-[#BDBDBD]">{formatBytes(file.size_bytes)}</p>
                   </div>
                 </div>
                 <audio src={url} controls className="w-full" controlsList="nodownload" />
@@ -378,33 +373,32 @@ export function FilePreviewModal({ file, onClose, allowDownload = true }: FilePr
             ) : ['doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx'].includes(file.extension.toLowerCase()) && url && url.startsWith('http') ? (
               <iframe
                 src={`https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(url)}`}
-                className="h-full w-full max-w-4xl rounded-3xl neu-modal border-0"
+                className="h-full w-full max-w-4xl rounded-xl border border-[#252525]"
                 title={file.name}
               />
             ) : file.extension === 'csv' && textContent ? (
-              <div className="max-h-full max-w-4xl overflow-auto rounded-3xl neu-modal p-4">
+              <div className="max-h-full max-w-4xl overflow-auto rounded-xl bg-[#0D0D0D] border border-[#252525] p-3">
                 <CsvTable content={textContent} />
               </div>
             ) : textContent !== null ? (
-              <div className="max-h-full w-full max-w-4xl overflow-auto rounded-3xl neu-pressed p-6">
-                <pre className="whitespace-pre-wrap font-mono text-xs font-semibold text-[var(--color-text-primary)]">
+              <div className="max-h-full w-full max-w-4xl overflow-auto rounded-xl bg-[#0D0D0D] border border-[#252525] p-4">
+                <pre className="whitespace-pre-wrap font-mono text-xs text-white">
                   {textContent}
                 </pre>
               </div>
             ) : (
-              <div className="max-w-sm rounded-3xl neu-modal p-8 text-center space-y-3">
-                <FileIcon extension={file.extension} size="lg" className="mx-auto mb-2" />
-                <p className="text-base font-extrabold text-[var(--color-text-primary)]">{file.name}</p>
-                <div className="space-y-1.5 neu-pressed p-4 rounded-2xl text-xs font-semibold text-[var(--color-text-secondary)]">
-                  <p>{file.extension.toUpperCase()} file</p>
-                  <p>{formatBytes(file.size_bytes)}</p>
+              <div className="max-w-sm rounded-xl bg-[#0D0D0D] border border-[#252525] p-6 text-center space-y-3">
+                <FileIcon extension={file.extension} size="lg" className="mx-auto" />
+                <p className="text-sm font-semibold text-white">{file.name}</p>
+                <div className="space-y-1 bg-black border border-[#252525] p-3 rounded-lg text-[11px] text-[#BDBDBD]">
+                  <p>{file.extension.toUpperCase()} &middot; {formatBytes(file.size_bytes)}</p>
                   <p>{formatDate(file.updated_at)}</p>
                 </div>
-                <p className="text-xs font-semibold text-[var(--color-text-tertiary)]">Preview unavailable for this file type.</p>
+                <p className="text-xs text-[#BDBDBD]">Preview unavailable for this file type.</p>
                 {allowDownload && (
                   <button
                     onClick={handleDownload}
-                    className="mt-2 rounded-xl neu-btn-primary px-6 py-2.5 text-xs font-bold text-white shadow-md hover:scale-[1.02]"
+                    className="rounded-lg neu-btn-primary px-5 py-2 text-xs"
                   >
                     Download
                   </button>
@@ -441,14 +435,14 @@ function CsvTable({ content }: { content: string }) {
   });
 
   const header = rows[0];
-  const data = rows.slice(1, 100); // Limit to 100 rows
+  const data = rows.slice(1, 100);
 
   return (
-    <table className="w-full text-sm">
+    <table className="w-full text-xs">
       <thead>
-        <tr className="border-b border-[var(--color-border-light)]">
+        <tr className="border-b border-[#252525]">
           {header.map((cell, i) => (
-            <th key={i} className="px-4 py-2.5 text-left text-xs font-semibold text-[var(--color-text-secondary)]">
+            <th key={i} className="px-3 py-2 text-left text-[11px] font-semibold text-[#BDBDBD]">
               {cell}
             </th>
           ))}
@@ -456,9 +450,9 @@ function CsvTable({ content }: { content: string }) {
       </thead>
       <tbody>
         {data.map((row, i) => (
-          <tr key={i} className="border-b border-[var(--color-border-light)] last:border-0">
+          <tr key={i} className="border-b border-[#252525] last:border-0">
             {row.map((cell, j) => (
-              <td key={j} className="px-4 py-2 text-[var(--color-text-primary)]">
+              <td key={j} className="px-3 py-1.5 text-white">
                 {cell}
               </td>
             ))}

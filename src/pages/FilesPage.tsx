@@ -300,7 +300,7 @@ export default function FilesPage() {
   const isEmpty = !isLoading && folders.length === 0 && files.length === 0;
 
   return (
-    <div className="flex flex-col">
+    <div className="flex flex-col min-h-screen bg-black">
       <Header
         title={folderId ? (currentFolder?.name || 'Folder') : 'My Files'}
         onUploadClick={() => setUploadOpen(true)}
@@ -309,32 +309,32 @@ export default function FilesPage() {
         sidebarOpen={sidebarOpen}
       />
 
-      <div className="p-4 md:p-6 space-y-4">
+      <div className="p-3 md:p-5 space-y-3.5">
         {/* Navigation & Breadcrumbs */}
-        <div className="flex items-center gap-3 flex-wrap">
+        <div className="flex items-center gap-2 flex-wrap">
           {folderId && (
             <button
               onClick={goBackToFolders}
-              className="flex items-center gap-2 rounded-xl neu-btn px-3.5 py-1.5 text-xs font-bold text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+              className="flex items-center gap-1.5 rounded-lg bg-[#0D0D0D] border border-[#00E5F0] px-3 py-1.5 text-xs font-medium text-[#00E5F0] hover:bg-[#00E5F0]/10 cursor-pointer"
             >
-              <ArrowLeft className="h-4 w-4 text-[var(--color-primary)]" />
+              <ArrowLeft className="h-3.5 w-3.5" />
               <span>Back</span>
             </button>
           )}
 
-          <div className="flex items-center gap-1.5 text-xs font-bold">
+          <div className="flex items-center gap-1 text-xs">
             <button
               onClick={goBackToFolders}
-              className={`rounded-lg neu-btn px-3 py-1.5 text-[var(--color-primary)] ${!folderId ? 'font-extrabold neu-active' : 'font-bold'}`}
+              className={`rounded-lg px-2.5 py-1 text-xs font-medium cursor-pointer ${!folderId ? 'bg-[#00E5F0]/15 text-[#00E5F0] border border-[#00E5F0]' : 'bg-[#0D0D0D] border border-[#252525] text-[#BDBDBD] hover:text-white'}`}
             >
               My Files
             </button>
             {breadcrumbs.map((crumb) => (
-              <span key={crumb.id} className="flex items-center gap-1.5">
-                <ChevronRight className="h-3.5 w-3.5 text-[var(--color-text-tertiary)]" />
+              <span key={crumb.id} className="flex items-center gap-1">
+                <ChevronRight className="h-3.5 w-3.5 text-[#8A8A8A]" />
                 <button
                   onClick={() => openFolder(crumb.id)}
-                  className="rounded-lg neu-btn px-3 py-1.5 text-[var(--color-primary)] font-bold"
+                  className="rounded-lg bg-[#0D0D0D] border border-[#252525] hover:border-[#00E5F0] px-2.5 py-1 text-xs font-medium text-white cursor-pointer"
                 >
                   {crumb.name}
                 </button>
@@ -344,18 +344,18 @@ export default function FilesPage() {
         </div>
 
         {/* Toolbar */}
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2">
           <div className="ml-auto flex flex-wrap items-center gap-2">
             {/* Category Filter */}
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-1">
               {FILTER_OPTIONS.map((opt) => (
                 <button
                   key={opt.value}
                   onClick={() => setFilterCategory(opt.value)}
-                  className={`rounded-xl px-3 py-1.5 text-xs font-bold transition-all ${
+                  className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
                     filterCategory === opt.value
-                      ? 'neu-active text-[var(--color-primary)] font-extrabold'
-                      : 'neu-btn text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'
+                      ? 'bg-[#00E5F0] text-black font-semibold'
+                      : 'bg-[#0D0D0D] border border-[#252525] text-[#BDBDBD] hover:border-[#00E5F0] hover:text-[#00E5F0]'
                   }`}
                 >
                   {opt.label}
@@ -367,19 +367,19 @@ export default function FilesPage() {
             <div className="relative">
               <button
                 onClick={() => setSortMenuOpen(!sortMenuOpen)}
-                className="flex items-center gap-1.5 rounded-xl neu-btn px-3 py-2 text-xs font-bold text-[var(--color-text-secondary)]"
+                className="flex items-center gap-1.5 rounded-lg bg-[#0D0D0D] border border-[#252525] hover:border-[#00E5F0] px-2.5 py-1.5 text-xs font-medium text-[#BDBDBD] hover:text-white cursor-pointer"
               >
-                <SortAsc className="h-3.5 w-3.5 text-[var(--color-primary)]" />
+                <SortAsc className="h-3.5 w-3.5 text-[#00E5F0]" />
                 {sort.label}
               </button>
               {sortMenuOpen && (
-                <div className="absolute right-0 top-full z-20 mt-2 w-40 rounded-2xl neu-dropdown p-1.5 shadow-xl">
+                <div className="absolute right-0 top-full z-20 mt-1.5 w-36 rounded-lg bg-[#0D0D0D] border border-[#252525] p-1">
                   {SORT_OPTIONS.map((opt, i) => (
                     <button
                       key={i}
                       onClick={() => { setSortIndex(i); setSortMenuOpen(false); }}
-                      className={`w-full rounded-xl px-3 py-2 text-left text-xs font-bold transition-all ${
-                        i === sortIndex ? 'neu-active text-[var(--color-primary)]' : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'
+                      className={`w-full rounded-md px-2.5 py-1.5 text-left text-xs font-medium transition-colors cursor-pointer ${
+                        i === sortIndex ? 'bg-[#00E5F0]/15 text-[#00E5F0]' : 'text-[#BDBDBD] hover:text-white'
                       }`}
                     >
                       {opt.label}
@@ -390,20 +390,20 @@ export default function FilesPage() {
             </div>
 
             {/* View toggle */}
-            <div className="flex rounded-xl neu-pressed p-1 gap-1">
+            <div className="flex rounded-lg bg-[#0D0D0D] border border-[#252525] p-0.5 gap-0.5">
               <button
                 onClick={() => toggleView('grid')}
-                className={`rounded-lg p-1.5 transition-all ${viewMode === 'grid' ? 'neu-active text-[var(--color-primary)]' : 'text-[var(--color-text-tertiary)]'}`}
+                className={`rounded-md p-1.5 transition-colors cursor-pointer ${viewMode === 'grid' ? 'bg-[#00E5F0]/15 text-[#00E5F0]' : 'text-[#BDBDBD] hover:text-white'}`}
                 aria-label="Grid view"
               >
-                <Grid3X3 className="h-4 w-4" />
+                <Grid3X3 className="h-3.5 w-3.5" />
               </button>
               <button
                 onClick={() => toggleView('list')}
-                className={`rounded-lg p-1.5 transition-all ${viewMode === 'list' ? 'neu-active text-[var(--color-primary)]' : 'text-[var(--color-text-tertiary)]'}`}
+                className={`rounded-md p-1.5 transition-colors cursor-pointer ${viewMode === 'list' ? 'bg-[#00E5F0]/15 text-[#00E5F0]' : 'text-[#BDBDBD] hover:text-white'}`}
                 aria-label="List view"
               >
-                <List className="h-4 w-4" />
+                <List className="h-3.5 w-3.5" />
               </button>
             </div>
           </div>
@@ -411,152 +411,147 @@ export default function FilesPage() {
 
         {/* Content */}
         {folderId && !loadingCurrentFolder && !currentFolder ? (
-          <div className="rounded-3xl neu-card p-12 text-center flex flex-col items-center justify-center min-h-[300px]">
-            <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full neu-circle text-[var(--color-danger)]">
-              <Folder className="h-8 w-8 text-[var(--color-danger)]" />
-            </div>
-            <h2 className="text-lg font-extrabold text-[var(--color-text-primary)]">Folder Not Found or Access Denied</h2>
-            <p className="mt-2 text-xs font-semibold text-[var(--color-text-secondary)] max-w-sm">
+          <div className="rounded-xl bg-[#0D0D0D] border border-[#252525] p-8 text-center flex flex-col items-center justify-center min-h-[240px]">
+            <Folder className="mb-2.5 h-7 w-7 text-red-400" />
+            <h2 className="text-sm font-semibold text-white">Folder Not Found or Access Denied</h2>
+            <p className="mt-1 text-xs text-[#BDBDBD] max-w-sm">
               This folder does not exist or you do not have permission to access it.
             </p>
             <button
               onClick={goBackToFolders}
-              className="mt-6 flex items-center gap-2 rounded-xl neu-btn-primary px-5 py-2.5 text-xs font-bold text-white shadow-md"
+              className="mt-4 flex items-center gap-1.5 rounded-lg neu-btn-primary px-4 py-2 text-xs cursor-pointer"
             >
-              <ArrowLeft className="h-4 w-4" />
+              <ArrowLeft className="h-3.5 w-3.5" />
               <span>Back to My Files</span>
             </button>
           </div>
         ) : isLoading ? (
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
             {Array.from({ length: 10 }).map((_, i) => <FileCardSkeleton key={i} />)}
           </div>
         ) : isEmpty ? (
           <EmptyState
             icon={Folder}
             title="No folders available"
-            description="There are currently no folders available."
+            description="Upload a file to get started."
             action={
               <button
                 onClick={() => setUploadOpen(true)}
-                className="rounded-xl neu-btn-primary px-5 py-2.5 text-xs font-bold text-white shadow-md"
+                className="rounded-lg neu-btn-primary px-4 py-2 text-xs cursor-pointer"
               >
                 Upload file
               </button>
             }
           />
         ) : viewMode === 'grid' ? (
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-            {/* Folders */}
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
             {folders.map((folder) => (
               <div
                 key={folder.id}
-                className="group relative rounded-2xl neu-card p-4 transition-all hover:scale-[1.01]"
+                className="group relative rounded-xl bg-[#0D0D0D] border border-[#252525] hover:border-[#00E5F0] p-3 transition-colors"
               >
                 <button
                   onClick={() => openFolder(folder.id)}
-                  className="w-full text-left"
+                  className="w-full text-left cursor-pointer"
                 >
-                  <div className="mb-3 flex h-28 items-center justify-center rounded-xl neu-pressed">
-                    <Folder className="h-12 w-12 text-blue-500" />
+                  <div className="mb-2 flex h-24 items-center justify-center rounded-lg bg-black border border-[#252525]">
+                    <Folder className="h-10 w-10 text-[#00E5F0]" />
                   </div>
-                  <p className="truncate text-sm font-bold text-[var(--color-text-primary)]">{folder.name}</p>
-                  <p className="mt-1 text-xs font-medium text-[var(--color-text-tertiary)]">{formatRelativeTime(folder.updated_at)}</p>
+                  <p className="truncate text-xs font-medium text-white">{folder.name}</p>
+                  <p className="mt-0.5 text-[11px] text-[#BDBDBD]">{formatRelativeTime(folder.updated_at)}</p>
                 </button>
                 <button
                   onClick={(e) => showContextMenu(e, folder, 'folder')}
-                  className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full neu-circle opacity-0 transition-opacity group-hover:opacity-100"
+                  className="absolute right-2.5 top-2.5 flex h-7 w-7 items-center justify-center rounded-lg bg-black border border-[#252525] text-[#BDBDBD] hover:text-[#00E5F0] opacity-0 transition-opacity group-hover:opacity-100 cursor-pointer"
                   aria-label="Folder actions"
                 >
-                  <MoreVertical className="h-4 w-4 text-[var(--color-text-secondary)]" />
+                  <MoreVertical className="h-3.5 w-3.5" />
                 </button>
                 {folder.is_starred && (
-                  <Star className="absolute left-3 top-3 h-4 w-4 fill-amber-400 text-amber-400" />
+                  <Star className="absolute left-2.5 top-2.5 h-3.5 w-3.5 fill-amber-400 text-amber-400" />
                 )}
               </div>
             ))}
 
-            {/* Files */}
             {files.map((file) => (
               <div
                 key={file.id}
-                className="group relative rounded-2xl neu-card p-4 transition-all hover:scale-[1.01]"
+                className="group relative rounded-xl bg-[#0D0D0D] border border-[#252525] hover:border-[#00E5F0] p-3 transition-colors"
               >
                 <button
                   onClick={() => openPreview(file.id)}
-                  className="w-full text-left"
+                  className="w-full text-left cursor-pointer"
                 >
-                  <div className="mb-3 flex h-28 items-center justify-center rounded-xl neu-pressed">
+                  <div className="mb-2 flex h-24 items-center justify-center rounded-lg bg-black border border-[#252525]">
                     <FileIcon extension={file.extension} size="lg" />
                   </div>
-                  <p className="truncate text-sm font-bold text-[var(--color-text-primary)]">{file.name}</p>
-                  <p className="mt-1 text-xs font-medium text-[var(--color-text-tertiary)]">
+                  <p className="truncate text-xs font-medium text-white">{file.name}</p>
+                  <p className="mt-0.5 text-[11px] text-[#BDBDBD]">
                     {formatBytes(file.size_bytes)} &middot; {formatRelativeTime(file.updated_at)}
                   </p>
                 </button>
                 <button
                   onClick={(e) => showContextMenu(e, file, 'file')}
-                  className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full neu-circle opacity-0 transition-opacity group-hover:opacity-100"
+                  className="absolute right-2.5 top-2.5 flex h-7 w-7 items-center justify-center rounded-lg bg-black border border-[#252525] text-[#BDBDBD] hover:text-[#00E5F0] opacity-0 transition-opacity group-hover:opacity-100 cursor-pointer"
                   aria-label="File actions"
                 >
-                  <MoreVertical className="h-4 w-4 text-[var(--color-text-secondary)]" />
+                  <MoreVertical className="h-3.5 w-3.5" />
                 </button>
                 {file.is_starred && (
-                  <Star className="absolute left-3 top-3 h-4 w-4 fill-amber-400 text-amber-400" />
+                  <Star className="absolute left-2.5 top-2.5 h-3.5 w-3.5 fill-amber-400 text-amber-400" />
                 )}
               </div>
             ))}
           </div>
         ) : (
-          /* List view */
-          <div className="rounded-2xl neu-card p-2 space-y-1">
-            <div className="flex items-center gap-3 px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-[var(--color-text-tertiary)] border-b border-[var(--color-border-light)]/40">
-              <span className="w-8" />
+          <div className="rounded-xl bg-[#0D0D0D] border border-[#252525] p-1.5 space-y-0.5">
+            <div className="flex items-center gap-3 px-3 py-2 text-[11px] font-medium uppercase tracking-wider text-[#BDBDBD] border-b border-[#252525]">
+              <span className="w-6" />
               <span className="flex-1">Name</span>
-              <span className="hidden w-24 md:block">Size</span>
-              <span className="hidden w-32 md:block">Modified</span>
-              <span className="w-8" />
+              <span className="hidden w-20 md:block">Size</span>
+              <span className="hidden w-28 md:block">Modified</span>
+              <span className="w-7" />
             </div>
             {folders.map((folder) => (
-              <div key={folder.id} className="group flex items-center gap-3 rounded-xl px-4 py-3 transition-all hover:neu-pressed">
-                <button onClick={() => openFolder(folder.id)} className="flex flex-1 items-center gap-3 text-left min-w-0">
-                  <Folder className="h-5 w-5 shrink-0 text-blue-500" />
-                  <span className="flex-1 truncate text-sm font-bold text-[var(--color-text-primary)]">
-                    {folder.is_starred && <Star className="mr-1.5 inline h-3.5 w-3.5 fill-amber-400 text-amber-400" />}
+              <div key={folder.id} className="group flex items-center gap-3 rounded-lg px-3 py-2 transition-colors hover:bg-[#00E5F0]/5">
+                <button onClick={() => openFolder(folder.id)} className="flex flex-1 items-center gap-2.5 text-left min-w-0 cursor-pointer">
+                  <Folder className="h-4 w-4 shrink-0 text-[#00E5F0]" />
+                  <span className="flex-1 truncate text-xs font-medium text-white">
+                    {folder.is_starred && <Star className="mr-1.5 inline h-3 w-3 fill-amber-400 text-amber-400" />}
                     {folder.name}
                   </span>
-                  <span className="hidden w-24 text-xs font-semibold text-[var(--color-text-tertiary)] md:block">--</span>
-                  <span className="hidden w-32 text-xs font-semibold text-[var(--color-text-tertiary)] md:block">{formatRelativeTime(folder.updated_at)}</span>
+                  <span className="hidden w-20 text-[11px] text-[#BDBDBD] md:block">--</span>
+                  <span className="hidden w-28 text-[11px] text-[#BDBDBD] md:block">{formatRelativeTime(folder.updated_at)}</span>
                 </button>
                 <button
                   onClick={(e) => showContextMenu(e, folder, 'folder')}
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full neu-circle opacity-0 transition-opacity group-hover:opacity-100"
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-black border border-[#252525] text-[#BDBDBD] hover:text-[#00E5F0] opacity-0 transition-opacity group-hover:opacity-100 cursor-pointer"
                   aria-label="Folder actions"
                 >
-                  <MoreVertical className="h-4 w-4 text-[var(--color-text-secondary)]" />
+                  <MoreVertical className="h-3.5 w-3.5" />
                 </button>
               </div>
             ))}
             {files.map((file) => (
               <div
                 key={file.id}
-                className="group flex items-center gap-3 rounded-xl px-4 py-3 transition-all hover:neu-pressed"
+                className="group flex items-center gap-3 rounded-lg px-3 py-2 transition-colors hover:bg-[#00E5F0]/5"
               >
-                <button onClick={() => openPreview(file.id)} className="flex flex-1 items-center gap-3 text-left min-w-0">
+                <button onClick={() => openPreview(file.id)} className="flex flex-1 items-center gap-2.5 text-left min-w-0 cursor-pointer">
                   <FileIcon extension={file.extension} size="sm" />
-                  <span className="flex-1 truncate text-sm font-bold text-[var(--color-text-primary)]">
-                    {file.is_starred && <Star className="mr-1.5 inline h-3.5 w-3.5 fill-amber-400 text-amber-400" />}
+                  <span className="flex-1 truncate text-xs font-medium text-white">
+                    {file.is_starred && <Star className="mr-1.5 inline h-3 w-3 fill-amber-400 text-amber-400" />}
                     {file.name}
                   </span>
-                  <span className="hidden w-24 text-xs font-semibold text-[var(--color-text-tertiary)] md:block">{formatBytes(file.size_bytes)}</span>
-                  <span className="hidden w-32 text-xs font-semibold text-[var(--color-text-tertiary)] md:block">{formatRelativeTime(file.updated_at)}</span>
+                  <span className="hidden w-20 text-[11px] text-[#BDBDBD] md:block">{formatBytes(file.size_bytes)}</span>
+                  <span className="hidden w-28 text-[11px] text-[#BDBDBD] md:block">{formatRelativeTime(file.updated_at)}</span>
                 </button>
                 <button
                   onClick={(e) => showContextMenu(e, file, 'file')}
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full neu-circle opacity-0 transition-opacity group-hover:opacity-100"
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-black border border-[#252525] text-[#BDBDBD] hover:text-[#00E5F0] opacity-0 transition-opacity group-hover:opacity-100 cursor-pointer"
                   aria-label="File actions"
                 >
-                  <MoreVertical className="h-4 w-4 text-[var(--color-text-secondary)]" />
+                  <MoreVertical className="h-3.5 w-3.5" />
                 </button>
               </div>
             ))}
@@ -569,8 +564,8 @@ export default function FilesPage() {
         <>
           <div className="fixed inset-0 z-40" onClick={() => setActiveMenu(null)} />
           <div
-            className="fixed z-50 w-52 rounded-2xl neu-dropdown p-2 shadow-2xl"
-            style={{ left: Math.min(menuPos.x, window.innerWidth - 220), top: Math.min(menuPos.y, window.innerHeight - 300) }}
+            className="fixed z-50 w-48 rounded-xl bg-[#0D0D0D] border border-[#252525] p-1.5"
+            style={{ left: Math.min(menuPos.x, window.innerWidth - 208), top: Math.min(menuPos.y, window.innerHeight - 280) }}
           >
             {((activeMenu.item as any).owner_id === user?.id || isAdmin
               ? activeMenu.type === 'file'
@@ -603,11 +598,11 @@ export default function FilesPage() {
               <button
                 key={action}
                 onClick={() => handleItemAction(action)}
-                className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-xs font-bold transition-all ${
-                  danger ? 'text-[var(--color-danger)] hover:bg-red-500/10' : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-primary)]/10'
+                className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium transition-colors cursor-pointer ${
+                  danger ? 'text-red-400 hover:bg-red-500/10' : 'text-[#BDBDBD] hover:text-[#00E5F0] hover:bg-[#00E5F0]/10'
                 }`}
               >
-                <Icon className="h-4 w-4" />
+                <Icon className="h-3.5 w-3.5" />
                 {label}
               </button>
             ))}
@@ -618,28 +613,28 @@ export default function FilesPage() {
       {/* Create Folder Dialog */}
       {createFolderOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/40 backdrop-blur-xs" onClick={() => setCreateFolderOpen(false)} />
-          <div className="relative w-full max-w-sm rounded-3xl neu-modal p-7 shadow-2xl">
-            <h3 className="mb-4 text-base font-extrabold text-[var(--color-text-primary)]">New Folder</h3>
+          <div className="absolute inset-0 bg-black/75" onClick={() => setCreateFolderOpen(false)} />
+          <div className="relative w-full max-w-sm rounded-xl bg-[#0D0D0D] border border-[#252525] p-5">
+            <h3 className="mb-3 text-sm font-semibold text-white">New Folder</h3>
             <input
               value={newFolderName}
               onChange={(e) => setNewFolderName(e.target.value)}
               placeholder="Folder name"
               autoFocus
-              className="mb-5 w-full rounded-xl neu-input px-3.5 py-3 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)]"
+              className="mb-4 w-full rounded-lg neu-input px-3 py-2 text-[13px]"
               onKeyDown={(e) => e.key === 'Enter' && newFolderName.trim() && createFolderMutation.mutate()}
             />
-            <div className="flex gap-3">
+            <div className="flex gap-2.5">
               <button
                 onClick={() => setCreateFolderOpen(false)}
-                className="flex-1 rounded-xl neu-btn px-4 py-2.5 text-sm font-bold text-[var(--color-text-primary)]"
+                className="flex-1 rounded-lg neu-btn px-3.5 py-2 text-xs font-medium"
               >
                 Cancel
               </button>
               <button
                 onClick={() => createFolderMutation.mutate()}
                 disabled={!newFolderName.trim() || createFolderMutation.isPending}
-                className="flex-1 rounded-xl neu-btn-primary px-4 py-2.5 text-sm font-bold text-white disabled:opacity-60"
+                className="flex-1 rounded-lg neu-btn-primary px-3.5 py-2 text-xs disabled:opacity-60"
               >
                 Create
               </button>
@@ -651,19 +646,19 @@ export default function FilesPage() {
       {/* Rename Dialog */}
       {renameItem && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/40 backdrop-blur-xs" onClick={() => setRenameItem(null)} />
-          <div className="relative w-full max-w-sm rounded-3xl neu-modal p-7 shadow-2xl">
-            <h3 className="mb-4 text-base font-extrabold text-[var(--color-text-primary)]">Rename</h3>
+          <div className="absolute inset-0 bg-black/75" onClick={() => setRenameItem(null)} />
+          <div className="relative w-full max-w-sm rounded-xl bg-[#0D0D0D] border border-[#252525] p-5">
+            <h3 className="mb-3 text-sm font-semibold text-white">Rename</h3>
             <input
               value={renameItem.name}
               onChange={(e) => setRenameItem({ ...renameItem, name: e.target.value })}
               autoFocus
-              className="mb-5 w-full rounded-xl neu-input px-3.5 py-3 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)]"
+              className="mb-4 w-full rounded-lg neu-input px-3 py-2 text-[13px]"
               onKeyDown={(e) => e.key === 'Enter' && handleRename()}
             />
-            <div className="flex gap-3">
-              <button onClick={() => setRenameItem(null)} className="flex-1 rounded-xl neu-btn px-4 py-2.5 text-sm font-bold text-[var(--color-text-primary)]">Cancel</button>
-              <button onClick={handleRename} disabled={!renameItem.name.trim()} className="flex-1 rounded-xl neu-btn-primary px-4 py-2.5 text-sm font-bold text-white disabled:opacity-60">Rename</button>
+            <div className="flex gap-2.5">
+              <button onClick={() => setRenameItem(null)} className="flex-1 rounded-lg neu-btn px-3.5 py-2 text-xs font-medium">Cancel</button>
+              <button onClick={handleRename} disabled={!renameItem.name.trim()} className="flex-1 rounded-lg neu-btn-primary px-3.5 py-2 text-xs disabled:opacity-60">Rename</button>
             </div>
           </div>
         </div>

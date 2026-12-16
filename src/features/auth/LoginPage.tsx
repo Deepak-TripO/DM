@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/features/auth/AuthProvider';
-import { Mail, Lock, Loader2, Eye, EyeOff } from 'lucide-react';
+import { Loader2, Eye, EyeOff } from 'lucide-react';
 
 export default function LoginPage() {
   const { signIn } = useAuth();
@@ -32,20 +32,18 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[var(--neu-bg)] px-4">
+    <div className="flex min-h-screen items-center justify-center bg-black px-4 py-8">
       <div className="w-full max-w-sm">
-        <div className="mb-8 text-center">
-          <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl neu-circle p-2">
-            <img src="/dm-logo.png" alt="DM Logo" className="h-10 w-auto object-contain" />
-          </div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-[var(--color-text-primary)]">Welcome Back</h1>
-          <p className="mt-1 text-xs font-semibold text-[var(--color-text-secondary)]">Sign in to access your files</p>
+        <div className="mb-5 text-center">
+          <img src="/dm-logo.png" alt="DM Logo" className="mx-auto mb-2.5 h-8 w-auto object-contain" />
+          <h1 className="text-lg font-semibold tracking-tight text-white">Sign In</h1>
+          <p className="mt-0.5 text-xs text-[#BDBDBD]">Access your DM workspace</p>
         </div>
 
-        <div className="rounded-3xl neu-flat p-7">
-          <form onSubmit={handleSubmit} className="space-y-4">
+        <div className="rounded-xl bg-[#0D0D0D] border border-[#252525] p-5">
+          <form onSubmit={handleSubmit} className="space-y-3.5">
             {error && (
-              <div className="rounded-xl neu-pressed p-3 text-xs font-semibold text-red-600 dark:text-red-400">
+              <div className="rounded-lg bg-black border border-red-500/40 p-2.5 text-xs text-red-400">
                 {error.toLowerCase().includes('rate limit')
                   ? 'Email rate limit reached on your Supabase project. If you already created an account, try signing in directly with your email and password.'
                   : error}
@@ -53,29 +51,25 @@ export default function LoginPage() {
             )}
 
             <div>
-              <label htmlFor="email" className="mb-1.5 block text-xs font-bold text-[var(--color-text-primary)] uppercase tracking-wider">
+              <label htmlFor="email" className="mb-1 block text-[11px] font-medium text-[#BDBDBD] uppercase tracking-wider">
                 Email Address
               </label>
-              <div className="relative">
-                <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-text-tertiary)]" />
-                <input
-                  id="email"
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@example.com"
-                  required
-                  className="w-full rounded-xl neu-input py-3 pl-10 pr-3 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)]"
-                />
-              </div>
+              <input
+                id="email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@example.com"
+                required
+                className="w-full rounded-lg neu-input px-3 py-2 text-[13px]"
+              />
             </div>
 
             <div>
-              <label htmlFor="password" className="mb-1.5 block text-xs font-bold text-[var(--color-text-primary)] uppercase tracking-wider">
+              <label htmlFor="password" className="mb-1 block text-[11px] font-medium text-[#BDBDBD] uppercase tracking-wider">
                 Password
               </label>
               <div className="relative">
-                <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-text-tertiary)]" />
                 <input
                   id="password"
                   type={showPassword ? 'text' : 'password'}
@@ -84,12 +78,12 @@ export default function LoginPage() {
                   placeholder="Enter your password"
                   required
                   minLength={6}
-                  className="w-full rounded-xl neu-input py-3 pl-10 pr-10 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)]"
+                  className="w-full rounded-lg neu-input py-2 pl-3 pr-9 text-[13px]"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[var(--color-text-tertiary)] hover:text-[var(--color-text-secondary)]"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#BDBDBD] hover:text-[#00E5F0] cursor-pointer"
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -97,10 +91,10 @@ export default function LoginPage() {
               </div>
             </div>
 
-            <div className="flex items-center justify-end pt-1">
+            <div className="flex items-center justify-end">
               <Link
                 to="/forgot-password"
-                className="text-xs font-semibold text-[var(--color-primary)] hover:underline"
+                className="text-xs font-medium text-[#00E5F0] hover:underline"
               >
                 Forgot password?
               </Link>
@@ -109,17 +103,17 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="flex w-full items-center justify-center gap-2 rounded-xl neu-btn-primary px-4 py-3 text-sm font-bold text-white transition-all disabled:opacity-60 mt-2"
+              className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#00E5F0] hover:bg-[#33ECF5] px-4 py-2 text-xs font-semibold text-black transition-colors disabled:opacity-60 cursor-pointer"
             >
-              {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+              {loading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
               Sign in
             </button>
           </form>
         </div>
 
-        <p className="mt-6 text-center text-sm font-semibold text-[var(--color-text-secondary)]">
+        <p className="mt-4 text-center text-xs text-[#BDBDBD]">
           Don&apos;t have an account?{' '}
-          <Link to="/signup" className="font-bold text-[var(--color-primary)] hover:underline">
+          <Link to="/signup" className="font-semibold text-[#00E5F0] hover:underline">
             Sign up
           </Link>
         </p>

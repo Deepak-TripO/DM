@@ -66,25 +66,25 @@ export default function SharedPage() {
   };
 
   const getStatus = (share: ShareItem) => {
-    if (share.revoked_at) return { label: 'Revoked', color: 'text-red-500 bg-red-50 dark:bg-red-900/20' };
-    if (share.expires_at && new Date(share.expires_at) < new Date()) return { label: 'Expired', color: 'text-amber-500 bg-amber-50 dark:bg-amber-900/20' };
-    return { label: 'Active', color: 'text-emerald-500 bg-emerald-50 dark:bg-emerald-900/20' };
+    if (share.revoked_at) return { label: 'Revoked', color: 'text-red-400 border-red-500/40 bg-red-500/10' };
+    if (share.expires_at && new Date(share.expires_at) < new Date()) return { label: 'Expired', color: 'text-amber-400 border-amber-500/40 bg-amber-500/10' };
+    return { label: 'Active', color: 'text-[#00E5F0] border-[#00E5F0]/40 bg-[#00E5F0]/10' };
   };
 
   return (
-    <div className="flex flex-col">
+    <div className="flex flex-col min-h-screen bg-black">
       <Header title="Shared" onLogoClick={toggleSidebar} sidebarOpen={sidebarOpen} />
-      <div className="p-4 md:p-6 space-y-4">
+      <div className="p-3 md:p-5 space-y-3.5">
         {/* Tabs */}
-        <div className="flex gap-2 overflow-x-auto pb-1">
+        <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-none">
           {TABS.map((t) => (
             <button
               key={t}
               onClick={() => setTab(t)}
-              className={`shrink-0 rounded-xl px-4 py-2 text-xs font-bold transition-all ${
+              className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                 tab === t
-                  ? 'neu-active text-[var(--color-primary)] font-extrabold'
-                  : 'neu-btn text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'
+                  ? 'bg-[#00E5F0] text-black font-semibold'
+                  : 'bg-[#0D0D0D] border border-[#252525] text-[#BDBDBD] hover:border-[#00E5F0] hover:text-[#00E5F0]'
               }`}
             >
               {t}
@@ -93,47 +93,47 @@ export default function SharedPage() {
         </div>
 
         {isLoading ? (
-          <div className="space-y-3">
+          <div className="space-y-2.5">
             {Array.from({ length: 3 }).map((_, i) => (
-              <div key={i} className="h-20 animate-pulse rounded-2xl neu-pressed opacity-50" />
+              <div key={i} className="h-16 animate-pulse rounded-xl bg-[#0D0D0D] border border-[#252525]" />
             ))}
           </div>
         ) : filteredShares.length === 0 ? (
           <EmptyState icon={Share2} title="No shared items" description="Share files or folders to see them here." />
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-2.5">
             {filteredShares.map((share) => {
               const status = getStatus(share);
               const name = share.file?.name || share.folder?.name || 'Unknown';
               const ext = share.file?.extension || '';
 
               return (
-                <div key={share.id} className="flex items-center gap-4 rounded-2xl neu-card p-4">
+                <div key={share.id} className="flex items-center gap-3 rounded-xl bg-[#0D0D0D] border border-[#252525] p-3">
                   {share.file_id ? (
-                    <div className="flex h-12 w-12 items-center justify-center rounded-xl neu-pressed shrink-0">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-black border border-[#252525] shrink-0">
                       <FileIcon extension={ext} size="md" />
                     </div>
                   ) : (
-                    <div className="flex h-12 w-12 items-center justify-center rounded-xl neu-circle shrink-0 text-blue-500">
-                      <Folder className="h-6 w-6 text-blue-500" />
+                    <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-black border border-[#252525] shrink-0 text-[#00E5F0]">
+                      <Folder className="h-5 w-5" />
                     </div>
                   )}
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-bold text-[var(--color-text-primary)]">{name}</p>
-                    <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-[var(--color-text-tertiary)]">
-                      <span className={`inline-flex rounded-full neu-badge px-2.5 py-0.5 text-[10px] font-bold ${status.color}`}>{status.label}</span>
-                      {share.password_enabled && <span className="flex items-center gap-1"><ShieldCheck className="h-3.5 w-3.5" /> Password</span>}
-                      {share.expires_at && <span className="flex items-center gap-1"><Calendar className="h-3.5 w-3.5" /> {formatDate(share.expires_at)}</span>}
-                      {share.allow_download && <span className="flex items-center gap-1"><Download className="h-3.5 w-3.5" /> Download</span>}
+                    <p className="truncate text-xs font-medium text-white">{name}</p>
+                    <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-[#BDBDBD]">
+                      <span className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-medium ${status.color}`}>{status.label}</span>
+                      {share.password_enabled && <span className="flex items-center gap-1"><ShieldCheck className="h-3 w-3" /> Password</span>}
+                      {share.expires_at && <span className="flex items-center gap-1"><Calendar className="h-3 w-3" /> {formatDate(share.expires_at)}</span>}
+                      {share.allow_download && <span className="flex items-center gap-1"><Download className="h-3 w-3" /> Download</span>}
                     </div>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <button onClick={() => handleCopyLink(share)} className="h-9 w-9 neu-circle text-[var(--color-text-secondary)] hover:text-[var(--color-primary)]" aria-label="Copy link">
-                      <Copy className="h-4 w-4" />
+                  <div className="flex items-center gap-1.5">
+                    <button onClick={() => handleCopyLink(share)} className="flex h-8 w-8 items-center justify-center rounded-lg bg-black border border-[#252525] text-[#BDBDBD] hover:border-[#00E5F0] hover:text-[#00E5F0] cursor-pointer" aria-label="Copy link">
+                      <Copy className="h-3.5 w-3.5" />
                     </button>
                     {!share.revoked_at && (
-                      <button onClick={() => setRevokeItem(share)} className="h-9 w-9 neu-circle text-[var(--color-text-secondary)] hover:text-[var(--color-danger)]" aria-label="Revoke link">
-                        <XCircle className="h-4 w-4" />
+                      <button onClick={() => setRevokeItem(share)} className="flex h-8 w-8 items-center justify-center rounded-lg bg-black border border-[#252525] text-[#BDBDBD] hover:border-red-500/60 hover:text-red-400 cursor-pointer" aria-label="Revoke link">
+                        <XCircle className="h-3.5 w-3.5" />
                       </button>
                     )}
                   </div>
