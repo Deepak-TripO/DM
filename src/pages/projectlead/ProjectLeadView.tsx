@@ -29,7 +29,6 @@ import {
   Pencil,
   Edit2,
   Trash2,
-  Users,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -39,16 +38,16 @@ interface ProjectLeadViewProps {
 
 const STATUS_BADGE_STYLES: Record<string, { badge: string; dot: string }> = {
   Confirm: {
-    badge: 'bg-emerald-500/10 text-emerald-500 border-emerald-500/30',
-    dot: 'bg-emerald-500',
+    badge: 'bg-[#00E676]/10 text-[#00E676] border-[#00E676]/30',
+    dot: 'bg-[#00E676]',
   },
   'Follow Up': {
-    badge: 'bg-pink-500/10 text-pink-500 border-pink-500/30',
-    dot: 'bg-pink-500',
+    badge: 'bg-[var(--color-primary)]/10 text-[var(--color-primary)] border-[var(--color-primary)]/30',
+    dot: 'bg-[var(--color-primary)]',
   },
   'N/A': {
-    badge: 'bg-slate-500/10 text-slate-400 border-slate-500/30',
-    dot: 'bg-slate-400',
+    badge: 'bg-[#141414] text-[#BDBDBD] border-[#252525]',
+    dot: 'bg-[#737373]',
   },
 };
 
@@ -240,33 +239,28 @@ export function ProjectLeadView({ task }: ProjectLeadViewProps) {
           sidebarOpen={false}
         />
 
-        <main className="flex-1 space-y-5 px-3 py-4 sm:px-4 md:px-6 md:py-5 w-full pb-8 min-w-0">
+        <main className="flex-1 space-y-4 px-3.5 py-4 sm:px-5 w-full pb-8 min-w-0">
           {/* Page Title, Entry Count & Student/Commercial Section Toggle */}
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl neu-pressed text-blue-500">
-                <Users className="h-5 w-5" />
-              </div>
-              <div className="min-w-0">
-                <h1 className="text-base md:text-xl font-black text-[var(--color-text-primary)] truncate">
-                  {task.name}
-                </h1>
-                <p className="text-xs font-semibold text-[var(--color-text-secondary)]">
-                  {activeSection === 'student'
-                    ? `Showing ${filteredEntries.length} of ${entries.length} ${
-                        entries.length === 1 ? 'entry' : 'entries'
-                      }`
-                    : `Showing ${commercialCounts.shown} of ${commercialCounts.total} ${
-                        commercialCounts.total === 1
-                          ? 'commercial entry'
-                          : 'commercial entries'
-                      }`}
-                </p>
-              </div>
+            <div className="min-w-0">
+              <h1 className="text-base md:text-lg font-semibold text-[var(--color-text-primary)] truncate">
+                {task.name}
+              </h1>
+              <p className="text-xs text-[var(--color-text-secondary)]">
+                {activeSection === 'student'
+                  ? `${filteredEntries.length} / ${entries.length} ${
+                      entries.length === 1 ? 'entry' : 'entries'
+                    }`
+                  : `${commercialCounts.shown} / ${commercialCounts.total} ${
+                      commercialCounts.total === 1
+                        ? 'commercial entry'
+                        : 'commercial entries'
+                    }`}
+              </p>
             </div>
 
             <div
-              className="inline-flex items-center rounded-2xl neu-pressed p-1 gap-1 shrink-0"
+              className="inline-flex items-center rounded-lg neu-pressed p-1 gap-1 shrink-0"
               role="tablist"
               aria-label="Project Lead sections"
             >
@@ -275,9 +269,9 @@ export function ProjectLeadView({ task }: ProjectLeadViewProps) {
                 role="tab"
                 aria-selected={activeSection === 'student'}
                 onClick={() => setActiveSection('student')}
-                className={`px-4 py-2 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
+                className={`px-3.5 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
                   activeSection === 'student'
-                    ? 'neu-btn-primary text-white shadow-sm'
+                    ? 'neu-btn-primary text-black'
                     : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'
                 }`}
               >
@@ -288,9 +282,9 @@ export function ProjectLeadView({ task }: ProjectLeadViewProps) {
                 role="tab"
                 aria-selected={activeSection === 'commercial'}
                 onClick={() => setActiveSection('commercial')}
-                className={`px-4 py-2 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
+                className={`px-3.5 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
                   activeSection === 'commercial'
-                    ? 'neu-btn-primary text-white shadow-sm'
+                    ? 'neu-btn-primary text-black'
                     : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'
                 }`}
               >
@@ -307,26 +301,26 @@ export function ProjectLeadView({ task }: ProjectLeadViewProps) {
           ) : (
             <>
               {/* Search Bar, Filter Options, and Entry Action Toolbar */}
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-2.5">
             {/* Desktop Toolbar */}
-            <div className="hidden md:flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3 flex-1 min-w-0">
+            <div className="hidden md:flex items-center justify-between gap-2.5">
+              <div className="flex items-center gap-2.5 flex-1 min-w-0">
                 {/* Search Bar */}
                 <div className="relative flex-1 min-w-[220px]">
-                  <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--color-text-tertiary)]" />
+                  <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[var(--color-text-tertiary)]" />
                   <input
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search by Name, Mobile Number, College Name, Year..."
                     aria-label="Search Project Lead entries"
-                    className="w-full rounded-xl neu-pressed pl-10 pr-8 py-2.5 text-xs font-bold text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] focus:outline-none"
+                    className="w-full rounded-lg neu-input pl-9 pr-7 py-2 text-xs text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] focus:outline-none"
                   />
                   {searchQuery && (
                     <button
                       type="button"
                       onClick={() => setSearchQuery('')}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--color-text-tertiary)] hover:text-[var(--color-text-primary)] cursor-pointer"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--color-text-tertiary)] hover:text-[var(--color-text-primary)] cursor-pointer"
                       aria-label="Clear search"
                       title="Clear search"
                     >
@@ -339,7 +333,7 @@ export function ProjectLeadView({ task }: ProjectLeadViewProps) {
                 <select
                   value={selectedStatus}
                   onChange={(e) => setSelectedStatus(e.target.value)}
-                  className="rounded-xl neu-pressed px-3.5 py-2.5 text-xs font-bold text-[var(--color-text-primary)] focus:outline-none bg-[var(--neu-bg)] cursor-pointer shrink-0"
+                  className="rounded-lg neu-input px-3 py-2 text-xs font-medium text-[var(--color-text-primary)] focus:outline-none cursor-pointer shrink-0"
                   aria-label="Filter by Status"
                 >
                   <option value="All">Status: All</option>
@@ -354,7 +348,7 @@ export function ProjectLeadView({ task }: ProjectLeadViewProps) {
                 <select
                   value={selectedYear}
                   onChange={(e) => setSelectedYear(e.target.value)}
-                  className="rounded-xl neu-pressed px-3.5 py-2.5 text-xs font-bold text-[var(--color-text-primary)] focus:outline-none bg-[var(--neu-bg)] cursor-pointer max-w-[160px] truncate shrink-0"
+                  className="rounded-lg neu-input px-3 py-2 text-xs font-medium text-[var(--color-text-primary)] focus:outline-none cursor-pointer max-w-[160px] truncate shrink-0"
                   aria-label="Filter by Year"
                 >
                   <option value="All">Year: All</option>
@@ -370,7 +364,7 @@ export function ProjectLeadView({ task }: ProjectLeadViewProps) {
                   <button
                     type="button"
                     onClick={clearAllFilters}
-                    className="px-3 py-2.5 rounded-xl text-xs font-bold text-red-500 hover:bg-red-500/10 flex items-center gap-1 shrink-0 cursor-pointer"
+                    className="px-2.5 py-2 rounded-lg text-xs font-medium text-red-400 hover:bg-red-500/10 flex items-center gap-1 shrink-0 cursor-pointer"
                     title="Clear all filters"
                   >
                     <RotateCcw className="h-3.5 w-3.5" />
@@ -385,15 +379,15 @@ export function ProjectLeadView({ task }: ProjectLeadViewProps) {
                 onClick={openCreateModal}
                 aria-label="Entry"
                 title="Entry"
-                className="neu-btn-primary px-6 py-2.5 rounded-xl text-xs font-extrabold text-white flex items-center justify-center gap-2 shadow-md shrink-0 hover:scale-[1.02] cursor-pointer"
+                className="neu-btn-primary px-4 py-2 rounded-lg text-xs font-semibold text-black flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
               >
-                <Plus className="h-4 w-4" />
+                <Plus className="h-3.5 w-3.5" />
                 <span>Entry</span>
               </button>
             </div>
 
             {/* Mobile Toolbar */}
-            <div className="flex md:hidden flex-col gap-2.5">
+            <div className="flex md:hidden flex-col gap-2">
               <div className="flex items-center gap-2">
                 <div className="relative flex-1 min-w-0">
                   <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[var(--color-text-tertiary)]" />
@@ -403,7 +397,7 @@ export function ProjectLeadView({ task }: ProjectLeadViewProps) {
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search Name, Mobile, College, Year..."
                     aria-label="Search Project Lead entries"
-                    className="w-full rounded-xl neu-pressed pl-8 pr-7 py-2.5 text-xs font-bold text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] focus:outline-none"
+                    className="w-full rounded-lg neu-input pl-8 pr-7 py-2 text-xs text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] focus:outline-none"
                   />
                   {searchQuery && (
                     <button
@@ -421,7 +415,7 @@ export function ProjectLeadView({ task }: ProjectLeadViewProps) {
                   type="button"
                   onClick={openCreateModal}
                   aria-label="Entry"
-                  className="neu-btn-primary px-4 py-2.5 rounded-xl text-xs font-extrabold text-white flex items-center justify-center gap-1.5 shadow-sm shrink-0 cursor-pointer"
+                  className="neu-btn-primary px-3.5 py-2 rounded-lg text-xs font-semibold text-black flex items-center justify-center gap-1 shrink-0 cursor-pointer"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   <span>Entry</span>
@@ -432,7 +426,7 @@ export function ProjectLeadView({ task }: ProjectLeadViewProps) {
                 <select
                   value={selectedStatus}
                   onChange={(e) => setSelectedStatus(e.target.value)}
-                  className="flex-1 min-w-0 rounded-xl neu-pressed px-2.5 py-2 text-[11px] font-bold text-[var(--color-text-primary)] focus:outline-none bg-[var(--neu-bg)] cursor-pointer truncate"
+                  className="flex-1 min-w-0 rounded-lg neu-input px-2.5 py-1.5 text-xs text-[var(--color-text-primary)] focus:outline-none cursor-pointer truncate"
                   aria-label="Filter by Status"
                 >
                   <option value="All">Status: All</option>
@@ -446,7 +440,7 @@ export function ProjectLeadView({ task }: ProjectLeadViewProps) {
                 <select
                   value={selectedYear}
                   onChange={(e) => setSelectedYear(e.target.value)}
-                  className="flex-1 min-w-0 rounded-xl neu-pressed px-2.5 py-2 text-[11px] font-bold text-[var(--color-text-primary)] focus:outline-none bg-[var(--neu-bg)] cursor-pointer truncate"
+                  className="flex-1 min-w-0 rounded-lg neu-input px-2.5 py-1.5 text-xs text-[var(--color-text-primary)] focus:outline-none cursor-pointer truncate"
                   aria-label="Filter by Year"
                 >
                   <option value="All">Year: All</option>
@@ -461,7 +455,7 @@ export function ProjectLeadView({ task }: ProjectLeadViewProps) {
                   <button
                     type="button"
                     onClick={clearAllFilters}
-                    className="px-2.5 py-2 rounded-xl text-[11px] font-extrabold text-red-500 hover:bg-red-500/10 shrink-0 cursor-pointer"
+                    className="px-2 py-1.5 rounded-lg text-xs text-red-400 hover:bg-red-500/10 shrink-0 cursor-pointer"
                     aria-label="Clear filters"
                     title="Clear filters"
                   >
@@ -474,9 +468,9 @@ export function ProjectLeadView({ task }: ProjectLeadViewProps) {
 
           {/* Project Lead Entries Single-Line Table Display */}
           {loadingEntries ? (
-            <div className="space-y-3">
+            <div className="space-y-2.5">
               {Array.from({ length: 4 }).map((_, idx) => (
-                <div key={idx} className="h-16 rounded-2xl neu-card animate-pulse" />
+                <div key={idx} className="h-12 rounded-xl neu-card animate-pulse" />
               ))}
             </div>
           ) : filteredEntries.length === 0 ? (
@@ -497,7 +491,7 @@ export function ProjectLeadView({ task }: ProjectLeadViewProps) {
                   <button
                     type="button"
                     onClick={clearAllFilters}
-                    className="rounded-xl neu-btn px-4 py-2 text-xs font-extrabold text-[var(--color-primary)] cursor-pointer"
+                    className="rounded-lg neu-btn px-3.5 py-2 text-xs font-medium text-[var(--color-primary)] cursor-pointer"
                   >
                     Clear Search & Filters
                   </button>
@@ -505,7 +499,7 @@ export function ProjectLeadView({ task }: ProjectLeadViewProps) {
                   <button
                     type="button"
                     onClick={openCreateModal}
-                    className="neu-btn-primary rounded-xl px-5 py-2.5 text-xs font-extrabold text-white cursor-pointer"
+                    className="neu-btn-primary rounded-lg px-4 py-2 text-xs font-semibold text-black cursor-pointer"
                   >
                     + Entry
                   </button>
@@ -513,25 +507,25 @@ export function ProjectLeadView({ task }: ProjectLeadViewProps) {
               }
             />
           ) : (
-            <div className="rounded-3xl neu-card overflow-hidden">
+            <div className="neu-table-container">
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[780px] text-left text-xs">
-                  <thead className="bg-[var(--neu-bg)] text-[10px] font-extrabold uppercase tracking-wider text-[var(--color-text-tertiary)] border-b border-[var(--color-border-light)]/40">
+                <table className="w-full min-w-[780px] text-left text-xs neu-table">
+                  <thead className="text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-tertiary)] border-b border-[var(--color-border-light)]">
                     <tr>
-                      <th className="px-4 py-3.5 whitespace-nowrap">Name</th>
-                      <th className="px-4 py-3.5 whitespace-nowrap">Mobile Number</th>
-                      <th className="px-4 py-3.5 whitespace-nowrap">College Name</th>
-                      <th className="px-4 py-3.5 whitespace-nowrap">Year</th>
-                      <th className="px-4 py-3.5 whitespace-nowrap">Status</th>
-                      <th className="px-4 py-3.5 text-right whitespace-nowrap">Actions</th>
+                      <th className="px-4 py-2.5 whitespace-nowrap">Name</th>
+                      <th className="px-4 py-2.5 whitespace-nowrap">Mobile Number</th>
+                      <th className="px-4 py-2.5 whitespace-nowrap">College Name</th>
+                      <th className="px-4 py-2.5 whitespace-nowrap">Year</th>
+                      <th className="px-4 py-2.5 whitespace-nowrap">Status</th>
+                      <th className="px-4 py-2.5 text-right whitespace-nowrap">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[var(--color-border-light)]/30">
+                  <tbody className="divide-y divide-[var(--color-border-light)]">
                     {filteredEntries.map((entry) => {
                       const statusValue = entry.status?.trim() || '';
                       const statusStyle = STATUS_BADGE_STYLES[statusValue] || {
-                        badge: 'bg-gray-500/10 text-[var(--color-text-tertiary)] border-gray-500/20',
-                        dot: 'bg-gray-400',
+                        badge: 'bg-[#141414] text-[#BDBDBD] border-[#252525]',
+                        dot: 'bg-[#737373]',
                       };
                       const collegeDisplay = entry.college_name || entry.company_name || '-';
                       const yearDisplay = entry.year || '-';
@@ -543,55 +537,55 @@ export function ProjectLeadView({ task }: ProjectLeadViewProps) {
                       return (
                         <tr
                           key={entry.id}
-                          className="hover:bg-[var(--color-primary)]/5 transition-colors"
+                          className="transition-colors"
                         >
                           {/* 1. Name */}
-                          <td className="px-4 py-3.5 font-extrabold text-[var(--color-text-primary)] whitespace-nowrap">
+                          <td className="px-4 py-2.5 font-medium text-[var(--color-text-primary)] whitespace-nowrap">
                             {entry.name}
                           </td>
 
                           {/* 2. Mobile Number */}
-                          <td className="px-4 py-3.5 whitespace-nowrap">
+                          <td className="px-4 py-2.5 whitespace-nowrap">
                             {entry.mobile_number ? (
                               <a
                                 href={formatTelUri(entry.mobile_number)}
-                                className="inline-flex items-center gap-1.5 font-bold text-emerald-500 hover:underline"
+                                className="inline-flex items-center gap-1.5 font-medium text-[var(--color-primary)] hover:underline"
                                 title="Call Mobile Number"
                               >
-                                <Phone className="h-3.5 w-3.5 shrink-0" />
+                                <Phone className="h-3 w-3 shrink-0" />
                                 <span>{entry.mobile_number}</span>
                               </a>
                             ) : (
-                              <span className="font-semibold text-[var(--color-text-tertiary)]">-</span>
+                              <span className="text-[var(--color-text-tertiary)]">-</span>
                             )}
                           </td>
 
                           {/* 3. College Name */}
-                          <td className="px-4 py-3.5 font-bold text-[var(--color-text-primary)] whitespace-nowrap">
+                          <td className="px-4 py-2.5 text-[var(--color-text-primary)] whitespace-nowrap">
                             {collegeDisplay}
                           </td>
 
                           {/* 4. Year */}
-                          <td className="px-4 py-3.5 font-bold text-[var(--color-text-secondary)] whitespace-nowrap">
+                          <td className="px-4 py-2.5 text-[var(--color-text-secondary)] whitespace-nowrap">
                             {yearDisplay}
                           </td>
 
                           {/* 5. Status (+ optional Follow Up note) */}
-                          <td className="px-4 py-3.5 whitespace-nowrap">
+                          <td className="px-4 py-2.5 whitespace-nowrap">
                             <div className="flex items-center gap-2">
                               {statusValue ? (
                                 <span
-                                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-black border ${statusStyle.badge}`}
+                                  className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[11px] font-medium border ${statusStyle.badge}`}
                                 >
                                   <span className={`h-1.5 w-1.5 rounded-full ${statusStyle.dot}`} />
                                   {statusValue}
                                 </span>
                               ) : (
-                                <span className="font-semibold text-[var(--color-text-tertiary)]">-</span>
+                                <span className="text-[var(--color-text-tertiary)]">-</span>
                               )}
                               {followUpNote && (
                                 <span
-                                  className="text-[11px] font-semibold text-[var(--color-text-secondary)] max-w-[180px] truncate"
+                                  className="text-[11px] text-[var(--color-text-secondary)] max-w-[180px] truncate"
                                   title={followUpNote}
                                 >
                                   · {followUpNote}
@@ -601,32 +595,32 @@ export function ProjectLeadView({ task }: ProjectLeadViewProps) {
                           </td>
 
                           {/* Actions */}
-                          <td className="px-4 py-3.5 whitespace-nowrap">
-                            <div className="flex items-center justify-end gap-2">
+                          <td className="px-4 py-2.5 whitespace-nowrap">
+                            <div className="flex items-center justify-end gap-1.5">
                               <button
                                 type="button"
                                 onClick={() => openEditModal(entry)}
-                                className="neu-btn px-3 py-1.5 rounded-xl text-xs font-extrabold text-[var(--color-text-primary)] flex items-center gap-1.5 shadow-xs hover:scale-[1.02] cursor-pointer"
+                                className="neu-btn px-2.5 py-1 rounded-lg text-xs font-medium text-[var(--color-primary)] flex items-center gap-1 cursor-pointer"
                                 title="Edit Entry"
                               >
-                                <Pencil className="h-3.5 w-3.5 text-blue-500" />
+                                <Pencil className="h-3 w-3" />
                                 <span>Edit</span>
                               </button>
 
                               <button
                                 type="button"
                                 onClick={() => openStatusModal(entry)}
-                                className="neu-btn-primary px-3.5 py-1.5 rounded-xl text-xs font-extrabold text-white flex items-center gap-1.5 shadow-sm hover:scale-[1.02] cursor-pointer"
+                                className="neu-btn-primary px-2.5 py-1 rounded-lg text-xs font-semibold text-black flex items-center gap-1 cursor-pointer"
                                 title="Status"
                               >
-                                <Edit2 className="h-3.5 w-3.5" />
+                                <Edit2 className="h-3 w-3" />
                                 <span>Status</span>
                               </button>
 
                               <button
                                 type="button"
                                 onClick={() => setDeletingEntry(entry)}
-                                className="h-8 w-8 neu-circle text-red-500 hover:scale-105 cursor-pointer flex items-center justify-center"
+                                className="h-7 w-7 neu-circle text-red-400 hover:text-red-300 cursor-pointer flex items-center justify-center"
                                 title="Delete Entry"
                                 aria-label="Delete Entry"
                               >

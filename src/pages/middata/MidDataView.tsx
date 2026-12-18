@@ -19,7 +19,7 @@ const MidDataProjectsSection = lazy(() =>
 function SectionSpinner() {
   return (
     <div className="flex min-h-[40vh] items-center justify-center">
-      <Loader2 className="h-7 w-7 animate-spin text-[var(--color-primary)]" />
+      <Loader2 className="h-6 w-6 animate-spin text-[#00E5F0]" />
     </div>
   );
 }

@@ -575,15 +575,14 @@ export function FinanceView({ task }: FinanceViewProps) {
   return (
     <div className="flex flex-col min-h-screen w-full">
       <Header onLogoClick={hasSidebar ? toggleSidebar : undefined} sidebarOpen={sidebarOpen} />
-      <div className="flex-1 space-y-6 p-4 md:p-6 max-w-7xl mx-auto w-full">
+      <div className="flex-1 space-y-4 p-3.5 md:p-5 max-w-7xl mx-auto w-full">
       {/* Mobile-Only Header & Controls (< md) */}
-      <div className="block md:hidden space-y-3">
-        {/* Finance Header Title */}
-        <h1 className="text-xl font-black tracking-tight text-[var(--color-text-primary)]">
+      <div className="block md:hidden space-y-2.5">
+        <h1 className="text-base font-semibold tracking-tight text-[var(--color-text-primary)]">
           Finance
         </h1>
 
-        {/* Row 1: Search Bar (flex: 1) + More (⋮) directly beside Search Bar */}
+        {/* Row 1: Search Bar (flex: 1) + More (⋮) */}
         <div className="flex items-center gap-2 w-full">
           <div className="relative flex-1 min-w-0">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--color-text-tertiary)]" />
@@ -592,33 +591,32 @@ export function FinanceView({ task }: FinanceViewProps) {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search..."
-              className="w-full rounded-xl neu-input py-1.5 pl-8 pr-2.5 text-xs font-medium text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] focus:outline-none"
+              className="w-full rounded-lg neu-input py-1.5 pl-8 pr-2.5 text-xs text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] focus:outline-none"
             />
           </div>
 
-          {/* More Option: Icon ONLY (⋮) directly beside Search Bar */}
           <div className="relative shrink-0">
             <button
               type="button"
               onClick={() => setFinanceMoreOpen((prev) => !prev)}
-              className="flex h-8 w-8 items-center justify-center rounded-xl neu-btn text-[var(--color-text-primary)] transition-all cursor-pointer"
+              className="flex h-8 w-8 items-center justify-center rounded-lg neu-btn text-[var(--color-primary)] cursor-pointer"
               title="More options"
               aria-label="More options"
             >
-              <MoreVertical className="h-4 w-4 text-[var(--color-primary)]" />
+              <MoreVertical className="h-4 w-4" />
             </button>
 
             {financeMoreOpen && (
-              <div className="absolute right-0 top-full mt-2 w-44 z-50 rounded-2xl neu-flat bg-[var(--neu-bg)] border border-[var(--color-border-light)]/40 p-2 shadow-xl animate-in fade-in zoom-in-95 duration-100">
+              <div className="absolute right-0 top-full mt-1.5 w-40 z-50 rounded-xl neu-dropdown p-1.5">
                 <button
                   type="button"
                   onClick={() => {
                     setFinanceMoreOpen(false);
                     setExpenseCardOpen((prev) => !prev);
                   }}
-                  className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold text-[var(--color-primary)] hover:neu-pressed"
+                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-[var(--color-primary)] hover:bg-[var(--color-primary)]/10"
                 >
-                  <Receipt className="h-4 w-4 text-[var(--color-primary)]" />
+                  <Receipt className="h-3.5 w-3.5 text-[var(--color-primary)]" />
                   <span>Expense</span>
                 </button>
 
@@ -628,9 +626,9 @@ export function FinanceView({ task }: FinanceViewProps) {
                     setFinanceMoreOpen(false);
                     setExportModalOpen(true);
                   }}
-                  className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold text-[var(--color-text-primary)] hover:neu-pressed"
+                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-primary)]/10"
                 >
-                  <Download className="h-4 w-4 text-[var(--color-primary)]" />
+                  <Download className="h-3.5 w-3.5 text-[var(--color-primary)]" />
                   <span>Export</span>
                 </button>
               </div>
@@ -640,19 +638,17 @@ export function FinanceView({ task }: FinanceViewProps) {
 
         {/* Row 2: Total + Category + Add Entry */}
         <div className="flex items-center justify-between gap-1.5 w-full">
-          {/* Total */}
-          <div className="flex items-center gap-1 rounded-xl neu-card px-2 py-1 text-[11px] font-bold shadow-sm border border-[var(--color-border-light)]/50 shrink-0">
-            <span className="text-[var(--color-text-secondary)] font-extrabold uppercase text-[9px] tracking-tight">Total</span>
-            <span className="text-xs font-black text-[var(--color-primary)]">{formatCurrency(expenseOverallTotal)}</span>
+          <div className="flex items-center gap-1 rounded-lg neu-card px-2 py-1 text-xs shrink-0">
+            <span className="text-[var(--color-text-secondary)] uppercase text-[10px]">Total</span>
+            <span className="text-xs font-semibold text-[var(--color-primary)]">{formatCurrency(expenseOverallTotal)}</span>
           </div>
 
-          {/* Category Dropdown */}
-          <div className="flex items-center gap-1 neu-card rounded-xl px-1.5 py-1 shadow-sm border border-[var(--color-border-light)]/50 shrink-0 max-w-[110px]">
+          <div className="flex items-center gap-1 neu-input rounded-lg px-1.5 py-1 shrink-0 max-w-[110px]">
             <Filter className="h-3 w-3 text-[var(--color-primary)] shrink-0" />
             <select
               value={selectedCategory}
               onChange={(e) => setSelectedCategory(e.target.value)}
-              className="bg-transparent py-0.5 pr-1 text-[11px] font-extrabold text-[var(--color-text-primary)] focus:outline-none cursor-pointer truncate w-full"
+              className="bg-transparent py-0.5 pr-1 text-[11px] font-medium text-[var(--color-text-primary)] focus:outline-none cursor-pointer truncate w-full"
             >
               <option value="All">All</option>
               {categories.map((cat) => (
@@ -663,11 +659,10 @@ export function FinanceView({ task }: FinanceViewProps) {
             </select>
           </div>
 
-          {/* Add Entry */}
           {canAddEntry ? (
             <button
               onClick={handleOpenAdd}
-              className="flex items-center gap-1 rounded-xl neu-btn-primary px-2.5 py-1 text-[11px] font-bold text-white shadow-md hover:scale-[1.02] shrink-0"
+              className="flex items-center gap-1 rounded-lg neu-btn-primary px-2.5 py-1 text-xs font-semibold text-black shrink-0 cursor-pointer"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>Add Entry</span>
@@ -675,27 +670,21 @@ export function FinanceView({ task }: FinanceViewProps) {
           ) : (
             <button
               onClick={handleOpenAdd}
-              className="flex items-center gap-1 rounded-xl neu-btn px-2.5 py-1 text-[11px] font-bold text-[var(--color-text-secondary)] opacity-60 cursor-not-allowed shadow-sm shrink-0"
+              className="flex items-center gap-1 rounded-lg neu-btn px-2.5 py-1 text-xs font-medium text-[var(--color-text-secondary)] opacity-60 cursor-not-allowed shrink-0"
               title="Finance entry access is locked by administrator"
             >
-              <Lock className="h-3.5 w-3.5 text-[var(--color-text-secondary)]" />
+              <Lock className="h-3 w-3 text-[var(--color-text-secondary)]" />
               <span>Add Entry</span>
             </button>
           )}
         </div>
       </div>
 
-      {/* Desktop-Only Header & Top Controls (md:flex / strictly unchanged) */}
+      {/* Desktop-Only Header & Top Controls */}
       <div className="hidden md:flex flex-col gap-3">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-black tracking-tight text-[var(--color-text-primary)]">Finance</h1>
-            <p className="text-xs font-semibold text-[var(--color-text-secondary)] mt-0.5">Finance Updated</p>
-          </div>
-        </div>
+        <h1 className="text-lg font-semibold tracking-tight text-[var(--color-text-primary)]">Finance</h1>
 
-        <div className="flex flex-wrap items-center gap-3">
-          {/* 1. Search Bar (slightly decreased size) */}
+        <div className="flex flex-wrap items-center gap-2.5">
           <div className="relative flex-1 sm:w-56">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--color-text-tertiary)]" />
             <input
@@ -703,39 +692,36 @@ export function FinanceView({ task }: FinanceViewProps) {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search..."
-              className="w-full rounded-xl neu-input py-1.5 pl-8 pr-3 text-xs font-medium text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] focus:outline-none"
+              className="w-full rounded-lg neu-input py-2 pl-8 pr-3 text-xs text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] focus:outline-none"
             />
           </div>
 
-          {/* 2. Total Option Card */}
-          <div className="flex items-center gap-2 rounded-xl neu-card px-3.5 py-2 text-xs font-bold shadow-sm border border-[var(--color-border-light)]/50">
-            <span className="text-[var(--color-text-secondary)] font-extrabold uppercase tracking-wider">Total</span>
-            <span className="text-sm font-black text-[var(--color-primary)]">{formatCurrency(expenseOverallTotal)}</span>
+          <div className="flex items-center gap-2 rounded-lg neu-card px-3 py-1.5 text-xs">
+            <span className="text-[var(--color-text-secondary)] uppercase text-[11px]">Total</span>
+            <span className="text-sm font-semibold text-[var(--color-primary)]">{formatCurrency(expenseOverallTotal)}</span>
           </div>
 
-          {/* 3. Expense Option Button */}
           <button
             type="button"
             onClick={() => setExpenseCardOpen((prev) => !prev)}
             className={cn(
-              'flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition-all cursor-pointer shadow-sm',
+              'flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium transition-colors cursor-pointer',
               expenseCardOpen
-                ? 'neu-pressed text-[var(--color-primary)] font-black border border-[var(--color-primary)]/30'
-                : 'neu-btn text-[var(--color-text-primary)] hover:scale-[1.02]'
+                ? 'neu-pressed text-[var(--color-primary)] border-[var(--color-primary)]'
+                : 'neu-btn text-[var(--color-text-primary)]'
             )}
             title="Toggle Expense summary card"
           >
-            <Receipt className="h-4 w-4 text-[var(--color-primary)]" />
+            <Receipt className="h-3.5 w-3.5 text-[var(--color-primary)]" />
             <span>Expense</span>
           </button>
 
-          {/* 4. Category Filter */}
-          <div className="flex items-center gap-1.5 neu-card rounded-2xl p-1.5 shadow-sm border border-[var(--color-border-light)]/50">
-            <Filter className="ml-2 h-3.5 w-3.5 text-[var(--color-primary)]" />
+          <div className="flex items-center gap-1.5 neu-input rounded-lg px-2 py-1.5">
+            <Filter className="h-3.5 w-3.5 text-[var(--color-primary)]" />
             <select
               value={selectedCategory}
               onChange={(e) => setSelectedCategory(e.target.value)}
-              className="bg-transparent py-1 pr-2 text-xs font-extrabold text-[var(--color-text-primary)] focus:outline-none cursor-pointer"
+              className="bg-transparent py-0.5 pr-1 text-xs font-medium text-[var(--color-text-primary)] focus:outline-none cursor-pointer"
             >
               <option value="All">All Categories</option>
               {categories.map((cat) => (
@@ -748,7 +734,7 @@ export function FinanceView({ task }: FinanceViewProps) {
               <button
                 type="button"
                 onClick={() => setDeletingCategoryName(selectedCategory)}
-                className="p-1 rounded-lg hover:bg-red-500/10 text-red-500 transition-colors"
+                className="p-0.5 rounded hover:bg-red-500/10 text-red-400 transition-colors cursor-pointer"
                 title={`Delete ${selectedCategory} category`}
               >
                 <Trash2 className="h-3.5 w-3.5" />
@@ -756,34 +742,32 @@ export function FinanceView({ task }: FinanceViewProps) {
             )}
           </div>
 
-          {/* 5. Add Entry Button */}
           {canAddEntry ? (
             <button
               onClick={handleOpenAdd}
-              className="flex items-center gap-1.5 rounded-xl neu-btn-primary px-4 py-2 text-xs font-bold text-white transition-all shadow-md hover:scale-[1.02]"
+              className="flex items-center gap-1.5 rounded-lg neu-btn-primary px-3.5 py-2 text-xs font-semibold text-black cursor-pointer"
             >
-              <Plus className="h-4 w-4" />
+              <Plus className="h-3.5 w-3.5" />
               <span>Add Entry</span>
             </button>
           ) : (
             <button
               onClick={handleOpenAdd}
-              className="flex items-center gap-1.5 rounded-xl neu-btn px-4 py-2 text-xs font-bold text-[var(--color-text-secondary)] opacity-60 cursor-not-allowed transition-all shadow-sm"
+              className="flex items-center gap-1.5 rounded-lg neu-btn px-3.5 py-2 text-xs font-medium text-[var(--color-text-secondary)] opacity-60 cursor-not-allowed"
               title="Finance entry access is locked by administrator"
             >
-              <Lock className="h-4 w-4 text-[var(--color-text-secondary)]" />
+              <Lock className="h-3.5 w-3.5 text-[var(--color-text-secondary)]" />
               <span>Add Entry</span>
             </button>
           )}
 
-          {/* Export Button */}
           <button
             type="button"
             onClick={() => setExportModalOpen(true)}
-            className="flex items-center gap-1.5 rounded-xl neu-btn px-4 py-2 text-xs font-bold text-[var(--color-text-primary)] transition-all shadow-md hover:scale-[1.02] cursor-pointer"
+            className="flex items-center gap-1.5 rounded-lg neu-btn px-3.5 py-2 text-xs font-medium text-[var(--color-text-primary)] cursor-pointer"
             title="Export Finance Data"
           >
-            <Download className="h-4 w-4 text-[var(--color-primary)]" />
+            <Download className="h-3.5 w-3.5 text-[var(--color-primary)]" />
             <span>Export</span>
           </button>
         </div>
@@ -791,134 +775,130 @@ export function FinanceView({ task }: FinanceViewProps) {
 
       {/* Compact Expense Summary Card */}
       {expenseCardOpen && (
-        <div className="rounded-3xl neu-card p-5 border border-[var(--color-primary)]/20 shadow-md space-y-3 transition-all animate-in fade-in duration-200">
-          <div className="flex items-center justify-between border-b border-[var(--color-border-light)]/40 pb-2">
+        <div className="rounded-xl neu-card p-4 border border-[var(--color-primary)]/30 space-y-2.5">
+          <div className="flex items-center justify-between border-b border-[var(--color-border-light)] pb-2">
             <div className="flex items-center gap-2">
-              <Receipt className="h-4.5 w-4.5 text-[var(--color-primary)]" />
-              <h3 className="text-sm font-black text-[var(--color-text-primary)]">Expense Summary</h3>
+              <Receipt className="h-4 w-4 text-[var(--color-primary)]" />
+              <h3 className="text-sm font-semibold text-[var(--color-text-primary)]">Expense Summary</h3>
             </div>
             <button
               onClick={() => setExpenseCardOpen(false)}
-              className="text-[11px] font-bold text-[var(--color-text-tertiary)] hover:text-[var(--color-text-primary)] cursor-pointer"
+              className="text-xs text-[var(--color-text-tertiary)] hover:text-[var(--color-text-primary)] cursor-pointer"
             >
               Close
             </button>
           </div>
 
-          <div className="space-y-2 text-xs font-bold text-[var(--color-text-secondary)]">
-            <div className="flex items-center justify-between p-2.5 rounded-xl neu-pressed">
-              <span className="uppercase tracking-wider font-extrabold">Deepak Amount</span>
-              <span className="text-sm font-black text-[var(--color-text-primary)]">{formatCurrency(expenseDeepakTotal)}</span>
+          <div className="space-y-1.5 text-xs text-[var(--color-text-secondary)]">
+            <div className="flex items-center justify-between p-2 rounded-lg neu-pressed">
+              <span className="uppercase tracking-wider text-[11px]">Deepak Amount</span>
+              <span className="text-xs font-semibold text-[var(--color-text-primary)]">{formatCurrency(expenseDeepakTotal)}</span>
             </div>
-            <div className="flex items-center justify-between p-2.5 rounded-xl neu-pressed">
-              <span className="uppercase tracking-wider font-extrabold">Elumugam Amount</span>
-              <span className="text-sm font-black text-[var(--color-text-primary)]">{formatCurrency(expenseElumugamTotal)}</span>
+            <div className="flex items-center justify-between p-2 rounded-lg neu-pressed">
+              <span className="uppercase tracking-wider text-[11px]">Elumugam Amount</span>
+              <span className="text-xs font-semibold text-[var(--color-text-primary)]">{formatCurrency(expenseElumugamTotal)}</span>
             </div>
-            <div className="flex items-center justify-between p-2.5 rounded-xl neu-pressed">
-              <span className="uppercase tracking-wider font-extrabold">MID Amount</span>
-              <span className="text-sm font-black text-[var(--color-text-primary)]">{formatCurrency(expenseMidTotal)}</span>
+            <div className="flex items-center justify-between p-2 rounded-lg neu-pressed">
+              <span className="uppercase tracking-wider text-[11px]">MID Amount</span>
+              <span className="text-xs font-semibold text-[var(--color-text-primary)]">{formatCurrency(expenseMidTotal)}</span>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-0.5">
-              <div className="flex items-center justify-between p-2.5 rounded-xl neu-pressed">
-                <span className="uppercase tracking-wider font-extrabold text-[11px]">Deepak + MID Total</span>
-                <span className="text-sm font-black text-[var(--color-text-primary)]">{formatCurrency(expenseDeepakMidTotal)}</span>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div className="flex items-center justify-between p-2 rounded-lg neu-pressed">
+                <span className="uppercase tracking-wider text-[11px]">Deepak + MID Total</span>
+                <span className="text-xs font-semibold text-[var(--color-text-primary)]">{formatCurrency(expenseDeepakMidTotal)}</span>
               </div>
-              <div className="flex items-center justify-between p-2.5 rounded-xl neu-pressed">
-                <span className="uppercase tracking-wider font-extrabold text-[11px]">Elumugam + MID Total</span>
-                <span className="text-sm font-black text-[var(--color-text-primary)]">{formatCurrency(expenseElumugamMidTotal)}</span>
+              <div className="flex items-center justify-between p-2 rounded-lg neu-pressed">
+                <span className="uppercase tracking-wider text-[11px]">Elumugam + MID Total</span>
+                <span className="text-xs font-semibold text-[var(--color-text-primary)]">{formatCurrency(expenseElumugamMidTotal)}</span>
               </div>
             </div>
-            <div className="flex items-center justify-between p-2.5 rounded-xl neu-pressed border border-[var(--color-primary)]/30 bg-[var(--color-primary)]/5">
-              <span className="text-xs font-black uppercase tracking-wider text-[var(--color-text-primary)]">Total Amount</span>
-              <span className="text-base font-black text-[var(--color-primary)]">{formatCurrency(expenseOverallTotal)}</span>
+            <div className="flex items-center justify-between p-2.5 rounded-lg neu-pressed border border-[var(--color-primary)]/40 bg-[var(--color-primary)]/10">
+              <span className="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-primary)]">Total Amount</span>
+              <span className="text-sm font-semibold text-[var(--color-primary)]">{formatCurrency(expenseOverallTotal)}</span>
             </div>
           </div>
         </div>
       )}
 
       {/* Finance Table Container */}
-      <div className="rounded-3xl neu-card p-4 md:p-6 space-y-4">
+      <div className="neu-table-container p-3 md:p-4 space-y-3">
         {isLoading ? (
-          <div className="flex h-48 w-full items-center justify-center">
-            <Loader2 className="h-8 w-8 animate-spin text-[var(--color-primary)]" />
+          <div className="flex h-40 w-full items-center justify-center">
+            <Loader2 className="h-6 w-6 animate-spin text-[var(--color-primary)]" />
           </div>
         ) : entries.length === 0 ? (
-          <div className="rounded-2xl neu-pressed p-10 text-center flex flex-col items-center justify-center min-h-[220px]">
-            <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full neu-circle text-[var(--color-primary)]">
-              <IndianRupee className="h-6 w-6 text-[var(--color-primary)]" />
-            </div>
-            <h3 className="text-base font-extrabold text-[var(--color-text-primary)]">No finance entries yet</h3>
-            <p className="mt-1 text-xs font-semibold text-[var(--color-text-secondary)] max-w-sm">
+          <div className="rounded-xl neu-pressed p-8 text-center flex flex-col items-center justify-center min-h-[180px]">
+            <IndianRupee className="mb-2 h-7 w-7 text-[var(--color-primary)]" />
+            <h3 className="text-sm font-semibold text-[var(--color-text-primary)]">No finance entries yet</h3>
+            <p className="mt-1 text-xs text-[var(--color-text-secondary)] max-w-sm">
               Add your first finance entry to start tracking expenses.
             </p>
             <button
               onClick={handleOpenAdd}
-              className="mt-5 flex items-center gap-1.5 rounded-xl neu-btn-primary px-4 py-2 text-xs font-bold text-white shadow-md hover:scale-[1.02]"
+              className="mt-4 flex items-center gap-1.5 rounded-lg neu-btn-primary px-3.5 py-2 text-xs font-semibold text-black cursor-pointer"
             >
-              <Plus className="h-4 w-4" />
+              <Plus className="h-3.5 w-3.5" />
               <span>Add Entry</span>
             </button>
           </div>
         ) : (
           <>
-            {/* Desktop View Table (hidden md:block / strictly unchanged) */}
-            <div className="hidden md:block overflow-x-auto rounded-2xl border border-[var(--color-border-light)]/40">
-              <table className="w-full text-left text-xs font-medium border-collapse min-w-[700px]">
+            {/* Desktop View Table */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left text-xs neu-table border-collapse min-w-[700px]">
                 <thead>
-                  <tr className="bg-[var(--color-surface-secondary)]/50 text-[var(--color-text-tertiary)] uppercase tracking-wider font-extrabold text-[11px] border-b border-[var(--color-border-light)]/60">
-                    <th className="py-3.5 px-4 w-14 text-center">S.No</th>
-                    <th className="py-3.5 px-4">Date</th>
-                    <th className="py-3.5 px-4">Item</th>
-                    <th className="py-3.5 px-4">Category</th>
-                    <th className="py-3.5 px-4">Description</th>
-                    <th className="py-3.5 px-4">Person</th>
-                    <th className="py-3.5 px-4 text-right">Amount</th>
-                    <th className="py-3.5 px-4 w-24 text-center">Action</th>
+                  <tr className="text-[var(--color-text-tertiary)] uppercase tracking-wider font-semibold text-[11px] border-b border-[var(--color-border-light)]">
+                    <th className="py-2.5 px-3 w-12 text-center">S.No</th>
+                    <th className="py-2.5 px-3">Date</th>
+                    <th className="py-2.5 px-3">Item</th>
+                    <th className="py-2.5 px-3">Category</th>
+                    <th className="py-2.5 px-3">Description</th>
+                    <th className="py-2.5 px-3">Person</th>
+                    <th className="py-2.5 px-3 text-right">Amount</th>
+                    <th className="py-2.5 px-3 w-24 text-center">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[var(--color-border-light)]/30 text-[var(--color-text-primary)]">
+                <tbody className="divide-y divide-[var(--color-border-light)] text-[var(--color-text-primary)]">
                   {entries.map((entry, idx) => (
-                    <tr key={entry.id} className="transition-colors hover:bg-[var(--color-primary)]/5">
-                      <td className="py-3.5 px-4 text-center font-extrabold text-[var(--color-text-tertiary)]">
+                    <tr key={entry.id} className="transition-colors">
+                      <td className="py-2.5 px-3 text-center text-[var(--color-text-tertiary)]">
                         {idx + 1}
                       </td>
-                      <td className="py-3.5 px-4 font-bold whitespace-nowrap">
+                      <td className="py-2.5 px-3 whitespace-nowrap text-[var(--color-text-secondary)]">
                         {formatDateString(entry.date)}
                       </td>
-                      <td className="py-3.5 px-4 font-extrabold text-sm text-[var(--color-text-primary)]">
+                      <td className="py-2.5 px-3 font-medium text-[var(--color-text-primary)]">
                         {entry.item}
                       </td>
-                      <td className="py-3.5 px-4 whitespace-nowrap">
-                        <span className="inline-block rounded-lg neu-pressed px-2.5 py-1 text-[11px] font-extrabold text-[var(--color-primary)]">
+                      <td className="py-2.5 px-3 whitespace-nowrap">
+                        <span className="inline-block rounded-md neu-badge text-[11px] font-medium text-[var(--color-primary)]">
                           {entry.category}
                         </span>
                       </td>
-                      <td className="py-3.5 px-4 max-w-xs truncate text-[var(--color-text-secondary)] font-medium">
+                      <td className="py-2.5 px-3 max-w-xs truncate text-[var(--color-text-secondary)]">
                         {entry.description || '--'}
                       </td>
-                      <td className="py-3.5 px-4 font-bold text-[var(--color-text-primary)]">
+                      <td className="py-2.5 px-3 text-[var(--color-text-primary)]">
                         {entry.person}
                       </td>
-                      <td className="py-3.5 px-4 text-right font-black text-sm text-[var(--color-primary)] whitespace-nowrap">
+                      <td className="py-2.5 px-3 text-right font-semibold text-[var(--color-primary)] whitespace-nowrap">
                         {formatCurrency(Number(entry.amount))}
                       </td>
-                      <td className="py-2.5 px-3.5 text-center whitespace-nowrap">
+                      <td className="py-2 px-3 text-center whitespace-nowrap">
                         {(!entry.created_by || entry.created_by === user?.id || isAdmin) ? (
                           <div className="flex items-center justify-center gap-1.5">
-                            {/* Edit Button: Green */}
                             <button
                               onClick={() => handleOpenEdit(entry)}
-                              className="rounded-lg p-1.5 neu-btn text-green-600 hover:text-green-700 hover:bg-green-500/10 transition-colors"
+                              className="rounded-lg p-1.5 neu-btn text-[#00E676] hover:bg-[#00E676]/10 transition-colors cursor-pointer"
                               aria-label="Edit entry"
                               title="Edit entry"
                             >
                               <Pencil className="h-3.5 w-3.5" />
                             </button>
 
-                            {/* Delete Button: Red */}
                             <button
                               onClick={() => setDeletingEntry(entry)}
-                              className="rounded-lg p-1.5 neu-btn text-red-500 hover:text-red-600 hover:bg-red-500/10 transition-colors"
+                              className="rounded-lg p-1.5 neu-btn text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer"
                               aria-label="Delete entry"
                               title="Delete entry"
                             >
@@ -926,7 +906,7 @@ export function FinanceView({ task }: FinanceViewProps) {
                             </button>
                           </div>
                         ) : (
-                          <span className="text-[10px] font-extrabold text-[var(--color-text-tertiary)] uppercase tracking-wider">
+                          <span className="text-[10px] text-[var(--color-text-tertiary)] uppercase tracking-wider">
                             View Only
                           </span>
                         )}
@@ -937,23 +917,21 @@ export function FinanceView({ task }: FinanceViewProps) {
               </table>
             </div>
 
-            {/* Mobile View Cards List (< md / Order: 1. Date (DD/MM), 2. Item, 3. Amount, 4. Person) */}
-            <div className="block md:hidden space-y-2.5 max-h-[60vh] overflow-y-auto pr-0.5">
+            {/* Mobile View Cards List */}
+            <div className="block md:hidden space-y-2 max-h-[60vh] overflow-y-auto pr-0.5">
               {entries.map((entry) => (
                 <div
                   key={entry.id}
-                  className="rounded-2xl neu-card p-3 space-y-1.5 border border-[var(--color-border-light)]/40 text-xs shadow-sm hover:border-[var(--color-primary)]/30 transition-all"
+                  className="rounded-xl neu-card p-3 space-y-1.5 text-xs"
                 >
-                  {/* 1. Date (DD/MM) & Action Buttons */}
-                  <div className="flex items-center justify-between text-[11px] font-extrabold text-[var(--color-text-secondary)]">
+                  <div className="flex items-center justify-between text-[11px] text-[var(--color-text-secondary)]">
                     <span className="inline-block rounded-md neu-pressed px-2 py-0.5 text-[10px] text-[var(--color-primary)] font-mono">
                       {formatMobileDateString(entry.date)}
                     </span>
                     <div className="flex items-center gap-1">
-                      {/* View Button */}
                       <button
                         onClick={() => setViewingEntry(entry)}
-                        className="rounded-lg p-1 neu-btn text-blue-500 hover:text-blue-600 hover:bg-blue-500/10 transition-colors"
+                        className="rounded-lg p-1 neu-btn text-[var(--color-primary)] cursor-pointer"
                         title="View entry details"
                       >
                         <Eye className="h-3 w-3" />
@@ -963,14 +941,14 @@ export function FinanceView({ task }: FinanceViewProps) {
                         <>
                           <button
                             onClick={() => handleOpenEdit(entry)}
-                            className="rounded-lg p-1 neu-btn text-green-600 hover:text-green-700 hover:bg-green-500/10 transition-colors"
+                            className="rounded-lg p-1 neu-btn text-[#00E676] cursor-pointer"
                             title="Edit entry"
                           >
                             <Pencil className="h-3 w-3" />
                           </button>
                           <button
                             onClick={() => setDeletingEntry(entry)}
-                            className="rounded-lg p-1 neu-btn text-red-500 hover:text-red-600 hover:bg-red-500/10 transition-colors"
+                            className="rounded-lg p-1 neu-btn text-red-400 cursor-pointer"
                             title="Delete entry"
                           >
                             <Trash2 className="h-3 w-3" />
@@ -980,21 +958,18 @@ export function FinanceView({ task }: FinanceViewProps) {
                     </div>
                   </div>
 
-                  {/* 2. Item */}
-                  <div className="font-black text-sm text-[var(--color-text-primary)] tracking-tight">
+                  <div className="font-semibold text-xs text-[var(--color-text-primary)]">
                     {entry.item}
                   </div>
 
-                  {/* 3. Amount */}
-                  <div className="text-sm font-black text-[var(--color-primary)]">
+                  <div className="text-xs font-semibold text-[var(--color-primary)]">
                     {formatCurrency(Number(entry.amount))}
                   </div>
 
-                  {/* 4. Person */}
-                  <div className="flex items-center justify-between text-[11px] font-bold text-[var(--color-text-secondary)] pt-1 border-t border-[var(--color-border-light)]/30">
+                  <div className="flex items-center justify-between text-[11px] text-[var(--color-text-secondary)] pt-1 border-t border-[var(--color-border-light)]">
                     <span>{entry.person}</span>
                     {entry.category && (
-                      <span className="text-[10px] text-[var(--color-text-tertiary)] font-semibold">
+                      <span className="text-[10px] text-[var(--color-text-tertiary)]">
                         {entry.category}
                       </span>
                     )}
@@ -1008,72 +983,59 @@ export function FinanceView({ task }: FinanceViewProps) {
 
       {/* View Finance Entry Details Read-Only Modal */}
       {viewingEntry && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="relative w-full max-w-md rounded-3xl neu-modal p-6 shadow-2xl space-y-4">
-            {/* Modal Header */}
-            <div className="flex items-center justify-between border-b border-[var(--color-border-light)]/40 pb-3">
-              <div className="flex items-center gap-2.5">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl neu-pressed text-blue-500">
-                  <Eye className="h-4.5 w-4.5 text-blue-500" />
-                </div>
-                <div>
-                  <h3 className="text-base font-extrabold text-[var(--color-text-primary)]">Finance Details</h3>
-                  <p className="text-[11px] font-semibold text-[var(--color-text-secondary)]">Read-only entry view</p>
-                </div>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75">
+          <div className="relative w-full max-w-md rounded-xl neu-modal p-5 space-y-3.5">
+            <div className="flex items-center justify-between border-b border-[var(--color-border-light)] pb-3">
+              <div className="flex items-center gap-2">
+                <Eye className="h-4 w-4 text-[var(--color-primary)]" />
+                <h3 className="text-sm font-semibold text-[var(--color-text-primary)]">Finance Details</h3>
               </div>
               <button
                 onClick={() => setViewingEntry(null)}
-                className="p-1.5 rounded-full neu-circle text-[var(--color-text-tertiary)] hover:text-[var(--color-text-primary)] cursor-pointer"
+                className="p-1.5 rounded-lg neu-circle text-[var(--color-text-tertiary)] hover:text-[var(--color-text-primary)] cursor-pointer"
                 aria-label="Close modal"
               >
-                <X className="h-4 w-4" />
+                <X className="h-3.5 w-3.5" />
               </button>
             </div>
 
-            {/* Details Fields */}
-            <div className="space-y-2.5 text-xs font-bold text-[var(--color-text-primary)]">
-              {/* Date */}
-              <div className="p-3 rounded-2xl neu-pressed flex items-center justify-between">
-                <span className="text-[var(--color-text-secondary)] uppercase tracking-wider text-[10px] font-extrabold">Date</span>
-                <span className="text-xs font-bold text-[var(--color-text-primary)]">{formatDateString(viewingEntry.date)}</span>
+            <div className="space-y-2 text-xs text-[var(--color-text-primary)]">
+              <div className="p-2.5 rounded-lg neu-pressed flex items-center justify-between">
+                <span className="text-[var(--color-text-secondary)] uppercase tracking-wider text-[10px]">Date</span>
+                <span className="text-xs font-medium text-[var(--color-text-primary)]">{formatDateString(viewingEntry.date)}</span>
               </div>
 
-              {/* Item */}
-              <div className="p-3 rounded-2xl neu-pressed flex items-center justify-between">
-                <span className="text-[var(--color-text-secondary)] uppercase tracking-wider text-[10px] font-extrabold">Item</span>
-                <span className="text-xs font-black text-[var(--color-primary)] truncate max-w-[200px]">{viewingEntry.item}</span>
+              <div className="p-2.5 rounded-lg neu-pressed flex items-center justify-between">
+                <span className="text-[var(--color-text-secondary)] uppercase tracking-wider text-[10px]">Item</span>
+                <span className="text-xs font-semibold text-[var(--color-primary)] truncate max-w-[200px]">{viewingEntry.item}</span>
               </div>
 
-              {/* Category */}
-              <div className="p-3 rounded-2xl neu-pressed flex items-center justify-between">
-                <span className="text-[var(--color-text-secondary)] uppercase tracking-wider text-[10px] font-extrabold">Category</span>
-                <span className="inline-block rounded-lg neu-flat px-2.5 py-0.5 text-[11px] font-extrabold text-[var(--color-primary)]">
+              <div className="p-2.5 rounded-lg neu-pressed flex items-center justify-between">
+                <span className="text-[var(--color-text-secondary)] uppercase tracking-wider text-[10px]">Category</span>
+                <span className="inline-block rounded-md neu-badge text-[11px] font-medium text-[var(--color-primary)]">
                   {viewingEntry.category || 'Software'}
                 </span>
               </div>
 
-              {/* Description */}
-              <div className="p-3 rounded-2xl neu-pressed space-y-1">
-                <span className="text-[var(--color-text-secondary)] uppercase tracking-wider text-[10px] font-extrabold block">Description</span>
-                <p className="text-xs font-semibold text-[var(--color-text-primary)] whitespace-pre-wrap leading-relaxed">
+              <div className="p-2.5 rounded-lg neu-pressed space-y-1">
+                <span className="text-[var(--color-text-secondary)] uppercase tracking-wider text-[10px] block">Description</span>
+                <p className="text-xs text-[var(--color-text-primary)] whitespace-pre-wrap leading-relaxed">
                   {viewingEntry.description?.trim() || 'No description provided.'}
                 </p>
               </div>
 
-              {/* Person */}
-              <div className="p-3 rounded-2xl neu-pressed flex items-center justify-between">
-                <span className="text-[var(--color-text-secondary)] uppercase tracking-wider text-[10px] font-extrabold">Person</span>
-                <span className="text-xs font-bold text-[var(--color-text-primary)]">{viewingEntry.person}</span>
+              <div className="p-2.5 rounded-lg neu-pressed flex items-center justify-between">
+                <span className="text-[var(--color-text-secondary)] uppercase tracking-wider text-[10px]">Person</span>
+                <span className="text-xs font-medium text-[var(--color-text-primary)]">{viewingEntry.person}</span>
               </div>
 
-              {/* Separate Component Breakdown when applicable */}
               {(viewingEntry.person === 'Deepak + MID' || viewingEntry.person === 'Elumugam + MID') && (
-                <div className="grid grid-cols-2 gap-2.5">
-                  <div className="p-3 rounded-2xl neu-pressed flex items-center justify-between">
-                    <span className="text-[var(--color-text-secondary)] uppercase tracking-wider text-[10px] font-extrabold">
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="p-2.5 rounded-lg neu-pressed flex items-center justify-between">
+                    <span className="text-[var(--color-text-secondary)] uppercase tracking-wider text-[10px]">
                       {viewingEntry.person === 'Deepak + MID' ? 'Deepak' : 'Elumugam'}
                     </span>
-                    <span className="text-xs font-black text-[var(--color-text-primary)]">
+                    <span className="text-xs font-semibold text-[var(--color-text-primary)]">
                       {formatCurrency(
                         Number(
                           viewingEntry.person === 'Deepak + MID'
@@ -1083,29 +1045,27 @@ export function FinanceView({ task }: FinanceViewProps) {
                       )}
                     </span>
                   </div>
-                  <div className="p-3 rounded-2xl neu-pressed flex items-center justify-between">
-                    <span className="text-[var(--color-text-secondary)] uppercase tracking-wider text-[10px] font-extrabold">
+                  <div className="p-2.5 rounded-lg neu-pressed flex items-center justify-between">
+                    <span className="text-[var(--color-text-secondary)] uppercase tracking-wider text-[10px]">
                       MID
                     </span>
-                    <span className="text-xs font-black text-[var(--color-text-primary)]">
+                    <span className="text-xs font-semibold text-[var(--color-text-primary)]">
                       {formatCurrency(Number(viewingEntry.mid_amount) || 0)}
                     </span>
                   </div>
                 </div>
               )}
 
-              {/* Amount */}
-              <div className="p-3.5 rounded-2xl neu-pressed border border-[var(--color-primary)]/30 bg-[var(--color-primary)]/5 flex items-center justify-between">
-                <span className="text-xs font-black uppercase tracking-wider text-[var(--color-text-primary)]">Total Amount</span>
-                <span className="text-base font-black text-[var(--color-primary)]">{formatCurrency(Number(viewingEntry.amount))}</span>
+              <div className="p-2.5 rounded-lg neu-pressed border border-[var(--color-primary)]/40 bg-[var(--color-primary)]/10 flex items-center justify-between">
+                <span className="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-primary)]">Total Amount</span>
+                <span className="text-sm font-semibold text-[var(--color-primary)]">{formatCurrency(Number(viewingEntry.amount))}</span>
               </div>
             </div>
 
-            {/* Footer */}
-            <div className="flex justify-end pt-2 border-t border-[var(--color-border-light)]/40">
+            <div className="flex justify-end pt-2 border-t border-[var(--color-border-light)]">
               <button
                 onClick={() => setViewingEntry(null)}
-                className="rounded-xl neu-btn px-5 py-2 text-xs font-bold text-[var(--color-text-primary)] cursor-pointer"
+                className="rounded-lg neu-btn px-4 py-1.5 text-xs font-medium text-[var(--color-text-primary)] cursor-pointer"
               >
                 Close
               </button>
@@ -1118,21 +1078,20 @@ export function FinanceView({ task }: FinanceViewProps) {
       {(addModalOpen || editingEntry) && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div
-            className="absolute inset-0 bg-black/40 backdrop-blur-xs"
+            className="absolute inset-0 bg-black/75"
             onClick={() => {
               setAddModalOpen(false);
               setEditingEntry(null);
             }}
           />
-          <div className="relative w-full max-w-md rounded-3xl neu-modal p-7 shadow-2xl space-y-5">
-            <h3 className="text-base font-extrabold text-[var(--color-text-primary)]">
+          <div className="relative w-full max-w-md rounded-xl neu-modal p-5 space-y-4">
+            <h3 className="text-sm font-semibold text-[var(--color-text-primary)]">
               {editingEntry ? 'Edit Finance Entry' : 'Add Finance Entry'}
             </h3>
 
-            <form onSubmit={handleFormSubmit} className="space-y-4 text-xs font-bold">
-              {/* Date */}
+            <form onSubmit={handleFormSubmit} className="space-y-3 text-xs">
               <div>
-                <label className="mb-1 block text-[var(--color-text-secondary)] uppercase tracking-wider">
+                <label className="mb-1 block text-[11px] font-medium text-[var(--color-text-secondary)] uppercase tracking-wider">
                   Date *
                 </label>
                 <input
@@ -1140,21 +1099,20 @@ export function FinanceView({ task }: FinanceViewProps) {
                   value={formData.date}
                   onChange={(e) => setFormData({ ...formData, date: e.target.value })}
                   required
-                  className="w-full rounded-xl neu-input px-3.5 py-2.5 text-sm text-[var(--color-text-primary)]"
+                  className="w-full rounded-lg neu-input px-3 py-2 text-xs text-[var(--color-text-primary)]"
                 />
               </div>
 
-              {/* Category Dropdown */}
               <div>
                 <div className="mb-1 flex items-center justify-between">
-                  <label className="block text-[var(--color-text-secondary)] uppercase tracking-wider">
+                  <label className="block text-[11px] font-medium text-[var(--color-text-secondary)] uppercase tracking-wider">
                     Category *
                   </label>
                   <div className="flex items-center gap-1">
                     <button
                       type="button"
                       onClick={() => setAddCategoryModalOpen(true)}
-                      className="flex items-center gap-1 rounded-lg neu-btn px-2 py-1 text-[11px] font-bold text-[var(--color-primary)] hover:scale-[1.02]"
+                      className="flex items-center gap-1 rounded-md neu-btn px-2 py-0.5 text-[11px] font-medium text-[var(--color-primary)] cursor-pointer"
                     >
                       <Plus className="h-3 w-3" />
                       <span>Add</span>
@@ -1163,7 +1121,7 @@ export function FinanceView({ task }: FinanceViewProps) {
                       <button
                         type="button"
                         onClick={() => setDeletingCategoryName(formData.category)}
-                        className="p-1 rounded-lg text-red-500 hover:bg-red-500/10"
+                        className="p-1 rounded-md text-red-400 hover:bg-red-500/10 cursor-pointer"
                         title="Delete selected category"
                       >
                         <Trash2 className="h-3 w-3" />
@@ -1174,7 +1132,7 @@ export function FinanceView({ task }: FinanceViewProps) {
                 <select
                   value={formData.category}
                   onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                  className="w-full rounded-xl neu-input px-3 py-2.5 text-sm text-[var(--color-text-primary)] font-semibold"
+                  className="w-full rounded-lg neu-input px-3 py-2 text-xs text-[var(--color-text-primary)]"
                 >
                   {categories.map((cat) => (
                     <option key={cat} value={cat}>
@@ -1184,17 +1142,16 @@ export function FinanceView({ task }: FinanceViewProps) {
                 </select>
               </div>
 
-              {/* Item Dropdown (Dynamic based on Category) */}
               <div>
                 <div className="mb-1 flex items-center justify-between">
-                  <label className="block text-[var(--color-text-secondary)] uppercase tracking-wider">
+                  <label className="block text-[11px] font-medium text-[var(--color-text-secondary)] uppercase tracking-wider">
                     Item Name *
                   </label>
                   <div className="flex items-center gap-1">
                     <button
                       type="button"
                       onClick={() => setAddItemModalOpen(true)}
-                      className="flex items-center gap-1 rounded-lg neu-btn px-2 py-1 text-[11px] font-bold text-[var(--color-primary)] hover:scale-[1.02]"
+                      className="flex items-center gap-1 rounded-md neu-btn px-2 py-0.5 text-[11px] font-medium text-[var(--color-primary)] cursor-pointer"
                     >
                       <Plus className="h-3 w-3" />
                       <span>Add</span>
@@ -1203,7 +1160,7 @@ export function FinanceView({ task }: FinanceViewProps) {
                       <button
                         type="button"
                         onClick={() => setDeletingItemName(formData.item)}
-                        className="p-1 rounded-lg text-red-500 hover:bg-red-500/10"
+                        className="p-1 rounded-md text-red-400 hover:bg-red-500/10 cursor-pointer"
                         title="Delete selected item"
                       >
                         <Trash2 className="h-3 w-3" />
@@ -1216,7 +1173,7 @@ export function FinanceView({ task }: FinanceViewProps) {
                     value={formData.item}
                     onChange={(e) => setFormData({ ...formData, item: e.target.value })}
                     required
-                    className="w-full rounded-xl neu-input px-3 py-2.5 text-sm text-[var(--color-text-primary)] font-semibold"
+                    className="w-full rounded-lg neu-input px-3 py-2 text-xs text-[var(--color-text-primary)]"
                   >
                     {categoryItems.map((item) => (
                       <option key={item} value={item}>
@@ -1232,15 +1189,14 @@ export function FinanceView({ task }: FinanceViewProps) {
                       onChange={(e) => setFormData({ ...formData, item: e.target.value })}
                       placeholder="Type custom item name"
                       required
-                      className="w-full rounded-xl neu-input px-3.5 py-2.5 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)]"
+                      className="w-full rounded-lg neu-input px-3 py-2 text-xs text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)]"
                     />
                   </div>
                 )}
               </div>
 
-              {/* Description */}
               <div>
-                <label className="mb-1 block text-[var(--color-text-secondary)] uppercase tracking-wider">
+                <label className="mb-1 block text-[11px] font-medium text-[var(--color-text-secondary)] uppercase tracking-wider">
                   Description
                 </label>
                 <input
@@ -1248,20 +1204,19 @@ export function FinanceView({ task }: FinanceViewProps) {
                   value={formData.description}
                   onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                   placeholder="Short explanation of entry"
-                  className="w-full rounded-xl neu-input px-3.5 py-2.5 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)]"
+                  className="w-full rounded-lg neu-input px-3 py-2 text-xs text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)]"
                 />
               </div>
 
-              {/* Person Role Dropdown */}
               <div>
-                <label className="mb-1 block text-[var(--color-text-secondary)] uppercase tracking-wider">
+                <label className="mb-1 block text-[11px] font-medium text-[var(--color-text-secondary)] uppercase tracking-wider">
                   Person Role *
                 </label>
                 <select
                   value={formData.person}
                   onChange={(e) => handlePersonChange(e.target.value)}
                   required
-                  className="w-full rounded-xl neu-input px-3 py-2.5 text-sm text-[var(--color-text-primary)] font-semibold"
+                  className="w-full rounded-lg neu-input px-3 py-2 text-xs text-[var(--color-text-primary)]"
                 >
                   {FINANCE_PERSON_ROLES.map((role) => (
                     <option key={role} value={role}>
@@ -1276,12 +1231,11 @@ export function FinanceView({ task }: FinanceViewProps) {
                 </select>
               </div>
 
-              {/* Amount Inputs — Dynamic per Person Role */}
               {isBothPersons ? (
-                <div className="space-y-3">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-2.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <div>
-                      <label className="mb-1 block text-[var(--color-text-secondary)] uppercase tracking-wider">
+                      <label className="mb-1 block text-[11px] font-medium text-[var(--color-text-secondary)] uppercase tracking-wider">
                         Elumugam Amount (₹) *
                       </label>
                       <input
@@ -1292,11 +1246,11 @@ export function FinanceView({ task }: FinanceViewProps) {
                         onChange={(e) => setFormData({ ...formData, elumugamAmount: e.target.value })}
                         placeholder="0.00"
                         required
-                        className="w-full rounded-xl neu-input px-3.5 py-2.5 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] font-bold"
+                        className="w-full rounded-lg neu-input px-3 py-2 text-xs text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)]"
                       />
                     </div>
                     <div>
-                      <label className="mb-1 block text-[var(--color-text-secondary)] uppercase tracking-wider">
+                      <label className="mb-1 block text-[11px] font-medium text-[var(--color-text-secondary)] uppercase tracking-wider">
                         Deepak Amount (₹) *
                       </label>
                       <input
@@ -1307,20 +1261,20 @@ export function FinanceView({ task }: FinanceViewProps) {
                         onChange={(e) => setFormData({ ...formData, deepakAmount: e.target.value })}
                         placeholder="0.00"
                         required
-                        className="w-full rounded-xl neu-input px-3.5 py-2.5 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] font-bold"
+                        className="w-full rounded-lg neu-input px-3 py-2 text-xs text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)]"
                       />
                     </div>
                   </div>
-                  <div className="rounded-xl neu-pressed p-3 flex items-center justify-between text-xs font-black text-[var(--color-primary)] border border-[var(--color-primary)]/20">
+                  <div className="rounded-lg neu-pressed p-2.5 flex items-center justify-between text-xs font-semibold text-[var(--color-primary)] border border-[var(--color-primary)]/30">
                     <span className="uppercase tracking-wider">Total</span>
-                    <span className="text-base">{formatCurrency((parseFloat(formData.elumugamAmount) || 0) + (parseFloat(formData.deepakAmount) || 0))}</span>
+                    <span className="text-sm">{formatCurrency((parseFloat(formData.elumugamAmount) || 0) + (parseFloat(formData.deepakAmount) || 0))}</span>
                   </div>
                 </div>
               ) : isDeepakMid ? (
-                <div className="space-y-3">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-2.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <div>
-                      <label className="mb-1 block text-[var(--color-text-secondary)] uppercase tracking-wider">
+                      <label className="mb-1 block text-[11px] font-medium text-[var(--color-text-secondary)] uppercase tracking-wider">
                         1. Deepak Amount (₹) *
                       </label>
                       <input
@@ -1331,11 +1285,11 @@ export function FinanceView({ task }: FinanceViewProps) {
                         onChange={(e) => setFormData({ ...formData, deepakAmount: e.target.value })}
                         placeholder="0.00"
                         required
-                        className="w-full rounded-xl neu-input px-3.5 py-2.5 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] font-bold"
+                        className="w-full rounded-lg neu-input px-3 py-2 text-xs text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)]"
                       />
                     </div>
                     <div>
-                      <label className="mb-1 block text-[var(--color-text-secondary)] uppercase tracking-wider">
+                      <label className="mb-1 block text-[11px] font-medium text-[var(--color-text-secondary)] uppercase tracking-wider">
                         2. MID Amount (₹) *
                       </label>
                       <input
@@ -1346,22 +1300,22 @@ export function FinanceView({ task }: FinanceViewProps) {
                         onChange={(e) => setFormData({ ...formData, midAmount: e.target.value })}
                         placeholder="0.00"
                         required
-                        className="w-full rounded-xl neu-input px-3.5 py-2.5 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] font-bold"
+                        className="w-full rounded-lg neu-input px-3 py-2 text-xs text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)]"
                       />
                     </div>
                   </div>
-                  <div className="rounded-xl neu-pressed p-3 flex items-center justify-between text-xs font-black text-[var(--color-primary)] border border-[var(--color-primary)]/20">
+                  <div className="rounded-lg neu-pressed p-2.5 flex items-center justify-between text-xs font-semibold text-[var(--color-primary)] border border-[var(--color-primary)]/30">
                     <span className="uppercase tracking-wider">Total Amount</span>
-                    <span className="text-base">
+                    <span className="text-sm">
                       {formatCurrency((parseFloat(formData.deepakAmount) || 0) + (parseFloat(formData.midAmount) || 0))}
                     </span>
                   </div>
                 </div>
               ) : isElumugamMid ? (
-                <div className="space-y-3">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-2.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <div>
-                      <label className="mb-1 block text-[var(--color-text-secondary)] uppercase tracking-wider">
+                      <label className="mb-1 block text-[11px] font-medium text-[var(--color-text-secondary)] uppercase tracking-wider">
                         1. Elumugam Amount (₹) *
                       </label>
                       <input
@@ -1372,11 +1326,11 @@ export function FinanceView({ task }: FinanceViewProps) {
                         onChange={(e) => setFormData({ ...formData, elumugamAmount: e.target.value })}
                         placeholder="0.00"
                         required
-                        className="w-full rounded-xl neu-input px-3.5 py-2.5 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] font-bold"
+                        className="w-full rounded-lg neu-input px-3 py-2 text-xs text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)]"
                       />
                     </div>
                     <div>
-                      <label className="mb-1 block text-[var(--color-text-secondary)] uppercase tracking-wider">
+                      <label className="mb-1 block text-[11px] font-medium text-[var(--color-text-secondary)] uppercase tracking-wider">
                         2. MID Amount (₹) *
                       </label>
                       <input
@@ -1387,21 +1341,21 @@ export function FinanceView({ task }: FinanceViewProps) {
                         onChange={(e) => setFormData({ ...formData, midAmount: e.target.value })}
                         placeholder="0.00"
                         required
-                        className="w-full rounded-xl neu-input px-3.5 py-2.5 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] font-bold"
+                        className="w-full rounded-lg neu-input px-3 py-2 text-xs text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)]"
                       />
                     </div>
                   </div>
-                  <div className="rounded-xl neu-pressed p-3 flex items-center justify-between text-xs font-black text-[var(--color-primary)] border border-[var(--color-primary)]/20">
+                  <div className="rounded-lg neu-pressed p-2.5 flex items-center justify-between text-xs font-semibold text-[var(--color-primary)] border border-[var(--color-primary)]/30">
                     <span className="uppercase tracking-wider">Total Amount</span>
-                    <span className="text-base">
+                    <span className="text-sm">
                       {formatCurrency((parseFloat(formData.elumugamAmount) || 0) + (parseFloat(formData.midAmount) || 0))}
                     </span>
                   </div>
                 </div>
               ) : isMidOnly ? (
-                <div className="space-y-3">
+                <div className="space-y-2.5">
                   <div>
-                    <label className="mb-1 block text-[var(--color-text-secondary)] uppercase tracking-wider">
+                    <label className="mb-1 block text-[11px] font-medium text-[var(--color-text-secondary)] uppercase tracking-wider">
                       MID Amount (₹) *
                     </label>
                     <input
@@ -1412,18 +1366,18 @@ export function FinanceView({ task }: FinanceViewProps) {
                       onChange={(e) => setFormData({ ...formData, midAmount: e.target.value })}
                       placeholder="0.00"
                       required
-                      className="w-full rounded-xl neu-input px-3.5 py-2.5 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] font-bold"
+                      className="w-full rounded-lg neu-input px-3 py-2 text-xs text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)]"
                     />
                   </div>
-                  <div className="rounded-xl neu-pressed p-3 flex items-center justify-between text-xs font-black text-[var(--color-primary)] border border-[var(--color-primary)]/20">
+                  <div className="rounded-lg neu-pressed p-2.5 flex items-center justify-between text-xs font-semibold text-[var(--color-primary)] border border-[var(--color-primary)]/30">
                     <span className="uppercase tracking-wider">Total</span>
-                    <span className="text-base">{formatCurrency(parseFloat(formData.midAmount) || 0)}</span>
+                    <span className="text-sm">{formatCurrency(parseFloat(formData.midAmount) || 0)}</span>
                   </div>
                 </div>
               ) : formData.person === 'Elumugam' ? (
-                <div className="space-y-3">
+                <div className="space-y-2.5">
                   <div>
-                    <label className="mb-1 block text-[var(--color-text-secondary)] uppercase tracking-wider">
+                    <label className="mb-1 block text-[11px] font-medium text-[var(--color-text-secondary)] uppercase tracking-wider">
                       Elumugam Amount (₹) *
                     </label>
                     <input
@@ -1434,18 +1388,18 @@ export function FinanceView({ task }: FinanceViewProps) {
                       onChange={(e) => setFormData({ ...formData, elumugamAmount: e.target.value, amount: e.target.value })}
                       placeholder="0.00"
                       required
-                      className="w-full rounded-xl neu-input px-3.5 py-2.5 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] font-bold"
+                      className="w-full rounded-lg neu-input px-3 py-2 text-xs text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)]"
                     />
                   </div>
-                  <div className="rounded-xl neu-pressed p-3 flex items-center justify-between text-xs font-black text-[var(--color-primary)] border border-[var(--color-primary)]/20">
+                  <div className="rounded-lg neu-pressed p-2.5 flex items-center justify-between text-xs font-semibold text-[var(--color-primary)] border border-[var(--color-primary)]/30">
                     <span className="uppercase tracking-wider">Total</span>
-                    <span className="text-base">{formatCurrency(parseFloat(formData.elumugamAmount || formData.amount) || 0)}</span>
+                    <span className="text-sm">{formatCurrency(parseFloat(formData.elumugamAmount || formData.amount) || 0)}</span>
                   </div>
                 </div>
               ) : (
-                <div className="space-y-3">
+                <div className="space-y-2.5">
                   <div>
-                    <label className="mb-1 block text-[var(--color-text-secondary)] uppercase tracking-wider">
+                    <label className="mb-1 block text-[11px] font-medium text-[var(--color-text-secondary)] uppercase tracking-wider">
                       Deepak Amount (₹) *
                     </label>
                     <input
@@ -1456,35 +1410,34 @@ export function FinanceView({ task }: FinanceViewProps) {
                       onChange={(e) => setFormData({ ...formData, deepakAmount: e.target.value, amount: e.target.value })}
                       placeholder="0.00"
                       required
-                      className="w-full rounded-xl neu-input px-3.5 py-2.5 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] font-bold"
+                      className="w-full rounded-lg neu-input px-3 py-2 text-xs text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)]"
                     />
                   </div>
-                  <div className="rounded-xl neu-pressed p-3 flex items-center justify-between text-xs font-black text-[var(--color-primary)] border border-[var(--color-primary)]/20">
+                  <div className="rounded-lg neu-pressed p-2.5 flex items-center justify-between text-xs font-semibold text-[var(--color-primary)] border border-[var(--color-primary)]/30">
                     <span className="uppercase tracking-wider">Total</span>
-                    <span className="text-base">{formatCurrency(parseFloat(formData.deepakAmount || formData.amount) || 0)}</span>
+                    <span className="text-sm">{formatCurrency(parseFloat(formData.deepakAmount || formData.amount) || 0)}</span>
                   </div>
                 </div>
               )}
 
-              {/* Buttons */}
-              <div className="flex gap-3 pt-2">
+              <div className="flex gap-2.5 pt-2">
                 <button
                   type="button"
                   onClick={() => {
                     setAddModalOpen(false);
                     setEditingEntry(null);
                   }}
-                  className="flex-1 rounded-xl neu-btn px-4 py-2.5 text-xs font-bold text-[var(--color-text-primary)]"
+                  className="flex-1 rounded-lg neu-btn px-3.5 py-2 text-xs font-medium text-[var(--color-text-primary)] cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={createMutation.isPending || updateMutation.isPending}
-                  className="flex-1 rounded-xl neu-btn-primary px-4 py-2.5 text-xs font-bold text-white shadow-md disabled:opacity-60"
+                  className="flex-1 rounded-lg neu-btn-primary px-3.5 py-2 text-xs font-semibold text-black disabled:opacity-60 cursor-pointer"
                 >
                   {createMutation.isPending || updateMutation.isPending ? (
-                    <Loader2 className="h-4 w-4 animate-spin mx-auto" />
+                    <Loader2 className="h-3.5 w-3.5 animate-spin mx-auto" />
                   ) : editingEntry ? (
                     'Save Changes'
                   ) : (
@@ -1501,19 +1454,19 @@ export function FinanceView({ task }: FinanceViewProps) {
       {addCategoryModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div
-            className="absolute inset-0 bg-black/40 backdrop-blur-xs"
+            className="absolute inset-0 bg-black/75"
             onClick={() => {
               setAddCategoryModalOpen(false);
               setNewCategoryName('');
             }}
           />
-          <div className="relative w-full max-w-sm rounded-3xl neu-modal p-6 shadow-2xl space-y-4">
-            <h3 className="text-base font-extrabold text-[var(--color-text-primary)]">
+          <div className="relative w-full max-w-sm rounded-xl neu-modal p-5 space-y-4">
+            <h3 className="text-sm font-semibold text-[var(--color-text-primary)]">
               Add Category
             </h3>
-            <form onSubmit={handleAddCategorySubmit} className="space-y-4 text-xs font-bold">
+            <form onSubmit={handleAddCategorySubmit} className="space-y-3 text-xs">
               <div>
-                <label className="mb-1.5 block text-[var(--color-text-secondary)] uppercase tracking-wider">
+                <label className="mb-1 block text-[11px] font-medium text-[var(--color-text-secondary)] uppercase tracking-wider">
                   Category Name
                 </label>
                 <input
@@ -1523,28 +1476,28 @@ export function FinanceView({ task }: FinanceViewProps) {
                   placeholder="Enter category name"
                   autoFocus
                   required
-                  className="w-full rounded-xl neu-input px-3.5 py-3 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)]"
+                  className="w-full rounded-lg neu-input px-3 py-2 text-xs text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)]"
                 />
               </div>
 
-              <div className="flex gap-3 pt-1">
+              <div className="flex gap-2.5 pt-1">
                 <button
                   type="button"
                   onClick={() => {
                     setAddCategoryModalOpen(false);
                     setNewCategoryName('');
                   }}
-                  className="flex-1 rounded-xl neu-btn px-4 py-2.5 text-xs font-bold text-[var(--color-text-primary)]"
+                  className="flex-1 rounded-lg neu-btn px-3.5 py-2 text-xs font-medium text-[var(--color-text-primary)] cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={addCategoryMutation.isPending || !newCategoryName.trim()}
-                  className="flex-1 rounded-xl neu-btn-primary px-4 py-2.5 text-xs font-bold text-white shadow-md disabled:opacity-60"
+                  className="flex-1 rounded-lg neu-btn-primary px-3.5 py-2 text-xs font-semibold text-black disabled:opacity-60 cursor-pointer"
                 >
                   {addCategoryMutation.isPending ? (
-                    <Loader2 className="h-4 w-4 animate-spin mx-auto" />
+                    <Loader2 className="h-3.5 w-3.5 animate-spin mx-auto" />
                   ) : (
                     'Add'
                   )}
@@ -1559,19 +1512,19 @@ export function FinanceView({ task }: FinanceViewProps) {
       {addItemModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div
-            className="absolute inset-0 bg-black/40 backdrop-blur-xs"
+            className="absolute inset-0 bg-black/75"
             onClick={() => {
               setAddItemModalOpen(false);
               setNewItemName('');
             }}
           />
-          <div className="relative w-full max-w-sm rounded-3xl neu-modal p-6 shadow-2xl space-y-4">
-            <h3 className="text-base font-extrabold text-[var(--color-text-primary)]">
+          <div className="relative w-full max-w-sm rounded-xl neu-modal p-5 space-y-4">
+            <h3 className="text-sm font-semibold text-[var(--color-text-primary)]">
               Add Item to {formData.category}
             </h3>
-            <form onSubmit={handleAddItemSubmit} className="space-y-4 text-xs font-bold">
+            <form onSubmit={handleAddItemSubmit} className="space-y-3 text-xs">
               <div>
-                <label className="mb-1.5 block text-[var(--color-text-secondary)] uppercase tracking-wider">
+                <label className="mb-1 block text-[11px] font-medium text-[var(--color-text-secondary)] uppercase tracking-wider">
                   Item Name
                 </label>
                 <input
@@ -1581,28 +1534,28 @@ export function FinanceView({ task }: FinanceViewProps) {
                   placeholder="Enter item name"
                   autoFocus
                   required
-                  className="w-full rounded-xl neu-input px-3.5 py-3 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)]"
+                  className="w-full rounded-lg neu-input px-3 py-2 text-xs text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)]"
                 />
               </div>
 
-              <div className="flex gap-3 pt-1">
+              <div className="flex gap-2.5 pt-1">
                 <button
                   type="button"
                   onClick={() => {
                     setAddItemModalOpen(false);
                     setNewItemName('');
                   }}
-                  className="flex-1 rounded-xl neu-btn px-4 py-2.5 text-xs font-bold text-[var(--color-text-primary)]"
+                  className="flex-1 rounded-lg neu-btn px-3.5 py-2 text-xs font-medium text-[var(--color-text-primary)] cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={addItemMutation.isPending || !newItemName.trim()}
-                  className="flex-1 rounded-xl neu-btn-primary px-4 py-2.5 text-xs font-bold text-white shadow-md disabled:opacity-60"
+                  className="flex-1 rounded-lg neu-btn-primary px-3.5 py-2 text-xs font-semibold text-black disabled:opacity-60 cursor-pointer"
                 >
                   {addItemMutation.isPending ? (
-                    <Loader2 className="h-4 w-4 animate-spin mx-auto" />
+                    <Loader2 className="h-3.5 w-3.5 animate-spin mx-auto" />
                   ) : (
                     'Add Item'
                   )}
@@ -1647,52 +1600,50 @@ export function FinanceView({ task }: FinanceViewProps) {
       {exportModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div
-            className="absolute inset-0 bg-black/40 backdrop-blur-xs"
+            className="absolute inset-0 bg-black/75"
             onClick={() => !isExporting && setExportModalOpen(false)}
           />
-          <div className="relative w-full max-w-sm rounded-3xl neu-modal p-6 shadow-2xl space-y-5 animate-in fade-in zoom-in-95 duration-200">
-            {/* Modal Header */}
-            <div className="flex items-center justify-between border-b border-[var(--color-border-light)]/40 pb-3">
+          <div className="relative w-full max-w-sm rounded-xl neu-modal p-5 space-y-4">
+            <div className="flex items-center justify-between border-b border-[var(--color-border-light)] pb-3">
               <div className="flex items-center gap-2">
-                <Download className="h-5 w-5 text-[var(--color-primary)]" />
-                <h3 className="text-base font-extrabold text-[var(--color-text-primary)]">Export Finance Data</h3>
+                <Download className="h-4 w-4 text-[var(--color-primary)]" />
+                <h3 className="text-sm font-semibold text-[var(--color-text-primary)]">Export Finance Data</h3>
               </div>
               {!isExporting && (
                 <button
                   onClick={() => setExportModalOpen(false)}
-                  className="text-xs font-bold text-[var(--color-text-tertiary)] hover:text-[var(--color-text-primary)] cursor-pointer"
+                  className="text-xs text-[var(--color-text-tertiary)] hover:text-[var(--color-text-primary)] cursor-pointer"
                 >
                   Cancel
                 </button>
               )}
             </div>
 
-            {/* Selection Mode: Date Range vs All Data */}
-            <div className="space-y-3">
-              <label className="block text-xs font-extrabold text-[var(--color-text-primary)] uppercase tracking-wider">
+            <div className="space-y-2.5">
+              <label className="block text-[11px] font-medium text-[var(--color-text-secondary)] uppercase tracking-wider">
                 Select Export Range
               </label>
 
-              <div className="grid grid-cols-2 gap-2 rounded-2xl neu-pressed p-1">
+              <div className="grid grid-cols-2 gap-1.5 rounded-lg neu-pressed p-1">
                 <button
                   type="button"
                   onClick={() => setExportMode('range')}
                   className={cn(
-                    'py-2 px-3 rounded-xl text-xs font-extrabold transition-all cursor-pointer text-center',
+                    'py-1.5 px-2.5 rounded-md text-xs font-medium transition-colors cursor-pointer text-center',
                     exportMode === 'range'
-                      ? 'neu-active text-[var(--color-primary)] shadow-xs'
+                      ? 'neu-active text-[var(--color-primary)]'
                       : 'text-[var(--color-text-tertiary)] hover:text-[var(--color-text-primary)]'
                   )}
                 >
-                  Select Date Range
+                  Date Range
                 </button>
                 <button
                   type="button"
                   onClick={() => setExportMode('all')}
                   className={cn(
-                    'py-2 px-3 rounded-xl text-xs font-extrabold transition-all cursor-pointer text-center',
+                    'py-1.5 px-2.5 rounded-md text-xs font-medium transition-colors cursor-pointer text-center',
                     exportMode === 'all'
-                      ? 'neu-active text-[var(--color-primary)] shadow-xs'
+                      ? 'neu-active text-[var(--color-primary)]'
                       : 'text-[var(--color-text-tertiary)] hover:text-[var(--color-text-primary)]'
                   )}
                 >
@@ -1700,121 +1651,92 @@ export function FinanceView({ task }: FinanceViewProps) {
                 </button>
               </div>
 
-              {/* Date Inputs when Date Range Mode selected */}
               {exportMode === 'range' && (
-                <div className="grid grid-cols-2 gap-3 pt-1 animate-in fade-in zoom-in-95 duration-150">
+                <div className="grid grid-cols-2 gap-2.5 pt-1">
                   <div>
-                    <label className="mb-1 block text-[11px] font-bold text-[var(--color-text-secondary)]">
+                    <label className="mb-1 block text-[11px] text-[var(--color-text-secondary)]">
                       Start Date
                     </label>
                     <input
                       type="date"
                       value={exportStartDate}
                       onChange={(e) => setExportStartDate(e.target.value)}
-                      className="w-full rounded-xl neu-input px-3 py-2 text-xs font-semibold text-[var(--color-text-primary)] focus:outline-none"
+                      className="w-full rounded-lg neu-input px-2.5 py-1.5 text-xs text-[var(--color-text-primary)] focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-[11px] font-bold text-[var(--color-text-secondary)]">
+                    <label className="mb-1 block text-[11px] text-[var(--color-text-secondary)]">
                       End Date
                     </label>
                     <input
                       type="date"
                       value={exportEndDate}
                       onChange={(e) => setExportEndDate(e.target.value)}
-                      className="w-full rounded-xl neu-input px-3 py-2 text-xs font-semibold text-[var(--color-text-primary)] focus:outline-none"
+                      className="w-full rounded-lg neu-input px-2.5 py-1.5 text-xs text-[var(--color-text-primary)] focus:outline-none"
                     />
                   </div>
                 </div>
               )}
             </div>
 
-            <p className="text-xs font-medium text-[var(--color-text-secondary)] pt-1 border-t border-[var(--color-border-light)]/40">
-              Select export format:
-            </p>
-
-            <div className="space-y-2.5">
-              {/* PDF Option */}
+            <div className="space-y-2 pt-2 border-t border-[var(--color-border-light)]">
               <button
                 type="button"
                 disabled={isExporting !== null}
                 onClick={handleExportPdf}
                 className={cn(
-                  'w-full flex items-center justify-between p-3.5 rounded-2xl neu-btn text-left transition-all cursor-pointer border border-transparent hover:border-[var(--color-primary)]/30',
+                  'w-full flex items-center justify-between p-3 rounded-lg neu-btn text-left transition-colors cursor-pointer',
                   isExporting === 'pdf' && 'neu-pressed opacity-80 cursor-wait'
                 )}
               >
-                <div className="flex items-center gap-3">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl neu-circle text-red-500 bg-red-500/10">
-                    <FileText className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <h4 className="text-xs font-extrabold text-[var(--color-text-primary)]">PDF Document</h4>
-                    <p className="text-[10px] font-semibold text-[var(--color-text-tertiary)]">Print-ready formatted PDF report (.pdf)</p>
-                  </div>
+                <div className="flex items-center gap-2.5">
+                  <FileText className="h-4 w-4 text-red-400 shrink-0" />
+                  <span className="text-xs font-medium text-[var(--color-text-primary)]">PDF Document (.pdf)</span>
                 </div>
                 {isExporting === 'pdf' ? (
-                  <span className="text-xs font-bold text-[var(--color-primary)] flex items-center gap-1">
-                    <Loader2 className="h-4 w-4 animate-spin" /> Generating...
-                  </span>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--color-primary)]" />
                 ) : (
-                  <Download className="h-4 w-4 text-[var(--color-text-tertiary)]" />
+                  <Download className="h-3.5 w-3.5 text-[var(--color-text-tertiary)]" />
                 )}
               </button>
 
-              {/* JPG Option */}
               <button
                 type="button"
                 disabled={isExporting !== null}
                 onClick={handleExportJpg}
                 className={cn(
-                  'w-full flex items-center justify-between p-3.5 rounded-2xl neu-btn text-left transition-all cursor-pointer border border-transparent hover:border-[var(--color-primary)]/30',
+                  'w-full flex items-center justify-between p-3 rounded-lg neu-btn text-left transition-colors cursor-pointer',
                   isExporting === 'jpg' && 'neu-pressed opacity-80 cursor-wait'
                 )}
               >
-                <div className="flex items-center gap-3">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl neu-circle text-blue-500 bg-blue-500/10">
-                    <ImageIcon className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <h4 className="text-xs font-extrabold text-[var(--color-text-primary)]">JPG Image</h4>
-                    <p className="text-[10px] font-semibold text-[var(--color-text-tertiary)]">High-resolution export image (.jpg)</p>
-                  </div>
+                <div className="flex items-center gap-2.5">
+                  <ImageIcon className="h-4 w-4 text-[var(--color-primary)] shrink-0" />
+                  <span className="text-xs font-medium text-[var(--color-text-primary)]">JPG Image (.jpg)</span>
                 </div>
                 {isExporting === 'jpg' ? (
-                  <span className="text-xs font-bold text-[var(--color-primary)] flex items-center gap-1">
-                    <Loader2 className="h-4 w-4 animate-spin" /> Generating...
-                  </span>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--color-primary)]" />
                 ) : (
-                  <Download className="h-4 w-4 text-[var(--color-text-tertiary)]" />
+                  <Download className="h-3.5 w-3.5 text-[var(--color-text-tertiary)]" />
                 )}
               </button>
 
-              {/* DOCX Option */}
               <button
                 type="button"
                 disabled={isExporting !== null}
                 onClick={handleExportDocx}
                 className={cn(
-                  'w-full flex items-center justify-between p-3.5 rounded-2xl neu-btn text-left transition-all cursor-pointer border border-transparent hover:border-[var(--color-primary)]/30',
+                  'w-full flex items-center justify-between p-3 rounded-lg neu-btn text-left transition-colors cursor-pointer',
                   isExporting === 'docx' && 'neu-pressed opacity-80 cursor-wait'
                 )}
               >
-                <div className="flex items-center gap-3">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl neu-circle text-emerald-600 bg-emerald-500/10">
-                    <FileSpreadsheet className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <h4 className="text-xs font-extrabold text-[var(--color-text-primary)]">Document (DOCX)</h4>
-                    <p className="text-[10px] font-semibold text-[var(--color-text-tertiary)]">Editable Word document (.docx)</p>
-                  </div>
+                <div className="flex items-center gap-2.5">
+                  <FileSpreadsheet className="h-4 w-4 text-[#00E676] shrink-0" />
+                  <span className="text-xs font-medium text-[var(--color-text-primary)]">Document (DOCX)</span>
                 </div>
                 {isExporting === 'docx' ? (
-                  <span className="text-xs font-bold text-[var(--color-primary)] flex items-center gap-1">
-                    <Loader2 className="h-4 w-4 animate-spin" /> Generating...
-                  </span>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--color-primary)]" />
                 ) : (
-                  <Download className="h-4 w-4 text-[var(--color-text-tertiary)]" />
+                  <Download className="h-3.5 w-3.5 text-[var(--color-text-tertiary)]" />
                 )}
               </button>
             </div>

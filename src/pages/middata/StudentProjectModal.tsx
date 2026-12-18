@@ -191,15 +191,15 @@ export function StudentProjectModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/40 backdrop-blur-xs" onClick={onClose} />
-      <div className="relative w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-3xl neu-modal p-6 md:p-8 shadow-2xl space-y-5">
+      <div className="absolute inset-0 bg-black/75" onClick={onClose} />
+      <div className="relative w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-xl bg-[#0D0D0D] border border-[#252525] p-5 space-y-4">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[var(--color-border-light)]/40 pb-4">
+        <div className="flex items-center justify-between border-b border-[#252525] pb-3">
           <div>
-            <h2 className="text-base md:text-lg font-black text-[var(--color-text-primary)]">
+            <h2 className="text-sm font-semibold text-white">
               {isEditing ? 'Edit Student Project Entry' : 'Student Project Entry'}
             </h2>
-            <p className="text-xs font-semibold text-[var(--color-text-secondary)] mt-0.5">
+            <p className="text-[11px] text-[#BDBDBD] mt-0.5">
               {step === 1
                 ? 'Step 1 of 2: Student Details'
                 : 'Step 2 of 2: Project Requirements'}
@@ -208,7 +208,7 @@ export function StudentProjectModal({
           <button
             type="button"
             onClick={onClose}
-            className="h-9 w-9 neu-circle flex items-center justify-center text-[var(--color-text-tertiary)] hover:text-[var(--color-text-primary)] cursor-pointer"
+            className="h-8 w-8 rounded-lg bg-black border border-[#252525] flex items-center justify-center text-[#BDBDBD] hover:text-white cursor-pointer"
             aria-label="Close"
           >
             <X className="h-4 w-4" />
@@ -216,50 +216,50 @@ export function StudentProjectModal({
         </div>
 
         {/* Two-Step Progress Indicator */}
-        <div className="grid grid-cols-2 gap-2.5">
+        <div className="grid grid-cols-2 gap-2">
           <div
-            className={`rounded-xl px-3 py-2 text-xs font-extrabold border transition-all ${
+            className={`rounded-lg px-3 py-1.5 text-xs font-medium border ${
               step === 1
-                ? 'neu-pressed border-sky-500/40 bg-sky-500/10 text-sky-600'
-                : 'neu-card border-emerald-500/30 text-emerald-600'
+                ? 'bg-[#00E5F0]/15 border-[#00E5F0] text-[#00E5F0]'
+                : 'bg-black border-emerald-500/40 text-emerald-400'
             }`}
           >
             1. Student Details
           </div>
           <div
-            className={`rounded-xl px-3 py-2 text-xs font-extrabold border transition-all ${
+            className={`rounded-lg px-3 py-1.5 text-xs font-medium border ${
               step === 2
-                ? 'neu-pressed border-purple-500/40 bg-purple-500/10 text-purple-600'
-                : 'neu-card border-transparent text-[var(--color-text-tertiary)]'
+                ? 'bg-[#00E5F0]/15 border-[#00E5F0] text-[#00E5F0]'
+                : 'bg-black border-[#252525] text-[#BDBDBD]'
             }`}
           >
             2. Project Requirements
           </div>
         </div>
 
-        <form noValidate onSubmit={handleSubmit} className="space-y-5">
+        <form noValidate onSubmit={handleSubmit} className="space-y-4">
           {errors.submit && (
-            <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-xs font-bold text-red-500">
+            <div className="rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs font-medium text-red-400">
               {errors.submit}
             </div>
           )}
 
           {/* STEP 1: STUDENT DETAILS */}
           {step === 1 && (
-            <div className="space-y-4 rounded-2xl neu-card p-4 md:p-5">
-              <h3 className="text-xs font-black uppercase tracking-wider text-sky-500 border-b border-[var(--color-border-light)]/30 pb-2">
+            <div className="space-y-3 rounded-lg bg-black border border-[#252525] p-3.5">
+              <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#00E5F0] border-b border-[#252525] pb-1.5">
                 Student Details
               </h3>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {/* Name */}
-                <div className="space-y-1.5">
+                <div className="space-y-1">
                   <label
                     htmlFor="sp-name"
-                    className="text-xs font-extrabold text-[var(--color-text-primary)] uppercase tracking-wider flex items-center gap-2"
+                    className="text-xs font-medium text-[#BDBDBD] flex items-center gap-1.5"
                   >
-                    <User className="h-3.5 w-3.5 text-blue-500" />
-                    Name <span className="text-red-500">*</span>
+                    <User className="h-3.5 w-3.5 text-[#00E5F0]" />
+                    Name <span className="text-red-400">*</span>
                   </label>
                   <input
                     id="sp-name"
@@ -271,21 +271,21 @@ export function StudentProjectModal({
                       clearFieldError('student_name');
                     }}
                     placeholder="Enter student name"
-                    className="w-full rounded-xl neu-pressed px-4 py-2.5 text-xs font-bold text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+                    className="w-full rounded-lg bg-[#0D0D0D] border border-[#252525] px-3 py-2 text-xs text-white placeholder:text-[#BDBDBD] focus:border-[#00E5F0] focus:outline-none"
                   />
                   {errors.student_name && (
-                    <p className="text-[11px] font-bold text-red-500">{errors.student_name}</p>
+                    <p className="text-[11px] text-red-400">{errors.student_name}</p>
                   )}
                 </div>
 
                 {/* Mobile Number */}
-                <div className="space-y-1.5">
+                <div className="space-y-1">
                   <label
                     htmlFor="sp-mobile"
-                    className="text-xs font-extrabold text-[var(--color-text-primary)] uppercase tracking-wider flex items-center gap-2"
+                    className="text-xs font-medium text-[#BDBDBD] flex items-center gap-1.5"
                   >
-                    <Phone className="h-3.5 w-3.5 text-emerald-500" />
-                    Mobile Number <span className="text-red-500">*</span>
+                    <Phone className="h-3.5 w-3.5 text-[#00E5F0]" />
+                    Mobile Number <span className="text-red-400">*</span>
                   </label>
                   <input
                     id="sp-mobile"
@@ -297,21 +297,21 @@ export function StudentProjectModal({
                       clearFieldError('mobile_number');
                     }}
                     placeholder="e.g. 9876543210"
-                    className="w-full rounded-xl neu-pressed px-4 py-2.5 text-xs font-bold text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+                    className="w-full rounded-lg bg-[#0D0D0D] border border-[#252525] px-3 py-2 text-xs text-white placeholder:text-[#BDBDBD] focus:border-[#00E5F0] focus:outline-none"
                   />
                   {errors.mobile_number && (
-                    <p className="text-[11px] font-bold text-red-500">{errors.mobile_number}</p>
+                    <p className="text-[11px] text-red-400">{errors.mobile_number}</p>
                   )}
                 </div>
 
                 {/* College Name */}
-                <div className="space-y-1.5 sm:col-span-2">
+                <div className="space-y-1 sm:col-span-2">
                   <label
                     htmlFor="sp-college"
-                    className="text-xs font-extrabold text-[var(--color-text-primary)] uppercase tracking-wider flex items-center gap-2"
+                    className="text-xs font-medium text-[#BDBDBD] flex items-center gap-1.5"
                   >
-                    <GraduationCap className="h-3.5 w-3.5 text-indigo-500" />
-                    College Name <span className="text-red-500">*</span>
+                    <GraduationCap className="h-3.5 w-3.5 text-[#00E5F0]" />
+                    College Name <span className="text-red-400">*</span>
                   </label>
                   <input
                     id="sp-college"
@@ -323,21 +323,21 @@ export function StudentProjectModal({
                       clearFieldError('college_name');
                     }}
                     placeholder="Enter college name"
-                    className="w-full rounded-xl neu-pressed px-4 py-2.5 text-xs font-bold text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+                    className="w-full rounded-lg bg-[#0D0D0D] border border-[#252525] px-3 py-2 text-xs text-white placeholder:text-[#BDBDBD] focus:border-[#00E5F0] focus:outline-none"
                   />
                   {errors.college_name && (
-                    <p className="text-[11px] font-bold text-red-500">{errors.college_name}</p>
+                    <p className="text-[11px] text-red-400">{errors.college_name}</p>
                   )}
                 </div>
 
                 {/* Studying Year */}
-                <div className="space-y-1.5">
+                <div className="space-y-1">
                   <label
                     htmlFor="sp-year"
-                    className="text-xs font-extrabold text-[var(--color-text-primary)] uppercase tracking-wider flex items-center gap-2"
+                    className="text-xs font-medium text-[#BDBDBD] flex items-center gap-1.5"
                   >
-                    <Calendar className="h-3.5 w-3.5 text-purple-500" />
-                    Studying Year <span className="text-red-500">*</span>
+                    <Calendar className="h-3.5 w-3.5 text-[#00E5F0]" />
+                    Studying Year <span className="text-red-400">*</span>
                   </label>
                   <input
                     id="sp-year"
@@ -350,7 +350,7 @@ export function StudentProjectModal({
                       clearFieldError('studying_year');
                     }}
                     placeholder="Select or enter studying year"
-                    className="w-full rounded-xl neu-pressed px-4 py-2.5 text-xs font-bold text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-purple-500/40"
+                    className="w-full rounded-lg bg-[#0D0D0D] border border-[#252525] px-3 py-2 text-xs text-white placeholder:text-[#BDBDBD] focus:border-[#00E5F0] focus:outline-none"
                   />
                   <datalist id="sp-studying-year-options">
                     {STUDYING_YEAR_PRESETS.map((yr) => (
@@ -358,18 +358,18 @@ export function StudentProjectModal({
                     ))}
                   </datalist>
                   {errors.studying_year && (
-                    <p className="text-[11px] font-bold text-red-500">{errors.studying_year}</p>
+                    <p className="text-[11px] text-red-400">{errors.studying_year}</p>
                   )}
                 </div>
 
                 {/* Location */}
-                <div className="space-y-1.5">
+                <div className="space-y-1">
                   <label
                     htmlFor="sp-location"
-                    className="text-xs font-extrabold text-[var(--color-text-primary)] uppercase tracking-wider flex items-center gap-2"
+                    className="text-xs font-medium text-[#BDBDBD] flex items-center gap-1.5"
                   >
-                    <MapPin className="h-3.5 w-3.5 text-amber-500" />
-                    Location <span className="text-red-500">*</span>
+                    <MapPin className="h-3.5 w-3.5 text-[#00E5F0]" />
+                    Location <span className="text-red-400">*</span>
                   </label>
                   <input
                     id="sp-location"
@@ -381,10 +381,10 @@ export function StudentProjectModal({
                       clearFieldError('location');
                     }}
                     placeholder="Enter city / location"
-                    className="w-full rounded-xl neu-pressed px-4 py-2.5 text-xs font-bold text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-amber-500/40"
+                    className="w-full rounded-lg bg-[#0D0D0D] border border-[#252525] px-3 py-2 text-xs text-white placeholder:text-[#BDBDBD] focus:border-[#00E5F0] focus:outline-none"
                   />
                   {errors.location && (
-                    <p className="text-[11px] font-bold text-red-500">{errors.location}</p>
+                    <p className="text-[11px] text-red-400">{errors.location}</p>
                   )}
                 </div>
               </div>
@@ -393,20 +393,20 @@ export function StudentProjectModal({
 
           {/* STEP 2: PROJECT REQUIREMENTS */}
           {step === 2 && (
-            <div className="space-y-4 rounded-2xl neu-card p-4 md:p-5">
-              <h3 className="text-xs font-black uppercase tracking-wider text-purple-500 border-b border-[var(--color-border-light)]/30 pb-2">
+            <div className="space-y-3 rounded-lg bg-black border border-[#252525] p-3.5">
+              <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#00E5F0] border-b border-[#252525] pb-1.5">
                 Project Requirements
               </h3>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {/* Project Domain */}
-                <div className="space-y-1.5">
+                <div className="space-y-1">
                   <label
                     htmlFor="sp-domain"
-                    className="text-xs font-extrabold text-[var(--color-text-primary)] uppercase tracking-wider flex items-center gap-2"
+                    className="text-xs font-medium text-[#BDBDBD] flex items-center gap-1.5"
                   >
-                    <Layers className="h-3.5 w-3.5 text-sky-500" />
-                    Project Domain <span className="text-red-500">*</span>
+                    <Layers className="h-3.5 w-3.5 text-[#00E5F0]" />
+                    Project Domain <span className="text-red-400">*</span>
                   </label>
                   <input
                     id="sp-domain"
@@ -418,21 +418,21 @@ export function StudentProjectModal({
                       clearFieldError('project_domain');
                     }}
                     placeholder="e.g. AI / ML, Web App, IoT"
-                    className="w-full rounded-xl neu-pressed px-4 py-2.5 text-xs font-bold text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-sky-500/40"
+                    className="w-full rounded-lg bg-[#0D0D0D] border border-[#252525] px-3 py-2 text-xs text-white placeholder:text-[#BDBDBD] focus:border-[#00E5F0] focus:outline-none"
                   />
                   {errors.project_domain && (
-                    <p className="text-[11px] font-bold text-red-500">{errors.project_domain}</p>
+                    <p className="text-[11px] text-red-400">{errors.project_domain}</p>
                   )}
                 </div>
 
                 {/* Budget */}
-                <div className="space-y-1.5">
+                <div className="space-y-1">
                   <label
                     htmlFor="sp-budget"
-                    className="text-xs font-extrabold text-[var(--color-text-primary)] uppercase tracking-wider flex items-center gap-2"
+                    className="text-xs font-medium text-[#BDBDBD] flex items-center gap-1.5"
                   >
-                    <IndianRupee className="h-3.5 w-3.5 text-emerald-500" />
-                    Budget <span className="text-red-500">*</span>
+                    <IndianRupee className="h-3.5 w-3.5 text-[#00E5F0]" />
+                    Budget <span className="text-red-400">*</span>
                   </label>
                   <input
                     id="sp-budget"
@@ -446,21 +446,21 @@ export function StudentProjectModal({
                       clearFieldError('budget');
                     }}
                     placeholder="e.g. 15000"
-                    className="w-full rounded-xl neu-pressed px-4 py-2.5 text-xs font-bold text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+                    className="w-full rounded-lg bg-[#0D0D0D] border border-[#252525] px-3 py-2 text-xs text-white placeholder:text-[#BDBDBD] focus:border-[#00E5F0] focus:outline-none"
                   />
                   {errors.budget && (
-                    <p className="text-[11px] font-bold text-red-500">{errors.budget}</p>
+                    <p className="text-[11px] text-red-400">{errors.budget}</p>
                   )}
                 </div>
 
                 {/* Project Title */}
-                <div className="space-y-1.5 sm:col-span-2">
+                <div className="space-y-1 sm:col-span-2">
                   <label
                     htmlFor="sp-title"
-                    className="text-xs font-extrabold text-[var(--color-text-primary)] uppercase tracking-wider flex items-center gap-2"
+                    className="text-xs font-medium text-[#BDBDBD] flex items-center gap-1.5"
                   >
-                    <FileText className="h-3.5 w-3.5 text-blue-500" />
-                    Project Title <span className="text-red-500">*</span>
+                    <FileText className="h-3.5 w-3.5 text-[#00E5F0]" />
+                    Project Title <span className="text-red-400">*</span>
                   </label>
                   <input
                     id="sp-title"
@@ -472,10 +472,10 @@ export function StudentProjectModal({
                       clearFieldError('project_title');
                     }}
                     placeholder="Enter project title"
-                    className="w-full rounded-xl neu-pressed px-4 py-2.5 text-xs font-bold text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+                    className="w-full rounded-lg bg-[#0D0D0D] border border-[#252525] px-3 py-2 text-xs text-white placeholder:text-[#BDBDBD] focus:border-[#00E5F0] focus:outline-none"
                   />
                   {errors.project_title && (
-                    <p className="text-[11px] font-bold text-red-500">{errors.project_title}</p>
+                    <p className="text-[11px] text-red-400">{errors.project_title}</p>
                   )}
                 </div>
               </div>
@@ -483,20 +483,20 @@ export function StudentProjectModal({
           )}
 
           {/* Step Navigation & Submit Actions */}
-          <div className="flex items-center justify-between gap-3 pt-2 border-t border-[var(--color-border-light)]/40">
+          <div className="flex items-center justify-between gap-2.5 pt-2 border-t border-[#252525]">
             {step === 1 ? (
               <>
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-5 py-2.5 rounded-xl neu-btn text-xs font-extrabold text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] cursor-pointer"
+                  className="px-4 py-2 rounded-lg bg-black border border-[#00E5F0] text-[#00E5F0] hover:bg-[#00E5F0]/10 text-xs font-medium cursor-pointer transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   type="button"
                   onClick={handleNext}
-                  className="neu-btn-primary px-6 py-2.5 rounded-xl text-xs font-extrabold text-white shadow-md hover:scale-[1.02] cursor-pointer flex items-center gap-1.5"
+                  className="bg-[#00E5F0] text-black hover:bg-[#00E5F0]/90 px-4 py-2 rounded-lg text-xs font-semibold cursor-pointer flex items-center gap-1.5 transition-colors"
                 >
                   <span>Next</span>
                   <ArrowRight className="h-3.5 w-3.5" />
@@ -508,7 +508,7 @@ export function StudentProjectModal({
                   type="button"
                   onClick={handleBack}
                   disabled={isSubmitting}
-                  className="px-5 py-2.5 rounded-xl neu-btn text-xs font-extrabold text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] cursor-pointer flex items-center gap-1.5"
+                  className="px-4 py-2 rounded-lg bg-black border border-[#00E5F0] text-[#00E5F0] hover:bg-[#00E5F0]/10 text-xs font-medium cursor-pointer flex items-center gap-1.5 transition-colors"
                 >
                   <ArrowLeft className="h-3.5 w-3.5" />
                   <span>Back</span>
@@ -516,7 +516,7 @@ export function StudentProjectModal({
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="neu-btn-primary px-6 py-2.5 rounded-xl text-xs font-extrabold text-white shadow-md hover:scale-[1.02] cursor-pointer disabled:opacity-50"
+                  className="bg-[#00E5F0] text-black hover:bg-[#00E5F0]/90 px-4 py-2 rounded-lg text-xs font-semibold cursor-pointer disabled:opacity-50 transition-colors"
                 >
                   {isSubmitting ? 'Saving...' : 'Save Entry'}
                 </button>

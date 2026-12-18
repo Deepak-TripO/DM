@@ -133,41 +133,41 @@ export function ProjectLeadEntryModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/40 backdrop-blur-xs" onClick={onClose} />
-      <div className="relative w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-3xl neu-modal p-6 md:p-8 shadow-2xl space-y-5">
-        <div className="flex items-center justify-between border-b border-[var(--color-border-light)]/40 pb-4">
+      <div className="absolute inset-0 bg-black/75" onClick={onClose} />
+      <div className="relative w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-xl neu-modal p-5 space-y-4">
+        <div className="flex items-center justify-between border-b border-[var(--color-border-light)] pb-3">
           <div>
-            <h2 className="text-base md:text-lg font-black text-[var(--color-text-primary)]">
+            <h2 className="text-sm font-semibold text-[var(--color-text-primary)]">
               {isEditing ? 'Edit Project Lead Entry' : 'Entry'}
             </h2>
-            <p className="text-xs font-semibold text-[var(--color-text-secondary)] mt-0.5">
+            <p className="text-[11px] text-[var(--color-text-secondary)] mt-0.5">
               All fields are mandatory
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="h-9 w-9 neu-circle flex items-center justify-center text-[var(--color-text-tertiary)] hover:text-[var(--color-text-primary)] cursor-pointer"
+            className="h-7 w-7 neu-circle flex items-center justify-center text-[var(--color-text-tertiary)] hover:text-[var(--color-text-primary)] cursor-pointer"
             aria-label="Close"
           >
-            <X className="h-4 w-4" />
+            <X className="h-3.5 w-3.5" />
           </button>
         </div>
 
-        <form noValidate onSubmit={handleSubmit} className="space-y-4">
+        <form noValidate onSubmit={handleSubmit} className="space-y-3.5">
           {errors.submit && (
-            <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-xs font-bold text-red-500">
+            <div className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-400">
               {errors.submit}
             </div>
           )}
 
           {/* 1. Name */}
-          <div className="space-y-1.5">
+          <div className="space-y-1">
             <label
               htmlFor="project-lead-name"
-              className="text-xs font-extrabold text-[var(--color-text-primary)] uppercase tracking-wider flex items-center gap-2"
+              className="text-[11px] font-medium text-[var(--color-text-secondary)] uppercase tracking-wider flex items-center gap-1.5"
             >
-              <User className="h-3.5 w-3.5 text-blue-500" />
+              <User className="h-3.5 w-3.5 text-[var(--color-primary)]" />
               Name <span className="text-red-500">*</span>
             </label>
             <input
@@ -180,20 +180,20 @@ export function ProjectLeadEntryModal({
                 clearFieldError('name');
               }}
               placeholder="Enter student or lead name"
-              className="w-full rounded-xl neu-pressed px-4 py-3 text-xs font-bold text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+              className="w-full rounded-lg neu-input px-3 py-2 text-xs text-[var(--color-text-primary)] focus:outline-none"
             />
             {errors.name && (
-              <p className="text-[11px] font-bold text-red-500">{errors.name}</p>
+              <p className="text-[11px] text-red-400">{errors.name}</p>
             )}
           </div>
 
           {/* 2. Mobile Number */}
-          <div className="space-y-1.5">
+          <div className="space-y-1">
             <label
               htmlFor="project-lead-mobile"
-              className="text-xs font-extrabold text-[var(--color-text-primary)] uppercase tracking-wider flex items-center gap-2"
+              className="text-[11px] font-medium text-[var(--color-text-secondary)] uppercase tracking-wider flex items-center gap-1.5"
             >
-              <Phone className="h-3.5 w-3.5 text-emerald-500" />
+              <Phone className="h-3.5 w-3.5 text-[var(--color-primary)]" />
               Mobile Number <span className="text-red-500">*</span>
             </label>
             <input
@@ -206,20 +206,20 @@ export function ProjectLeadEntryModal({
                 clearFieldError('mobile_number');
               }}
               placeholder="e.g. 9876543210 or +91 98765 43210"
-              className="w-full rounded-xl neu-pressed px-4 py-3 text-xs font-bold text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+              className="w-full rounded-lg neu-input px-3 py-2 text-xs text-[var(--color-text-primary)] focus:outline-none"
             />
             {errors.mobile_number && (
-              <p className="text-[11px] font-bold text-red-500">{errors.mobile_number}</p>
+              <p className="text-[11px] text-red-400">{errors.mobile_number}</p>
             )}
           </div>
 
           {/* 3. College Name */}
-          <div className="space-y-1.5">
+          <div className="space-y-1">
             <label
               htmlFor="project-lead-college"
-              className="text-xs font-extrabold text-[var(--color-text-primary)] uppercase tracking-wider flex items-center gap-2"
+              className="text-[11px] font-medium text-[var(--color-text-secondary)] uppercase tracking-wider flex items-center gap-1.5"
             >
-              <GraduationCap className="h-3.5 w-3.5 text-indigo-500" />
+              <GraduationCap className="h-3.5 w-3.5 text-[var(--color-primary)]" />
               College Name <span className="text-red-500">*</span>
             </label>
             <input
@@ -232,20 +232,20 @@ export function ProjectLeadEntryModal({
                 clearFieldError('college_name');
               }}
               placeholder="Enter college name"
-              className="w-full rounded-xl neu-pressed px-4 py-3 text-xs font-bold text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+              className="w-full rounded-lg neu-input px-3 py-2 text-xs text-[var(--color-text-primary)] focus:outline-none"
             />
             {errors.college_name && (
-              <p className="text-[11px] font-bold text-red-500">{errors.college_name}</p>
+              <p className="text-[11px] text-red-400">{errors.college_name}</p>
             )}
           </div>
 
           {/* 4. Year Toggle Selection (3rd Year / 4th Year only) */}
-          <div className="space-y-1.5">
-            <span className="text-xs font-extrabold text-[var(--color-text-primary)] uppercase tracking-wider flex items-center gap-2">
-              <Calendar className="h-3.5 w-3.5 text-purple-500" />
+          <div className="space-y-1">
+            <span className="text-[11px] font-medium text-[var(--color-text-secondary)] uppercase tracking-wider flex items-center gap-1.5">
+              <Calendar className="h-3.5 w-3.5 text-[var(--color-primary)]" />
               Year <span className="text-red-500">*</span>
             </span>
-            <div className="grid grid-cols-2 gap-3" role="group" aria-label="Year">
+            <div className="grid grid-cols-2 gap-2.5" role="group" aria-label="Year">
               {PROJECT_LEAD_YEAR_OPTIONS.map((opt) => {
                 const isSelected = year === opt;
                 return (
@@ -257,10 +257,10 @@ export function ProjectLeadEntryModal({
                       setYear(opt);
                       clearFieldError('year');
                     }}
-                    className={`py-3 px-4 rounded-xl text-xs font-extrabold transition-all cursor-pointer border text-center ${
+                    className={`py-2 px-3 rounded-lg text-xs font-semibold transition-colors cursor-pointer border text-center ${
                       isSelected
-                        ? 'bg-purple-600 text-white border-purple-600 shadow-md'
-                        : 'neu-btn text-[var(--color-text-secondary)] border-transparent hover:text-[var(--color-text-primary)]'
+                        ? 'bg-[var(--color-primary)] text-black border-[var(--color-primary)]'
+                        : 'neu-btn text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'
                     }`}
                   >
                     {opt}
@@ -269,23 +269,23 @@ export function ProjectLeadEntryModal({
               })}
             </div>
             {errors.year && (
-              <p className="text-[11px] font-bold text-red-500">{errors.year}</p>
+              <p className="text-[11px] text-red-400">{errors.year}</p>
             )}
           </div>
 
           {/* Form Actions */}
-          <div className="flex items-center justify-end gap-3 pt-4 border-t border-[var(--color-border-light)]/40">
+          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[var(--color-border-light)]">
             <button
               type="button"
               onClick={onClose}
-              className="px-5 py-2.5 rounded-xl neu-btn text-xs font-extrabold text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] cursor-pointer"
+              className="px-4 py-2 rounded-lg neu-btn text-xs font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="neu-btn-primary px-6 py-2.5 rounded-xl text-xs font-extrabold text-white shadow-md hover:scale-[1.02] cursor-pointer disabled:opacity-50"
+              className="neu-btn-primary px-4 py-2 rounded-lg text-xs font-semibold text-black cursor-pointer disabled:opacity-50"
             >
               {isSubmitting ? 'Saving...' : isEditing ? 'Save Changes' : 'Save Entry'}
             </button>

@@ -42,16 +42,16 @@ const COMMERCIAL_STATUS_BADGE_STYLES: Record<
   { badge: string; dot: string }
 > = {
   Complete: {
-    badge: 'bg-emerald-500/10 text-emerald-500 border-emerald-500/30',
-    dot: 'bg-emerald-500',
+    badge: 'bg-[#00E676]/10 text-[#00E676] border-[#00E676]/30',
+    dot: 'bg-[#00E676]',
   },
   'Follow Up': {
-    badge: 'bg-pink-500/10 text-pink-500 border-pink-500/30',
-    dot: 'bg-pink-500',
+    badge: 'bg-[var(--color-primary)]/10 text-[var(--color-primary)] border-[var(--color-primary)]/30',
+    dot: 'bg-[var(--color-primary)]',
   },
   'N/A': {
-    badge: 'bg-slate-500/10 text-slate-400 border-slate-500/30',
-    dot: 'bg-slate-400',
+    badge: 'bg-[#141414] text-[#BDBDBD] border-[#252525]',
+    dot: 'bg-[#737373]',
   },
 };
 
@@ -253,8 +253,8 @@ export function ProjectLeadCommercialSection({
   return (
     <>
       {/* Commercial Search Bar, Inline Filters (District, Service, Status), and Entry Button */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-0">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
           {/* Compact Search Bar */}
           <div className="relative w-full sm:w-[210px] md:w-[220px] xl:w-[250px] shrink-0">
             <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[var(--color-text-tertiary)]" />
@@ -264,7 +264,7 @@ export function ProjectLeadCommercialSection({
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search company, mobile..."
               aria-label="Search Commercial entries"
-              className="w-full rounded-xl neu-pressed pl-9 pr-7 py-2.5 text-xs font-bold text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] focus:outline-none"
+              className="w-full rounded-lg neu-input pl-9 pr-7 py-2 text-xs text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] focus:outline-none"
             />
             {searchQuery && (
               <button
@@ -285,7 +285,7 @@ export function ProjectLeadCommercialSection({
             value={selectedDistrict}
             onChange={(e) => setSelectedDistrict(e.target.value)}
             aria-label="Filter by District"
-            className="w-full sm:w-auto sm:min-w-[130px] sm:max-w-[165px] truncate rounded-xl neu-pressed px-3 py-2.5 text-xs font-bold text-[var(--color-text-primary)] bg-[var(--neu-bg)] focus:outline-none cursor-pointer shrink-0"
+            className="w-full sm:w-auto sm:min-w-[130px] sm:max-w-[165px] truncate rounded-lg neu-input px-3 py-2 text-xs font-medium text-[var(--color-text-primary)] focus:outline-none cursor-pointer shrink-0"
           >
             <option value="All">District: All</option>
             {districtFilterOptions.map((d) => (
@@ -301,7 +301,7 @@ export function ProjectLeadCommercialSection({
             value={selectedService}
             onChange={(e) => setSelectedService(e.target.value)}
             aria-label="Filter by Service"
-            className="w-full sm:w-auto sm:min-w-[130px] sm:max-w-[165px] truncate rounded-xl neu-pressed px-3 py-2.5 text-xs font-bold text-[var(--color-text-primary)] bg-[var(--neu-bg)] focus:outline-none cursor-pointer shrink-0"
+            className="w-full sm:w-auto sm:min-w-[130px] sm:max-w-[165px] truncate rounded-lg neu-input px-3 py-2 text-xs font-medium text-[var(--color-text-primary)] focus:outline-none cursor-pointer shrink-0"
           >
             <option value="All">Service: All</option>
             {serviceFilterOptions.map((s) => (
@@ -317,7 +317,7 @@ export function ProjectLeadCommercialSection({
             value={selectedStatus}
             onChange={(e) => setSelectedStatus(e.target.value)}
             aria-label="Filter by Status"
-            className="w-full sm:w-auto sm:min-w-[120px] sm:max-w-[150px] truncate rounded-xl neu-pressed px-3 py-2.5 text-xs font-bold text-[var(--color-text-primary)] bg-[var(--neu-bg)] focus:outline-none cursor-pointer shrink-0"
+            className="w-full sm:w-auto sm:min-w-[120px] sm:max-w-[150px] truncate rounded-lg neu-input px-3 py-2 text-xs font-medium text-[var(--color-text-primary)] focus:outline-none cursor-pointer shrink-0"
           >
             <option value="All">Status: All</option>
             {COMMERCIAL_PROJECT_LEAD_STATUS_OPTIONS.map((st) => (
@@ -332,7 +332,7 @@ export function ProjectLeadCommercialSection({
             <button
               type="button"
               onClick={clearAllSearchAndFilters}
-              className="px-3 py-2.5 rounded-xl text-xs font-bold text-red-500 hover:bg-red-500/10 flex items-center gap-1 shrink-0 cursor-pointer"
+              className="px-2.5 py-2 rounded-lg text-xs font-medium text-red-400 hover:bg-red-500/10 flex items-center gap-1 shrink-0 cursor-pointer"
               title="Clear search and filters"
             >
               <RotateCcw className="h-3.5 w-3.5" />
@@ -347,18 +347,18 @@ export function ProjectLeadCommercialSection({
           onClick={openCreateModal}
           aria-label="Entry"
           title="Entry"
-          className="neu-btn-primary px-5 sm:px-6 py-2.5 rounded-xl text-xs font-extrabold text-white flex items-center justify-center gap-2 shadow-md hover:scale-[1.02] cursor-pointer shrink-0 ml-auto"
+          className="neu-btn-primary px-4 py-2 rounded-lg text-xs font-semibold text-black flex items-center justify-center gap-1.5 cursor-pointer shrink-0 ml-auto"
         >
-          <Plus className="h-4 w-4" />
+          <Plus className="h-3.5 w-3.5" />
           <span>Entry</span>
         </button>
       </div>
 
       {/* Commercial Records List */}
       {loadingEntries ? (
-        <div className="space-y-3">
+        <div className="space-y-2.5">
           {Array.from({ length: 4 }).map((_, idx) => (
-            <div key={idx} className="h-16 rounded-2xl neu-card animate-pulse" />
+            <div key={idx} className="h-12 rounded-xl neu-card animate-pulse" />
           ))}
         </div>
       ) : filteredEntries.length === 0 ? (
@@ -379,7 +379,7 @@ export function ProjectLeadCommercialSection({
               <button
                 type="button"
                 onClick={clearAllSearchAndFilters}
-                className="rounded-xl neu-btn px-4 py-2 text-xs font-extrabold text-[var(--color-primary)] cursor-pointer"
+                className="rounded-lg neu-btn px-3.5 py-2 text-xs font-medium text-[var(--color-primary)] cursor-pointer"
               >
                 Clear Search & Filters
               </button>
@@ -387,7 +387,7 @@ export function ProjectLeadCommercialSection({
               <button
                 type="button"
                 onClick={openCreateModal}
-                className="neu-btn-primary rounded-xl px-5 py-2.5 text-xs font-extrabold text-white cursor-pointer"
+                className="neu-btn-primary rounded-lg px-4 py-2 text-xs font-semibold text-black cursor-pointer"
               >
                 + Entry
               </button>
@@ -395,20 +395,20 @@ export function ProjectLeadCommercialSection({
           }
         />
       ) : (
-        <div className="rounded-3xl neu-card overflow-hidden">
+        <div className="neu-table-container">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[780px] text-left text-xs">
-              <thead className="bg-[var(--neu-bg)] text-[10px] font-extrabold uppercase tracking-wider text-[var(--color-text-tertiary)] border-b border-[var(--color-border-light)]/40">
+            <table className="w-full min-w-[780px] text-left text-xs neu-table">
+              <thead className="text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-tertiary)] border-b border-[var(--color-border-light)]">
                 <tr>
-                  <th className="px-4 py-3.5 whitespace-nowrap">Company Name</th>
-                  <th className="px-4 py-3.5 whitespace-nowrap">District</th>
-                  <th className="px-4 py-3.5 whitespace-nowrap">Mobile Number</th>
-                  <th className="px-4 py-3.5 whitespace-nowrap">Service</th>
-                  <th className="px-4 py-3.5 whitespace-nowrap">Status</th>
-                  <th className="px-4 py-3.5 text-right whitespace-nowrap">Actions</th>
+                  <th className="px-4 py-2.5 whitespace-nowrap">Company Name</th>
+                  <th className="px-4 py-2.5 whitespace-nowrap">District</th>
+                  <th className="px-4 py-2.5 whitespace-nowrap">Mobile Number</th>
+                  <th className="px-4 py-2.5 whitespace-nowrap">Service</th>
+                  <th className="px-4 py-2.5 whitespace-nowrap">Status</th>
+                  <th className="px-4 py-2.5 text-right whitespace-nowrap">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[var(--color-border-light)]/30">
+              <tbody className="divide-y divide-[var(--color-border-light)]">
                 {filteredEntries.map((entry) => {
                   const statusStyle = entry.status
                     ? COMMERCIAL_STATUS_BADGE_STYLES[entry.status]
@@ -418,56 +418,56 @@ export function ProjectLeadCommercialSection({
                     <tr
                       key={entry.id}
                       onClick={() => setViewingEntry(entry)}
-                      className="hover:bg-[var(--color-primary)]/5 transition-colors cursor-pointer"
+                      className="transition-colors cursor-pointer"
                       title="Click to view full details"
                     >
                       {/* 1. Company Name */}
-                      <td className="px-4 py-3.5 font-extrabold text-[var(--color-text-primary)] whitespace-nowrap">
+                      <td className="px-4 py-2.5 font-medium text-[var(--color-text-primary)] whitespace-nowrap">
                         {entry.company_name}
                       </td>
 
                       {/* 2. District */}
-                      <td className="px-4 py-3.5 font-bold text-[var(--color-text-secondary)] whitespace-nowrap">
+                      <td className="px-4 py-2.5 text-[var(--color-text-secondary)] whitespace-nowrap">
                         {entry.district || '-'}
                       </td>
 
                       {/* 3. Mobile Number */}
                       <td
-                        className="px-4 py-3.5 whitespace-nowrap"
+                        className="px-4 py-2.5 whitespace-nowrap"
                         onClick={(e) => e.stopPropagation()}
                       >
                         {entry.mobile_number ? (
                           <a
                             href={formatTelUri(entry.mobile_number)}
-                            className="inline-flex items-center gap-1.5 font-bold text-emerald-500 hover:underline"
+                            className="inline-flex items-center gap-1.5 font-medium text-[var(--color-primary)] hover:underline"
                             title="Call Mobile Number"
                           >
-                            <Phone className="h-3.5 w-3.5 shrink-0" />
+                            <Phone className="h-3 w-3 shrink-0" />
                             <span>{entry.mobile_number}</span>
                           </a>
                         ) : (
-                          <span className="font-semibold text-[var(--color-text-tertiary)]">
+                          <span className="text-[var(--color-text-tertiary)]">
                             -
                           </span>
                         )}
                       </td>
 
                       {/* 4. Service */}
-                      <td className="px-4 py-3.5 font-bold text-[var(--color-text-primary)] whitespace-nowrap">
+                      <td className="px-4 py-2.5 text-[var(--color-text-primary)] whitespace-nowrap">
                         {entry.service || '-'}
                       </td>
 
                       {/* 5. Status */}
-                      <td className="px-4 py-3.5 whitespace-nowrap">
+                      <td className="px-4 py-2.5 whitespace-nowrap">
                         {statusStyle && entry.status ? (
                           <span
-                            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-black border ${statusStyle.badge}`}
+                            className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[11px] font-medium border ${statusStyle.badge}`}
                           >
                             <span className={`h-1.5 w-1.5 rounded-full ${statusStyle.dot}`} />
                             {entry.status}
                           </span>
                         ) : (
-                          <span className="font-semibold text-[var(--color-text-tertiary)]">
+                          <span className="text-[var(--color-text-tertiary)]">
                             -
                           </span>
                         )}
@@ -475,34 +475,34 @@ export function ProjectLeadCommercialSection({
 
                       {/* Actions */}
                       <td
-                        className="px-4 py-3.5 whitespace-nowrap"
+                        className="px-4 py-2.5 whitespace-nowrap"
                         onClick={(e) => e.stopPropagation()}
                       >
-                        <div className="flex items-center justify-end gap-2">
+                        <div className="flex items-center justify-end gap-1.5">
                           <button
                             type="button"
                             onClick={() => openEditModal(entry)}
-                            className="neu-btn px-3 py-1.5 rounded-xl text-xs font-extrabold text-[var(--color-text-primary)] flex items-center gap-1.5 shadow-xs hover:scale-[1.02] cursor-pointer"
+                            className="neu-btn px-2.5 py-1 rounded-lg text-xs font-medium text-[var(--color-primary)] flex items-center gap-1 cursor-pointer"
                             title="Edit Commercial Entry"
                           >
-                            <Pencil className="h-3.5 w-3.5 text-blue-500" />
+                            <Pencil className="h-3 w-3" />
                             <span>Edit</span>
                           </button>
 
                           <button
                             type="button"
                             onClick={() => openStatusModal(entry)}
-                            className="neu-btn-primary px-3.5 py-1.5 rounded-xl text-xs font-extrabold text-white flex items-center gap-1.5 shadow-sm hover:scale-[1.02] cursor-pointer"
+                            className="neu-btn-primary px-2.5 py-1 rounded-lg text-xs font-semibold text-black flex items-center gap-1 cursor-pointer"
                             title="Status"
                           >
-                            <Edit2 className="h-3.5 w-3.5" />
+                            <Edit2 className="h-3 w-3" />
                             <span>Status</span>
                           </button>
 
                           <button
                             type="button"
                             onClick={() => setDeletingEntry(entry)}
-                            className="h-8 w-8 neu-circle text-red-500 hover:scale-105 cursor-pointer flex items-center justify-center"
+                            className="h-7 w-7 neu-circle text-red-400 hover:text-red-300 cursor-pointer flex items-center justify-center"
                             title="Delete Commercial Entry"
                             aria-label="Delete Commercial Entry"
                           >

@@ -28,16 +28,16 @@ const categoryIcons: Record<FileCategory, typeof File> = {
 };
 
 const categoryColors: Record<FileCategory, string> = {
-  image: 'text-[#8A63D2] neu-circle',
-  video: 'text-[#3B82D0] neu-circle',
-  audio: 'text-[#A05CCB] neu-circle',
-  document: 'text-[#4D94E8] neu-circle',
-  pdf: 'text-[#D95C68] neu-circle',
-  spreadsheet: 'text-[#3FA76B] neu-circle',
-  presentation: 'text-[#E58C35] neu-circle',
-  archive: 'text-[#D69A2D] neu-circle',
-  code: 'text-[#64748B] neu-circle',
-  other: 'text-[#7A8798] neu-circle',
+  image: 'text-[var(--color-primary)] neu-circle',
+  video: 'text-[var(--color-primary)] neu-circle',
+  audio: 'text-[var(--color-primary)] neu-circle',
+  document: 'text-[var(--color-primary)] neu-circle',
+  pdf: 'text-[#FF4D4F] neu-circle',
+  spreadsheet: 'text-[#00E676] neu-circle',
+  presentation: 'text-[#FFB020] neu-circle',
+  archive: 'text-[#BDBDBD] neu-circle',
+  code: 'text-[var(--color-primary)] neu-circle',
+  other: 'text-[#BDBDBD] neu-circle',
 };
 
 interface FileIconProps {
@@ -52,15 +52,15 @@ export function FileIcon({ extension, size = 'md', className }: FileIconProps) {
   const colorClass = categoryColors[category];
 
   const sizeClasses = {
-    sm: 'h-8 w-8 rounded-xl',
-    md: 'h-10 w-10 rounded-2xl',
-    lg: 'h-14 w-14 rounded-3xl',
+    sm: 'h-7 w-7 rounded-lg',
+    md: 'h-9 w-9 rounded-lg',
+    lg: 'h-12 w-12 rounded-xl',
   };
 
   const iconSizes = {
-    sm: 'h-4 w-4',
-    md: 'h-5 w-5',
-    lg: 'h-7 w-7',
+    sm: 'h-3.5 w-3.5',
+    md: 'h-4 w-4',
+    lg: 'h-6 w-6',
   };
 
   return (

@@ -127,7 +127,8 @@ CREATE POLICY "Authenticated users can delete mid_finance_projects"
     TO authenticated
     USING (public.is_admin(auth.uid()) OR created_by = auth.uid() OR created_by IS NULL);
 
--- 6. Restore project_lead_entries RLS policies if dropped by CASCADE
+-- 6. Restore project_lead_entries grants and RLS policies if dropped by CASCADE
+GRANT ALL ON TABLE public.project_lead_entries TO authenticated;
 ALTER TABLE public.project_lead_entries ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "Users can select project_lead_entries" ON public.project_lead_entries;

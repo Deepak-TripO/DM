@@ -321,30 +321,30 @@ export function FreelanceLeadView({ task }: FreelanceLeadViewProps) {
       />
 
       {/* Main Container */}
-      <div className={`flex flex-1 flex-col min-w-0 transition-[margin] duration-200 ${sidebarOpen ? 'lg:ml-64' : 'ml-0'}`}>
+      <div className={`flex flex-1 flex-col min-w-0 transition-[margin] duration-200 ${sidebarOpen ? 'lg:ml-56' : 'ml-0'}`}>
         <Header onLogoClick={() => setSidebarOpen((prev) => !prev)} sidebarOpen={sidebarOpen} />
 
-        <main className="flex-1 space-y-6 p-4 md:p-6 max-w-7xl mx-auto w-full pb-24 lg:pb-6">
+        <main className="flex-1 space-y-4 p-3.5 md:p-5 max-w-7xl mx-auto w-full pb-20 lg:pb-6">
           {/* TAB 1: HOME */}
           {activeTab === 'home' && (
-            <div className="space-y-6">
+            <div className="space-y-4">
               {/* DESKTOP TOOLBAR (md and above) */}
-              <div className="hidden md:flex flex-row items-center justify-between gap-3">
-                <div className="flex flex-row items-center gap-3 flex-1 min-w-0">
+              <div className="hidden md:flex flex-row items-center justify-between gap-2.5">
+                <div className="flex flex-row items-center gap-2.5 flex-1 min-w-0">
                   {/* Search Bar */}
                   <div className="relative flex-1 min-w-[200px]">
-                    <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--color-text-tertiary)]" />
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[var(--color-text-tertiary)]" />
                     <input
                       type="text"
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       placeholder="Search Freelance Lead entries by Client Name, District, Area..."
-                      className="w-full rounded-xl neu-pressed pl-10 pr-8 py-2.5 text-xs font-bold text-[var(--color-text-primary)] focus:outline-none"
+                      className="w-full rounded-lg neu-input pl-9 pr-7 py-2 text-xs text-[var(--color-text-primary)] focus:outline-none"
                     />
                     {searchQuery && (
                       <button
                         onClick={() => setSearchQuery('')}
-                        className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-[var(--color-text-tertiary)] hover:text-[var(--color-text-primary)]"
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-[var(--color-text-tertiary)] hover:text-[var(--color-text-primary)]"
                         title="Clear search"
                       >
                         <X className="h-3.5 w-3.5" />
@@ -357,7 +357,7 @@ export function FreelanceLeadView({ task }: FreelanceLeadViewProps) {
                     <select
                       value={selectedStatus}
                       onChange={(e) => setSelectedStatus(e.target.value)}
-                      className="rounded-xl neu-pressed px-3.5 py-2.5 text-xs font-bold text-[var(--color-text-primary)] focus:outline-none bg-[var(--neu-bg)] cursor-pointer"
+                      className="rounded-lg neu-input px-3 py-2 text-xs font-medium text-[var(--color-text-primary)] focus:outline-none cursor-pointer"
                       aria-label="Filter by Status"
                     >
                       <option value="All">Status: All</option>
@@ -373,7 +373,7 @@ export function FreelanceLeadView({ task }: FreelanceLeadViewProps) {
                     <select
                       value={selectedDistrict}
                       onChange={(e) => setSelectedDistrict(e.target.value)}
-                      className="rounded-xl neu-pressed px-3.5 py-2.5 text-xs font-bold text-[var(--color-text-primary)] focus:outline-none bg-[var(--neu-bg)] cursor-pointer max-w-[180px] truncate"
+                      className="rounded-lg neu-input px-3 py-2 text-xs font-medium text-[var(--color-text-primary)] focus:outline-none cursor-pointer max-w-[180px] truncate"
                       aria-label="Filter by District"
                     >
                       <option value="All">District: All</option>
@@ -393,7 +393,7 @@ export function FreelanceLeadView({ task }: FreelanceLeadViewProps) {
                         setSelectedStatus('All');
                         setSelectedDistrict('All');
                       }}
-                      className="px-3 py-2.5 rounded-xl text-xs font-bold text-red-500 hover:bg-red-500/10 flex items-center justify-center gap-1 shrink-0 cursor-pointer"
+                      className="px-2.5 py-2 rounded-lg text-xs font-medium text-red-400 hover:bg-red-500/10 flex items-center justify-center gap-1 shrink-0 cursor-pointer"
                       title="Clear all filters"
                     >
                       <RotateCcw className="h-3.5 w-3.5" />
@@ -405,15 +405,15 @@ export function FreelanceLeadView({ task }: FreelanceLeadViewProps) {
                 {/* Entry Action */}
                 <button
                   onClick={() => setAddModalOpen(true)}
-                  className="neu-btn-primary px-6 py-2.5 rounded-xl text-xs font-extrabold text-white flex items-center justify-center gap-2 shadow-md shrink-0 hover:scale-[1.02] cursor-pointer"
+                  className="neu-btn-primary px-4 py-2 rounded-lg text-xs font-semibold text-black flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
                 >
-                  <Plus className="h-4 w-4" />
+                  <Plus className="h-3.5 w-3.5" />
                   <span>Entry</span>
                 </button>
               </div>
 
               {/* MOBILE TOOLBAR (screens < md) */}
-              <div className="flex md:hidden flex-col gap-2.5">
+              <div className="flex md:hidden flex-col gap-2">
                 {/* Row 1: Search Bar + Entry Button */}
                 <div className="flex items-center gap-2">
                   <div className="relative flex-1 min-w-0">
@@ -423,12 +423,12 @@ export function FreelanceLeadView({ task }: FreelanceLeadViewProps) {
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       placeholder="Search Freelance Lead..."
-                      className="w-full rounded-xl neu-pressed pl-8 pr-7 py-2 text-xs font-bold text-[var(--color-text-primary)] focus:outline-none"
+                      className="w-full rounded-lg neu-input pl-8 pr-7 py-2 text-xs text-[var(--color-text-primary)] focus:outline-none"
                     />
                     {searchQuery && (
                       <button
                         onClick={() => setSearchQuery('')}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-[var(--color-text-tertiary)]"
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-[var(--color-text-tertiary)]"
                       >
                         <X className="h-3 w-3" />
                       </button>
@@ -437,7 +437,7 @@ export function FreelanceLeadView({ task }: FreelanceLeadViewProps) {
 
                   <button
                     onClick={() => setAddModalOpen(true)}
-                    className="neu-btn-primary px-3.5 py-2 rounded-xl text-xs font-extrabold text-white flex items-center justify-center gap-1.5 shadow-sm shrink-0 cursor-pointer"
+                    className="neu-btn-primary px-3.5 py-2 rounded-lg text-xs font-semibold text-black flex items-center justify-center gap-1 shrink-0 cursor-pointer"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     <span>Entry</span>
@@ -449,7 +449,7 @@ export function FreelanceLeadView({ task }: FreelanceLeadViewProps) {
                   <select
                     value={selectedStatus}
                     onChange={(e) => setSelectedStatus(e.target.value)}
-                    className="flex-1 rounded-xl neu-pressed px-2.5 py-2 text-[11px] font-bold text-[var(--color-text-primary)] focus:outline-none bg-[var(--neu-bg)] cursor-pointer truncate"
+                    className="flex-1 rounded-lg neu-input px-2.5 py-1.5 text-xs text-[var(--color-text-primary)] focus:outline-none cursor-pointer truncate"
                     aria-label="Filter by Status"
                   >
                     <option value="All">Status: All</option>
@@ -462,7 +462,7 @@ export function FreelanceLeadView({ task }: FreelanceLeadViewProps) {
                   <select
                     value={selectedDistrict}
                     onChange={(e) => setSelectedDistrict(e.target.value)}
-                    className="flex-1 rounded-xl neu-pressed px-2.5 py-2 text-[11px] font-bold text-[var(--color-text-primary)] focus:outline-none bg-[var(--neu-bg)] cursor-pointer truncate"
+                    className="flex-1 rounded-lg neu-input px-2.5 py-1.5 text-xs text-[var(--color-text-primary)] focus:outline-none cursor-pointer truncate"
                     aria-label="Filter by District"
                   >
                     <option value="All">District: All</option>
@@ -480,7 +480,7 @@ export function FreelanceLeadView({ task }: FreelanceLeadViewProps) {
                         setSelectedStatus('All');
                         setSelectedDistrict('All');
                       }}
-                      className="px-2 py-2 rounded-xl text-[11px] font-extrabold text-red-500 hover:bg-red-500/10 shrink-0 cursor-pointer"
+                      className="px-2 py-1.5 rounded-lg text-xs text-red-400 hover:bg-red-500/10 shrink-0 cursor-pointer"
                       title="Clear filters"
                     >
                       <RotateCcw className="h-3.5 w-3.5" />
@@ -491,9 +491,9 @@ export function FreelanceLeadView({ task }: FreelanceLeadViewProps) {
 
               {/* Freelance Lead Entries Listing */}
               {loadingEntries ? (
-                <div className="space-y-3">
+                <div className="space-y-2.5">
                   {Array.from({ length: 4 }).map((_, i) => (
-                    <div key={i} className="h-20 rounded-2xl neu-card animate-pulse" />
+                    <div key={i} className="h-16 rounded-xl neu-card animate-pulse" />
                   ))}
                 </div>
               ) : filteredEntries.length === 0 ? (
@@ -511,7 +511,7 @@ export function FreelanceLeadView({ task }: FreelanceLeadViewProps) {
                   }
                 />
               ) : (
-                <div className="space-y-3">
+                <div className="space-y-2.5">
                   {filteredEntries.map((entry) => {
                     const hasUpdateInfo = !!(entry.status || entry.approach_date || entry.short_notes || entry.contact_person);
                     const isStarred = starredEntryIds.includes(entry.id);
@@ -519,40 +519,40 @@ export function FreelanceLeadView({ task }: FreelanceLeadViewProps) {
                     return (
                       <div
                         key={entry.id}
-                        className="rounded-2xl neu-pressed p-3.5 md:p-5 space-y-2.5 transition-all hover:bg-[var(--color-surface-secondary)]/50"
+                        className="rounded-xl neu-card p-3.5 space-y-2 transition-colors"
                       >
                         {/* Header Row */}
-                        <div className="flex items-start justify-between gap-2 border-b border-[var(--color-border-light)]/20 pb-2.5">
-                          <div className="space-y-0.5 min-w-0 flex-1">
+                        <div className="flex items-start justify-between gap-2 border-b border-[var(--color-border-light)] pb-2">
+                          <div className="space-y-1 min-w-0 flex-1">
                             <div className="flex items-center gap-2 flex-wrap">
-                              <h4 className="text-xs md:text-base font-extrabold text-[var(--color-text-primary)] truncate">
+                              <h4 className="text-sm font-semibold text-[var(--color-text-primary)] truncate">
                                 {entry.hotel_name}
                               </h4>
                               {entry.status && (
                                 <span
-                                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] md:text-[11px] font-black border ${
+                                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium border ${
                                     entry.status === 'Pending'
-                                      ? 'bg-red-500/10 text-red-500 border-red-500/30'
+                                      ? 'bg-red-500/10 text-red-400 border-red-500/30'
                                       : entry.status === 'No Response'
-                                      ? 'bg-amber-500/10 text-amber-500 border-amber-500/30'
+                                      ? 'bg-amber-500/10 text-amber-400 border-amber-500/30'
                                       : entry.status === 'Complete'
-                                      ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/30'
+                                      ? 'bg-[#00E676]/10 text-[#00E676] border-[#00E676]/30'
                                       : entry.status === 'Follow up'
-                                      ? 'bg-pink-500/10 text-pink-500 border-pink-500/30'
-                                      : 'bg-gray-500/10 text-[var(--color-text-tertiary)] border-gray-500/20'
+                                      ? 'bg-[var(--color-primary)]/10 text-[var(--color-primary)] border-[var(--color-primary)]/30'
+                                      : 'bg-[#141414] text-[#BDBDBD] border-[#252525]'
                                   }`}
                                 >
                                   <span
                                     className={`h-1.5 w-1.5 rounded-full ${
                                       entry.status === 'Pending'
-                                        ? 'bg-red-500'
+                                        ? 'bg-red-400'
                                         : entry.status === 'No Response'
-                                        ? 'bg-amber-500'
+                                        ? 'bg-amber-400'
                                         : entry.status === 'Complete'
-                                        ? 'bg-emerald-500'
+                                        ? 'bg-[#00E676]'
                                         : entry.status === 'Follow up'
-                                        ? 'bg-pink-500'
-                                        : 'bg-gray-400'
+                                        ? 'bg-[var(--color-primary)]'
+                                        : 'bg-[#737373]'
                                     }`}
                                   />
                                   {entry.status}
@@ -560,16 +560,16 @@ export function FreelanceLeadView({ task }: FreelanceLeadViewProps) {
                               )}
                             </div>
 
-                            <div className="flex items-center gap-2 text-[11px] md:text-xs font-bold text-[var(--color-text-secondary)] flex-wrap">
-                              <span>District: <strong className="text-[var(--color-text-primary)]">{entry.district}</strong></span>
+                            <div className="flex items-center gap-2 text-xs text-[var(--color-text-secondary)] flex-wrap">
+                              <span>District: <strong className="text-[var(--color-text-primary)] font-medium">{entry.district}</strong></span>
                               &middot;
-                              <span>Area: <strong className="text-[var(--color-text-primary)]">{entry.area}</strong></span>
+                              <span>Area: <strong className="text-[var(--color-text-primary)] font-medium">{entry.area}</strong></span>
                               {entry.phone_number && (
                                 <>
                                   &middot;
                                   <a
                                     href={`tel:${entry.phone_number}`}
-                                    className="text-emerald-500 hover:underline flex items-center gap-1 font-bold"
+                                    className="text-[var(--color-primary)] hover:underline flex items-center gap-1 font-medium"
                                     title="Call Phone Number"
                                   >
                                     <Phone className="h-3 w-3" />
@@ -584,7 +584,7 @@ export function FreelanceLeadView({ task }: FreelanceLeadViewProps) {
                                     href={entry.location_link}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="text-blue-500 hover:underline flex items-center gap-1 font-bold"
+                                    className="text-[var(--color-primary)] hover:underline flex items-center gap-1 font-medium"
                                   >
                                     Map <ExternalLink className="h-3 w-3" />
                                   </a>
@@ -594,24 +594,24 @@ export function FreelanceLeadView({ task }: FreelanceLeadViewProps) {
                           </div>
 
                           {/* DESKTOP ACTION CONTROLS (screens >= md) */}
-                          <div className="hidden md:flex items-center gap-2 shrink-0 self-center">
+                          <div className="hidden md:flex items-center gap-1.5 shrink-0 self-center">
                             <button
                               onClick={() => toggleStarEntry(entry.id)}
-                              className={`h-8 w-8 neu-circle flex items-center justify-center cursor-pointer transition-transform hover:scale-105 ${
-                                isStarred ? 'text-amber-500' : 'text-[var(--color-text-tertiary)]'
+                              className={`h-7 w-7 neu-circle flex items-center justify-center cursor-pointer ${
+                                isStarred ? 'text-amber-400' : 'text-[var(--color-text-tertiary)]'
                               }`}
                               title={isStarred ? 'Unstar Entry' : 'Star Entry'}
                             >
-                              <Star className={`h-3.5 w-3.5 ${isStarred ? 'fill-amber-500 text-amber-500' : ''}`} />
+                              <Star className={`h-3.5 w-3.5 ${isStarred ? 'fill-amber-400 text-amber-400' : ''}`} />
                             </button>
 
                             {canModifyFreelanceLead && (
                               <button
                                 onClick={() => handleOpenEditModal(entry)}
-                                className="neu-btn px-3 py-1.5 rounded-xl text-xs font-extrabold text-[var(--color-text-primary)] flex items-center gap-1.5 shadow-xs hover:scale-[1.02] cursor-pointer"
+                                className="neu-btn px-2.5 py-1 rounded-lg text-xs font-medium text-[var(--color-primary)] flex items-center gap-1 cursor-pointer"
                                 title="Edit Entry Details"
                               >
-                                <Pencil className="h-3.5 w-3.5 text-blue-500" />
+                                <Pencil className="h-3 w-3" />
                                 Edit
                               </button>
                             )}
@@ -619,10 +619,10 @@ export function FreelanceLeadView({ task }: FreelanceLeadViewProps) {
                             {canModifyFreelanceLead && (
                               <button
                                 onClick={() => handleOpenUpdateModal(entry)}
-                                className="neu-btn-primary px-3.5 py-1.5 rounded-xl text-xs font-extrabold text-white flex items-center gap-1.5 shadow-sm hover:scale-[1.02] cursor-pointer"
+                                className="neu-btn-primary px-2.5 py-1 rounded-lg text-xs font-semibold text-black flex items-center gap-1 cursor-pointer"
                                 title="Update Status & Notes"
                               >
-                                <Edit2 className="h-3.5 w-3.5" />
+                                <Edit2 className="h-3 w-3" />
                                 Update
                               </button>
                             )}
@@ -630,7 +630,7 @@ export function FreelanceLeadView({ task }: FreelanceLeadViewProps) {
                             {canModifyFreelanceLead && (
                               <button
                                 onClick={() => softDeleteEntryMutation.mutate(entry.id)}
-                                className="h-8 w-8 neu-circle text-red-500 hover:scale-105 cursor-pointer flex items-center justify-center"
+                                className="h-7 w-7 neu-circle text-red-400 cursor-pointer flex items-center justify-center"
                                 title="Delete Entry"
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
@@ -643,11 +643,11 @@ export function FreelanceLeadView({ task }: FreelanceLeadViewProps) {
                             <button
                               onClick={() => toggleStarEntry(entry.id)}
                               className={`h-7 w-7 neu-circle flex items-center justify-center cursor-pointer ${
-                                isStarred ? 'text-amber-500' : 'text-[var(--color-text-tertiary)]'
+                                isStarred ? 'text-amber-400' : 'text-[var(--color-text-tertiary)]'
                               }`}
                               title={isStarred ? 'Unstar Entry' : 'Star Entry'}
                             >
-                              <Star className={`h-3.5 w-3.5 ${isStarred ? 'fill-amber-500 text-amber-500' : ''}`} />
+                              <Star className={`h-3.5 w-3.5 ${isStarred ? 'fill-amber-400 text-amber-400' : ''}`} />
                             </button>
 
                             <div className="relative">
@@ -660,7 +660,7 @@ export function FreelanceLeadView({ task }: FreelanceLeadViewProps) {
                                 title="Actions menu"
                                 aria-label="Actions menu"
                               >
-                                <MoreVertical className="h-4 w-4" />
+                                <MoreVertical className="h-3.5 w-3.5" />
                               </button>
 
                               {/* Three-Dot Popover Menu */}
@@ -670,7 +670,7 @@ export function FreelanceLeadView({ task }: FreelanceLeadViewProps) {
                                     className="fixed inset-0 z-30"
                                     onClick={() => setMobileMenuEntryId(null)}
                                   />
-                                  <div className="absolute right-0 top-8 z-40 w-36 rounded-2xl neu-modal p-1.5 shadow-2xl border border-[var(--color-border-light)]/60 animate-in fade-in zoom-in-95 duration-150">
+                                  <div className="absolute right-0 top-8 z-40 w-36 rounded-xl neu-dropdown p-1.5 border border-[var(--color-border-light)]">
                                     {canModifyFreelanceLead ? (
                                       <div className="space-y-0.5">
                                         <button
@@ -678,9 +678,9 @@ export function FreelanceLeadView({ task }: FreelanceLeadViewProps) {
                                             setMobileMenuEntryId(null);
                                             handleOpenEditModal(entry);
                                           }}
-                                          className="w-full flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold text-[var(--color-text-primary)] hover:bg-[var(--neu-bg)] transition-colors cursor-pointer text-left"
+                                          className="w-full flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-primary)]/10 transition-colors cursor-pointer text-left"
                                         >
-                                          <Pencil className="h-3.5 w-3.5 text-blue-500 shrink-0" />
+                                          <Pencil className="h-3.5 w-3.5 text-[var(--color-primary)] shrink-0" />
                                           <span>Edit</span>
                                         </button>
                                         <button
@@ -688,9 +688,9 @@ export function FreelanceLeadView({ task }: FreelanceLeadViewProps) {
                                             setMobileMenuEntryId(null);
                                             handleOpenUpdateModal(entry);
                                           }}
-                                          className="w-full flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold text-[var(--color-text-primary)] hover:bg-[var(--neu-bg)] transition-colors cursor-pointer text-left"
+                                          className="w-full flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-primary)]/10 transition-colors cursor-pointer text-left"
                                         >
-                                          <Edit2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
+                                          <Edit2 className="h-3.5 w-3.5 text-[#00E676] shrink-0" />
                                           <span>Update</span>
                                         </button>
                                         <button
@@ -698,14 +698,14 @@ export function FreelanceLeadView({ task }: FreelanceLeadViewProps) {
                                             setMobileMenuEntryId(null);
                                             softDeleteEntryMutation.mutate(entry.id);
                                           }}
-                                          className="w-full flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold text-red-500 hover:bg-red-500/10 transition-colors cursor-pointer text-left"
+                                          className="w-full flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer text-left"
                                         >
-                                          <Trash2 className="h-3.5 w-3.5 text-red-500 shrink-0" />
+                                          <Trash2 className="h-3.5 w-3.5 text-red-400 shrink-0" />
                                           <span>Delete</span>
                                         </button>
                                       </div>
                                     ) : (
-                                      <div className="px-3 py-2 text-[11px] font-semibold text-[var(--color-text-tertiary)] text-center">
+                                      <div className="px-2.5 py-1.5 text-[11px] text-[var(--color-text-tertiary)] text-center">
                                         No admin actions
                                       </div>
                                     )}
@@ -718,25 +718,25 @@ export function FreelanceLeadView({ task }: FreelanceLeadViewProps) {
 
                         {/* Extended Update Info */}
                         {hasUpdateInfo && (
-                          <div className="pt-1 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-[11px] md:text-xs font-semibold text-[var(--color-text-secondary)] bg-[var(--neu-bg)]/40 p-2.5 rounded-xl border border-[var(--color-border-light)]/30 flex-wrap">
+                          <div className="pt-1 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-[var(--color-text-secondary)] bg-[#141414] p-2.5 rounded-lg border border-[#252525] flex-wrap">
                             {entry.contact_person && (
                               <div className="flex items-center gap-1.5">
-                                <User className="h-3.5 w-3.5 text-blue-500" />
-                                <span>Contact Person: <strong className="text-[var(--color-text-primary)]">{entry.contact_person}</strong></span>
+                                <User className="h-3 w-3 text-[var(--color-primary)]" />
+                                <span>Contact Person: <strong className="text-[var(--color-text-primary)] font-medium">{entry.contact_person}</strong></span>
                               </div>
                             )}
 
                             {entry.approach_date && (
                               <div className="flex items-center gap-1.5">
-                                <Calendar className="h-3.5 w-3.5 text-purple-500" />
-                                <span>Approach Date: <strong className="text-[var(--color-text-primary)]">{formatDate(entry.approach_date)}</strong></span>
+                                <Calendar className="h-3 w-3 text-[var(--color-primary)]" />
+                                <span>Approach Date: <strong className="text-[var(--color-text-primary)] font-medium">{formatDate(entry.approach_date)}</strong></span>
                               </div>
                             )}
 
                             {entry.short_notes && (
                               <div className="flex items-center gap-1.5 flex-1 min-w-0">
-                                <FileText className="h-3.5 w-3.5 text-amber-500 shrink-0" />
-                                <span className="truncate">Notes: <strong className="text-[var(--color-text-primary)]">{entry.short_notes}</strong></span>
+                                <FileText className="h-3 w-3 text-[var(--color-primary)] shrink-0" />
+                                <span className="truncate">Notes: <strong className="text-[var(--color-text-primary)] font-medium">{entry.short_notes}</strong></span>
                               </div>
                             )}
                           </div>
@@ -751,48 +751,47 @@ export function FreelanceLeadView({ task }: FreelanceLeadViewProps) {
 
           {/* TAB 2: MY FILES */}
           {activeTab === 'files' && (
-            <div className="space-y-6">
+            <div className="space-y-4">
               <div className="flex items-center justify-between gap-3">
-                <div>
-                  <h1 className="hidden md:block text-2xl font-black text-[var(--color-text-primary)]">Freelance Lead Files</h1>
-                  <p className="hidden md:block text-xs font-semibold text-[var(--color-text-secondary)] mt-1">Files stored under Freelance Lead</p>
-                  <h1 className="block md:hidden text-xl font-black text-[var(--color-text-primary)]">My Files</h1>
-                </div>
+                <h1 className="text-base md:text-lg font-semibold text-[var(--color-text-primary)]">
+                  <span className="hidden md:inline">Freelance Lead Files</span>
+                  <span className="md:hidden">My Files</span>
+                </h1>
 
                 <div className="flex items-center gap-2">
                   {/* Grid View & List View Mode Toggle Button */}
-                  <div className="flex rounded-xl neu-pressed p-1 gap-1">
+                  <div className="flex rounded-lg neu-pressed p-0.5 gap-0.5">
                     <button
                       onClick={() => setFilesViewMode('grid')}
-                      className={`rounded-lg p-1.5 transition-all cursor-pointer ${
+                      className={`rounded-md p-1.5 transition-colors cursor-pointer ${
                         filesViewMode === 'grid'
-                          ? 'neu-active text-[var(--color-primary)] font-bold'
+                          ? 'neu-active text-[var(--color-primary)]'
                           : 'text-[var(--color-text-tertiary)] hover:text-[var(--color-text-primary)]'
                       }`}
                       title="Grid View"
                       aria-label="Grid view"
                     >
-                      <Grid3X3 className="h-4 w-4" />
+                      <Grid3X3 className="h-3.5 w-3.5" />
                     </button>
                     <button
                       onClick={() => setFilesViewMode('list')}
-                      className={`rounded-lg p-1.5 transition-all cursor-pointer ${
+                      className={`rounded-md p-1.5 transition-colors cursor-pointer ${
                         filesViewMode === 'list'
-                          ? 'neu-active text-[var(--color-primary)] font-bold'
+                          ? 'neu-active text-[var(--color-primary)]'
                           : 'text-[var(--color-text-tertiary)] hover:text-[var(--color-text-primary)]'
                       }`}
                       title="List View"
                       aria-label="List view"
                     >
-                      <List className="h-4 w-4" />
+                      <List className="h-3.5 w-3.5" />
                     </button>
                   </div>
 
                   <button
                     onClick={() => setUploadOpen(true)}
-                    className="neu-btn-primary px-3 py-1.5 md:px-4 md:py-2.5 rounded-lg md:rounded-xl text-xs font-extrabold text-white flex items-center gap-1.5 md:gap-2 cursor-pointer shadow-md shrink-0"
+                    className="neu-btn-primary px-3.5 py-2 rounded-lg text-xs font-semibold text-black flex items-center gap-1.5 cursor-pointer shrink-0"
                   >
-                    <Plus className="h-3.5 w-3.5 md:h-4 md:w-4" />
+                    <Plus className="h-3.5 w-3.5" />
                     <span>Upload File</span>
                   </button>
                 </div>
@@ -802,42 +801,42 @@ export function FreelanceLeadView({ task }: FreelanceLeadViewProps) {
                 <EmptyState icon={FolderOpen} title="No files in Freelance Lead" description="Upload a file to Freelance Lead to get started." />
               ) : filesViewMode === 'grid' ? (
                 /* GRID VIEW (Cards) */
-                <div className="grid grid-cols-2 gap-4 md:grid-cols-4 lg:grid-cols-5">
+                <div className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-5">
                   {files.map((file) => (
-                    <div key={file.id} className="rounded-2xl neu-card p-4 relative group">
+                    <div key={file.id} className="rounded-xl neu-card p-3 relative group">
                       {/* Top Right Actions: Star & Delete */}
-                      <div className="absolute top-3 right-3 z-10 flex items-center gap-1.5">
+                      <div className="absolute top-2.5 right-2.5 z-10 flex items-center gap-1.5">
                         <button
                           onClick={() => toggleStarFileMutation.mutate({ fileId: file.id, starred: !file.is_starred })}
                           className={`cursor-pointer ${
-                            file.is_starred ? 'text-amber-500' : 'text-[var(--color-text-tertiary)] hover:text-amber-500'
+                            file.is_starred ? 'text-amber-400' : 'text-[var(--color-text-tertiary)] hover:text-amber-400'
                           }`}
                           title={file.is_starred ? 'Unstar File' : 'Star File'}
                         >
-                          <Star className={`h-4 w-4 ${file.is_starred ? 'fill-amber-500 text-amber-500' : ''}`} />
+                          <Star className={`h-3.5 w-3.5 ${file.is_starred ? 'fill-amber-400 text-amber-400' : ''}`} />
                         </button>
 
                         <button
                           onClick={() => softDeleteFileMutation.mutate(file.id)}
-                          className="text-red-500 hover:text-red-600 cursor-pointer p-0.5"
+                          className="text-red-400 hover:text-red-300 cursor-pointer p-0.5"
                           title="Delete File"
                         >
-                          <Trash2 className="h-4 w-4 text-red-500" />
+                          <Trash2 className="h-3.5 w-3.5" />
                         </button>
                       </div>
 
-                      <div onClick={() => setPreviewFile(file)} className="cursor-pointer mb-3 flex h-24 items-center justify-center rounded-xl neu-pressed">
+                      <div onClick={() => setPreviewFile(file)} className="cursor-pointer mb-2.5 flex h-20 items-center justify-center rounded-lg neu-pressed">
                         <FileIcon extension={file.extension} size="lg" />
                       </div>
-                      <p className="truncate text-xs font-extrabold text-[var(--color-text-primary)]">{file.name}</p>
-                      <p className="text-[10px] font-semibold text-[var(--color-text-tertiary)] mt-1">{formatBytes(file.size_bytes)}</p>
+                      <p className="truncate text-xs font-medium text-[var(--color-text-primary)]">{file.name}</p>
+                      <p className="text-[11px] text-[var(--color-text-tertiary)] mt-0.5">{formatBytes(file.size_bytes)}</p>
                     </div>
                   ))}
                 </div>
               ) : (
                 /* LIST VIEW */
-                <div className="rounded-2xl neu-card p-2 space-y-1">
-                  <div className="flex items-center gap-3 px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-[var(--color-text-tertiary)] border-b border-[var(--color-border-light)]/40">
+                <div className="rounded-xl neu-card p-2 space-y-1">
+                  <div className="flex items-center gap-3 px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-tertiary)] border-b border-[var(--color-border-light)]">
                     <span className="w-8" />
                     <span className="flex-1">Name</span>
                     <span className="hidden w-24 md:block">Size</span>
@@ -847,34 +846,34 @@ export function FreelanceLeadView({ task }: FreelanceLeadViewProps) {
                   {files.map((file) => (
                     <div
                       key={file.id}
-                      className="group flex items-center gap-3 rounded-xl px-4 py-3 transition-all neu-pressed"
+                      className="group flex items-center gap-3 rounded-lg px-3 py-2 transition-colors neu-pressed"
                     >
                       <div onClick={() => setPreviewFile(file)} className="flex flex-1 items-center gap-3 text-left min-w-0 cursor-pointer">
                         <FileIcon extension={file.extension} size="sm" />
-                        <span className="flex-1 truncate text-xs font-extrabold text-[var(--color-text-primary)]">
+                        <span className="flex-1 truncate text-xs font-medium text-[var(--color-text-primary)]">
                           {file.name}
                         </span>
-                        <span className="hidden w-24 text-[10px] font-semibold text-[var(--color-text-tertiary)] md:block">{formatBytes(file.size_bytes)}</span>
-                        <span className="hidden w-32 text-[10px] font-semibold text-[var(--color-text-tertiary)] md:block">{formatRelativeTime(file.updated_at)}</span>
+                        <span className="hidden w-24 text-[11px] text-[var(--color-text-tertiary)] md:block">{formatBytes(file.size_bytes)}</span>
+                        <span className="hidden w-32 text-[11px] text-[var(--color-text-tertiary)] md:block">{formatRelativeTime(file.updated_at)}</span>
                       </div>
 
-                      <div className="flex items-center gap-2 shrink-0">
+                      <div className="flex items-center gap-1.5 shrink-0">
                         <button
                           onClick={() => toggleStarFileMutation.mutate({ fileId: file.id, starred: !file.is_starred })}
                           className={`cursor-pointer ${
-                            file.is_starred ? 'text-amber-500' : 'text-[var(--color-text-tertiary)] hover:text-amber-500'
+                            file.is_starred ? 'text-amber-400' : 'text-[var(--color-text-tertiary)] hover:text-amber-400'
                           }`}
                           title={file.is_starred ? 'Unstar File' : 'Star File'}
                         >
-                          <Star className={`h-4 w-4 ${file.is_starred ? 'fill-amber-500 text-amber-500' : ''}`} />
+                          <Star className={`h-3.5 w-3.5 ${file.is_starred ? 'fill-amber-400 text-amber-400' : ''}`} />
                         </button>
 
                         <button
                           onClick={() => softDeleteFileMutation.mutate(file.id)}
-                          className="text-red-500 hover:text-red-600 cursor-pointer flex items-center justify-center h-7 w-7 neu-circle"
+                          className="text-red-400 hover:text-red-300 cursor-pointer flex items-center justify-center h-7 w-7 neu-circle"
                           title="Delete File"
                         >
-                          <Trash2 className="h-3.5 w-3.5 text-red-500" />
+                          <Trash2 className="h-3.5 w-3.5" />
                         </button>
                       </div>
                     </div>
@@ -886,102 +885,95 @@ export function FreelanceLeadView({ task }: FreelanceLeadViewProps) {
 
           {/* TAB 3: STARRED */}
           {activeTab === 'starred' && (
-            <div className="space-y-6">
-              <div>
-                <h1 className="hidden md:block text-2xl font-black text-[var(--color-text-primary)]">
-                  Freelance Lead Starred
-                </h1>
-                <p className="hidden md:block text-xs font-semibold text-[var(--color-text-secondary)] mt-1">
-                  Starred entries and files in Freelance Lead
-                </p>
-                <h1 className="block md:hidden text-xl font-black text-[var(--color-text-primary)]">
-                  Starred
-                </h1>
-              </div>
+            <div className="space-y-4">
+              <h1 className="text-base md:text-lg font-semibold text-[var(--color-text-primary)]">
+                <span className="hidden md:inline">Freelance Lead Starred</span>
+                <span className="md:hidden">Starred</span>
+              </h1>
 
               {starredEntries.length === 0 && starredFiles.length === 0 ? (
                 <EmptyState icon={Star} title="No starred items in Freelance Lead" description="Star entries or files for quick access." />
               ) : (
-                <div className="space-y-6">
+                <div className="space-y-4">
                   {starredEntries.length > 0 && (
-                    <div className="space-y-3">
-                      <h3 className="text-xs font-extrabold text-[var(--color-text-secondary)] uppercase">Starred Entries</h3>
+                    <div className="space-y-2.5">
+                      <h3 className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase">Starred Entries</h3>
                       {starredEntries.map((entry) => (
-                        <div key={entry.id} className="rounded-2xl neu-pressed p-4 md:p-5 space-y-3">
-                          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-[var(--color-border-light)]/20 pb-3">
+                        <div key={entry.id} className="rounded-xl neu-card p-3.5 space-y-2.5">
+                          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 border-b border-[var(--color-border-light)] pb-2.5">
                             <div className="space-y-1">
-                              <div className="flex items-center gap-2.5 flex-wrap">
-                                <h4 className="text-sm md:text-base font-extrabold text-[var(--color-text-primary)]">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <h4 className="text-sm font-semibold text-[var(--color-text-primary)]">
                                   {entry.hotel_name}
                                 </h4>
                                 {entry.status && (
                                   <span
-                                    className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-black border ${
+                                    className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-medium border ${
                                       entry.status === 'Pending'
-                                        ? 'bg-red-500/10 text-red-500 border-red-500/30'
+                                        ? 'bg-red-500/10 text-red-400 border-red-500/30'
                                         : entry.status === 'No Response'
-                                        ? 'bg-amber-500/10 text-amber-500 border-amber-500/30'
+                                        ? 'bg-amber-500/10 text-amber-400 border-amber-500/30'
                                         : entry.status === 'Complete'
-                                        ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/30'
+                                        ? 'bg-[#00E676]/10 text-[#00E676] border-[#00E676]/30'
                                         : entry.status === 'Follow up'
-                                        ? 'bg-pink-500/10 text-pink-500 border-pink-500/30'
-                                        : 'bg-gray-500/10 text-[var(--color-text-tertiary)] border-gray-500/20'
+                                        ? 'bg-[var(--color-primary)]/10 text-[var(--color-primary)] border-[var(--color-primary)]/30'
+                                        : 'bg-[#141414] text-[#BDBDBD] border-[#252525]'
                                     }`}
                                   >
                                     <span
                                       className={`h-1.5 w-1.5 rounded-full ${
                                         entry.status === 'Pending'
-                                          ? 'bg-red-500'
+                                          ? 'bg-red-400'
                                           : entry.status === 'No Response'
-                                          ? 'bg-amber-500'
+                                          ? 'bg-amber-400'
                                           : entry.status === 'Complete'
-                                          ? 'bg-emerald-500'
+                                          ? 'bg-[#00E676]'
                                           : entry.status === 'Follow up'
-                                          ? 'bg-pink-500'
-                                          : 'bg-gray-400'
+                                          ? 'bg-[var(--color-primary)]'
+                                          : 'bg-[#737373]'
                                       }`}
                                     />
                                     {entry.status}
                                   </span>
                                 )}
                               </div>
-                              <div className="flex items-center gap-3 text-xs font-bold text-[var(--color-text-secondary)] flex-wrap">
-                                <span>District: <strong className="text-[var(--color-text-primary)]">{entry.district}</strong></span>
+                              <div className="flex items-center gap-2.5 text-xs text-[var(--color-text-secondary)] flex-wrap">
+                                <span>District: <strong className="text-[var(--color-text-primary)] font-medium">{entry.district}</strong></span>
                                 &middot;
-                                <span>Area: <strong className="text-[var(--color-text-primary)]">{entry.area}</strong></span>
+                                <span>Area: <strong className="text-[var(--color-text-primary)] font-medium">{entry.area}</strong></span>
                               </div>
                             </div>
-                            <div className="flex items-center gap-2">
+                            <div className="flex items-center gap-1.5">
                               <button
                                 onClick={() => toggleStarEntry(entry.id)}
-                                className="h-8 w-8 neu-circle text-amber-500 flex items-center justify-center cursor-pointer"
+                                className="h-7 w-7 neu-circle text-amber-400 flex items-center justify-center cursor-pointer"
                                 title="Unstar Entry"
                               >
-                                <Star className="h-3.5 w-3.5 fill-amber-500" />
+                                <Star className="h-3.5 w-3.5 fill-amber-400" />
                               </button>
                               {canModifyFreelanceLead && (
                                 <button
                                   onClick={() => handleOpenEditModal(entry)}
-                                  className="neu-btn px-3 py-1.5 rounded-xl text-xs font-extrabold text-[var(--color-text-primary)] flex items-center gap-1.5 shadow-xs hover:scale-[1.02] cursor-pointer"
+                                  className="neu-btn px-2.5 py-1 rounded-lg text-xs font-medium text-[var(--color-primary)] flex items-center gap-1 cursor-pointer"
                                   title="Edit Entry Details"
                                 >
-                                  <Pencil className="h-3.5 w-3.5 text-blue-500" />
+                                  <Pencil className="h-3 w-3" />
                                   Edit
                                 </button>
                               )}
                               {canModifyFreelanceLead && (
                                 <button
                                   onClick={() => handleOpenUpdateModal(entry)}
-                                  className="neu-btn-primary px-3.5 py-1.5 rounded-xl text-xs font-extrabold text-white flex items-center gap-1.5 shadow-sm hover:scale-[1.02] cursor-pointer"
+                                  className="neu-btn-primary px-2.5 py-1 rounded-lg text-xs font-semibold text-black flex items-center gap-1 cursor-pointer"
                                 >
-                                  <Edit2 className="h-3.5 w-3.5" />
+                                  <Edit2 className="h-3 w-3" />
                                   Update
                                 </button>
                               )}
                               {canModifyFreelanceLead && (
                                 <button
                                   onClick={() => softDeleteEntryMutation.mutate(entry.id)}
-                                  className="h-8 w-8 neu-circle text-red-500 hover:scale-105 cursor-pointer flex items-center justify-center"
+                                  className="h-7 w-7 neu-circle text-red-400 cursor-pointer flex items-center justify-center"
                                   title="Delete Entry"
                                 >
                                   <Trash2 className="h-3.5 w-3.5" />
@@ -995,23 +987,23 @@ export function FreelanceLeadView({ task }: FreelanceLeadViewProps) {
                   )}
 
                   {starredFiles.length > 0 && (
-                    <div className="space-y-3">
-                      <h3 className="text-xs font-extrabold text-[var(--color-text-secondary)] uppercase">Starred Files</h3>
-                      <div className="grid grid-cols-2 gap-4 md:grid-cols-4 lg:grid-cols-5">
+                    <div className="space-y-2.5">
+                      <h3 className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase">Starred Files</h3>
+                      <div className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-5">
                         {starredFiles.map((file) => (
-                          <div key={file.id} className="rounded-2xl neu-card p-4 relative">
+                          <div key={file.id} className="rounded-xl neu-card p-3 relative">
                             <button
                               onClick={() => toggleStarFileMutation.mutate({ fileId: file.id, starred: false })}
-                              className="absolute top-3 right-3 text-amber-500 z-10 cursor-pointer"
+                              className="absolute top-2.5 right-2.5 text-amber-400 z-10 cursor-pointer"
                               title="Unstar File"
                             >
-                              <Star className="h-4 w-4 fill-amber-500" />
+                              <Star className="h-3.5 w-3.5 fill-amber-400" />
                             </button>
-                            <div onClick={() => setPreviewFile(file)} className="cursor-pointer mb-3 flex h-24 items-center justify-center rounded-xl neu-pressed">
+                            <div onClick={() => setPreviewFile(file)} className="cursor-pointer mb-2.5 flex h-20 items-center justify-center rounded-lg neu-pressed">
                               <FileIcon extension={file.extension} size="lg" />
                             </div>
-                            <p className="truncate text-xs font-extrabold text-[var(--color-text-primary)]">{file.name}</p>
-                            <p className="text-[10px] font-semibold text-[var(--color-text-tertiary)] mt-1">{formatBytes(file.size_bytes)}</p>
+                            <p className="truncate text-xs font-medium text-[var(--color-text-primary)]">{file.name}</p>
+                            <p className="text-[11px] text-[var(--color-text-tertiary)] mt-0.5">{formatBytes(file.size_bytes)}</p>
                           </div>
                         ))}
                       </div>
@@ -1024,50 +1016,43 @@ export function FreelanceLeadView({ task }: FreelanceLeadViewProps) {
 
           {/* TAB 4: RECENT */}
           {activeTab === 'recent' && (
-            <div className="space-y-6">
-              <div>
-                <h1 className="hidden md:block text-2xl font-black text-[var(--color-text-primary)]">
-                  Freelance Lead Recent
-                </h1>
-                <p className="hidden md:block text-xs font-semibold text-[var(--color-text-secondary)] mt-1">
-                  Recently added or updated entries inside Freelance Lead
-                </p>
-                <h1 className="block md:hidden text-xl font-black text-[var(--color-text-primary)]">
-                  Recent
-                </h1>
-              </div>
+            <div className="space-y-4">
+              <h1 className="text-base md:text-lg font-semibold text-[var(--color-text-primary)]">
+                <span className="hidden md:inline">Freelance Lead Recent</span>
+                <span className="md:hidden">Recent</span>
+              </h1>
 
               {loadingRecentEntries ? (
-                <div className="space-y-3">
+                <div className="space-y-2.5">
                   {Array.from({ length: 4 }).map((_, i) => (
-                    <div key={i} className="h-16 rounded-2xl neu-card animate-pulse" />
+                    <div key={i} className="h-14 rounded-xl neu-card animate-pulse" />
                   ))}
                 </div>
               ) : recentEntries.length === 0 ? (
                 <EmptyState icon={Clock} title="No recent entries in Freelance Lead" description="Recent entries will appear here." />
               ) : (
-                <div className="rounded-2xl neu-card p-2 space-y-1">
+                <div className="rounded-xl neu-card p-2 space-y-1">
                   {recentEntries.map((entry) => (
-                    <div key={entry.id} className="flex items-center justify-between rounded-xl px-4 py-3.5 neu-pressed">
+                    <div key={entry.id} className="flex items-center justify-between rounded-lg px-3 py-2.5 neu-pressed">
                       <div>
                         <div className="flex items-center gap-2">
-                          <p className="text-xs font-extrabold text-[var(--color-text-primary)]">{entry.hotel_name}</p>
+                          <p className="text-xs font-medium text-[var(--color-text-primary)]">{entry.hotel_name}</p>
                           {entry.status && (
-                            <span className="text-[10px] font-extrabold text-blue-500 px-2 py-0.5 rounded-full neu-pressed">
+                            <span className="text-[11px] font-medium text-[var(--color-primary)] px-2 py-0.5 rounded-md neu-badge">
                               {entry.status}
                             </span>
                           )}
                         </div>
-                        <p className="text-[10px] font-semibold text-[var(--color-text-tertiary)] mt-0.5">
+                        <p className="text-[11px] text-[var(--color-text-tertiary)] mt-0.5">
                           {entry.district} &middot; {entry.area} &middot; {formatRelativeTime(entry.updated_at)}
                         </p>
                       </div>
                       {canModifyFreelanceLead && (
-                        <div className="flex gap-2">
-                          <button onClick={() => handleOpenEditModal(entry)} className="h-8 w-8 neu-circle text-[var(--color-text-primary)] cursor-pointer" title="Edit Entry Details">
-                            <Pencil className="h-3.5 w-3.5 text-blue-500" />
+                        <div className="flex gap-1.5">
+                          <button onClick={() => handleOpenEditModal(entry)} className="h-7 w-7 neu-circle text-[var(--color-primary)] cursor-pointer" title="Edit Entry Details">
+                            <Pencil className="h-3.5 w-3.5" />
                           </button>
-                          <button onClick={() => handleOpenUpdateModal(entry)} className="h-8 w-8 neu-circle text-blue-500 cursor-pointer" title="Update Status">
+                          <button onClick={() => handleOpenUpdateModal(entry)} className="h-7 w-7 neu-circle text-[var(--color-primary)] cursor-pointer" title="Update Status">
                             <Edit2 className="h-3.5 w-3.5" />
                           </button>
                         </div>
@@ -1081,38 +1066,31 @@ export function FreelanceLeadView({ task }: FreelanceLeadViewProps) {
 
           {/* TAB 5: TRASH */}
           {activeTab === 'trash' && (
-            <div className="space-y-6">
-              <div>
-                <h1 className="hidden md:block text-2xl font-black text-[var(--color-text-primary)]">
-                  Freelance Lead Trash
-                </h1>
-                <p className="hidden md:block text-xs font-semibold text-[var(--color-text-secondary)] mt-1">
-                  Deleted entries belonging exclusively to Freelance Lead
-                </p>
-                <h1 className="block md:hidden text-xl font-black text-[var(--color-text-primary)]">
-                  Trash
-                </h1>
-              </div>
+            <div className="space-y-4">
+              <h1 className="text-base md:text-lg font-semibold text-[var(--color-text-primary)]">
+                <span className="hidden md:inline">Freelance Lead Trash</span>
+                <span className="md:hidden">Trash</span>
+              </h1>
 
               {trashEntries.length === 0 && trashFiles.length === 0 ? (
                 <EmptyState icon={Trash2} title="Freelance Lead Trash is empty" description="Deleted Freelance Lead entries and files will appear here." />
               ) : (
-                <div className="space-y-4">
+                <div className="space-y-3">
                   {trashEntries.length > 0 && (
-                    <div className="rounded-2xl neu-card p-2 space-y-1">
-                      <p className="px-4 py-2 text-xs font-extrabold text-[var(--color-text-secondary)] uppercase">Deleted Entries</p>
+                    <div className="rounded-xl neu-card p-2 space-y-1">
+                      <p className="px-3 py-1.5 text-xs font-semibold text-[var(--color-text-secondary)] uppercase">Deleted Entries</p>
                       {trashEntries.map((entry) => (
-                        <div key={entry.id} className="flex items-center justify-between rounded-xl px-4 py-3 neu-pressed">
+                        <div key={entry.id} className="flex items-center justify-between rounded-lg px-3 py-2.5 neu-pressed">
                           <div>
-                            <p className="text-xs font-extrabold text-[var(--color-text-primary)]">{entry.hotel_name}</p>
-                            <p className="text-[10px] font-semibold text-[var(--color-text-tertiary)]">{entry.district} &middot; {entry.area}</p>
+                            <p className="text-xs font-medium text-[var(--color-text-primary)]">{entry.hotel_name}</p>
+                            <p className="text-[11px] text-[var(--color-text-tertiary)]">{entry.district} &middot; {entry.area}</p>
                           </div>
                           {canModifyFreelanceLead && (
-                            <div className="flex gap-2">
-                              <button onClick={() => restoreEntryMutation.mutate(entry.id)} className="h-8 w-8 neu-circle text-blue-500 cursor-pointer" title="Restore">
+                            <div className="flex gap-1.5">
+                              <button onClick={() => restoreEntryMutation.mutate(entry.id)} className="h-7 w-7 neu-circle text-[#00E676] cursor-pointer" title="Restore">
                                 <RotateCcw className="h-3.5 w-3.5" />
                               </button>
-                              <button onClick={() => permanentDeleteEntryMutation.mutate(entry.id)} className="h-8 w-8 neu-circle text-red-500 cursor-pointer" title="Delete Permanently">
+                              <button onClick={() => permanentDeleteEntryMutation.mutate(entry.id)} className="h-7 w-7 neu-circle text-red-400 cursor-pointer" title="Delete Permanently">
                                 <Trash2 className="h-3.5 w-3.5" />
                               </button>
                             </div>
@@ -1123,20 +1101,20 @@ export function FreelanceLeadView({ task }: FreelanceLeadViewProps) {
                   )}
 
                   {trashFiles.length > 0 && (
-                    <div className="rounded-2xl neu-card p-2 space-y-1">
-                      <p className="px-4 py-2 text-xs font-extrabold text-[var(--color-text-secondary)] uppercase">Deleted Files</p>
+                    <div className="rounded-xl neu-card p-2 space-y-1">
+                      <p className="px-3 py-1.5 text-xs font-semibold text-[var(--color-text-secondary)] uppercase">Deleted Files</p>
                       {trashFiles.map((file) => (
-                        <div key={file.id} className="flex items-center justify-between rounded-xl px-4 py-3 neu-pressed">
+                        <div key={file.id} className="flex items-center justify-between rounded-lg px-3 py-2.5 neu-pressed">
                           <div className="flex items-center gap-3">
                             <FileIcon extension={file.extension} size="sm" />
-                            <span className="text-xs font-extrabold text-[var(--color-text-primary)]">{file.name}</span>
+                            <span className="text-xs font-medium text-[var(--color-text-primary)]">{file.name}</span>
                           </div>
                           {canModifyFreelanceLead && (
-                            <div className="flex gap-2">
-                              <button onClick={() => restoreFileMutation.mutate(file.id)} className="h-8 w-8 neu-circle text-blue-500 cursor-pointer" title="Restore">
+                            <div className="flex gap-1.5">
+                              <button onClick={() => restoreFileMutation.mutate(file.id)} className="h-7 w-7 neu-circle text-[#00E676] cursor-pointer" title="Restore">
                                 <RotateCcw className="h-3.5 w-3.5" />
                               </button>
-                              <button onClick={() => permanentDeleteFileMutation.mutate(file)} className="h-8 w-8 neu-circle text-red-500 cursor-pointer" title="Delete Permanently">
+                              <button onClick={() => permanentDeleteFileMutation.mutate(file)} className="h-7 w-7 neu-circle text-red-400 cursor-pointer" title="Delete Permanently">
                                 <Trash2 className="h-3.5 w-3.5" />
                               </button>
                             </div>

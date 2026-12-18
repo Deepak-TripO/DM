@@ -118,30 +118,28 @@ export function TripoLeadEntryModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/40 backdrop-blur-xs" onClick={onClose} />
-      <div className="relative w-full max-w-lg md:max-w-xl rounded-3xl neu-modal p-6 md:p-8 shadow-2xl space-y-6">
+      <div className="absolute inset-0 bg-black/75" onClick={onClose} />
+      <div className="relative w-full max-w-lg md:max-w-xl rounded-xl neu-modal p-5 space-y-4 max-h-[90vh] overflow-y-auto">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[var(--color-border-light)]/40 pb-4">
-          <div>
-            <h2 className="text-base md:text-lg font-black text-[var(--color-text-primary)]">
-              {isEditing ? 'Edit TripO Lead Entry' : 'Add New TripO Lead Entry'}
-            </h2>
-          </div>
+        <div className="flex items-center justify-between border-b border-[var(--color-border-light)] pb-3">
+          <h2 className="text-sm font-semibold text-[var(--color-text-primary)]">
+            {isEditing ? 'Edit TripO Lead Entry' : 'Add New TripO Lead Entry'}
+          </h2>
           <button
             onClick={onClose}
-            className="h-9 w-9 neu-circle text-[var(--color-text-tertiary)] hover:text-[var(--color-text-primary)] cursor-pointer"
+            className="h-7 w-7 neu-circle text-[var(--color-text-tertiary)] hover:text-[var(--color-text-primary)] cursor-pointer"
             aria-label="Close"
           >
-            <X className="h-4 w-4" />
+            <X className="h-3.5 w-3.5" />
           </button>
         </div>
 
         {/* Form */}
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-3.5">
           {/* Professional Selection */}
           <div className="space-y-1.5">
-            <label className="text-xs font-extrabold text-[var(--color-text-primary)] uppercase tracking-wider flex items-center gap-2">
-              <UserCheck className="h-3.5 w-3.5 text-indigo-500" />
+            <label className="text-[11px] font-medium text-[var(--color-text-secondary)] uppercase tracking-wider flex items-center gap-1.5">
+              <UserCheck className="h-3.5 w-3.5 text-[var(--color-primary)]" />
               Professional
             </label>
 
@@ -154,10 +152,10 @@ export function TripoLeadEntryModal({
                     key={opt}
                     type="button"
                     onClick={() => setProfessional(isSelected ? '' : opt)}
-                    className={`px-2.5 py-2.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer text-center whitespace-nowrap overflow-hidden text-ellipsis border ${
+                    className={`px-2.5 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer text-center whitespace-nowrap overflow-hidden text-ellipsis border ${
                       isSelected
-                        ? 'neu-pressed bg-indigo-500/10 text-indigo-600 border-indigo-500/40 shadow-xs'
-                        : 'neu-btn text-[var(--color-text-secondary)] border-[var(--color-border-light)]/40 hover:text-[var(--color-text-primary)]'
+                        ? 'bg-[var(--color-primary)]/12 text-[var(--color-primary)] border-[var(--color-primary)] font-semibold'
+                        : 'neu-btn text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'
                     }`}
                   >
                     {opt}
@@ -170,13 +168,13 @@ export function TripoLeadEntryModal({
             <select
               value={professional}
               onChange={(e) => setProfessional(e.target.value)}
-              className="md:hidden w-full rounded-xl neu-pressed px-4 py-3 text-xs font-bold text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-indigo-500/40 bg-[var(--neu-bg)] cursor-pointer"
+              className="md:hidden w-full rounded-lg neu-input px-3 py-2 text-xs text-[var(--color-text-primary)] focus:outline-none cursor-pointer"
             >
-              <option value="" className="bg-[var(--neu-bg)] text-[var(--color-text-secondary)] font-bold">
+              <option value="">
                 Select Professional
               </option>
               {TRIPO_LEAD_PROFESSIONAL_OPTIONS.map((opt) => (
-                <option key={opt} value={opt} className="bg-[var(--neu-bg)] text-[var(--color-text-primary)] font-bold">
+                <option key={opt} value={opt}>
                   {opt}
                 </option>
               ))}
@@ -187,9 +185,9 @@ export function TripoLeadEntryModal({
           {isPackager ? (
             <>
               {/* 1. Company Name (Full width) */}
-              <div className="space-y-1.5">
-                <label className="text-xs font-extrabold text-[var(--color-text-primary)] uppercase tracking-wider flex items-center gap-2">
-                  <Building2 className="h-3.5 w-3.5 text-blue-500" />
+              <div className="space-y-1">
+                <label className="text-[11px] font-medium text-[var(--color-text-secondary)] uppercase tracking-wider flex items-center gap-1.5">
+                  <Building2 className="h-3.5 w-3.5 text-[var(--color-primary)]" />
                   Company Name <span className="text-red-500">*</span>
                 </label>
                 <input
@@ -198,43 +196,43 @@ export function TripoLeadEntryModal({
                   value={hotelName}
                   onChange={(e) => setHotelName(e.target.value)}
                   placeholder="e.g. ABC Travels"
-                  className="w-full rounded-xl neu-pressed px-4 py-3 text-xs font-bold text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+                  className="w-full rounded-lg neu-input px-3 py-2 text-xs text-[var(--color-text-primary)] focus:outline-none"
                 />
               </div>
 
               {/* Row 1: Mobile Number + State */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {/* Mobile Number */}
-                <div className="space-y-1.5">
-                  <label className="text-xs font-extrabold text-[var(--color-text-primary)] uppercase tracking-wider flex items-center gap-2">
-                    <Phone className="h-3.5 w-3.5 text-teal-500" />
-                    Mobile Number <span className="text-[var(--color-text-tertiary)] font-semibold normal-case">(Optional)</span>
+                <div className="space-y-1">
+                  <label className="text-[11px] font-medium text-[var(--color-text-secondary)] uppercase tracking-wider flex items-center gap-1.5">
+                    <Phone className="h-3.5 w-3.5 text-[var(--color-primary)]" />
+                    Mobile Number <span className="text-[var(--color-text-tertiary)] normal-case">(Optional)</span>
                   </label>
                   <input
                     type="tel"
                     value={mobileNumber}
                     onChange={(e) => setMobileNumber(e.target.value)}
                     placeholder="e.g. +91 98765 43210"
-                    className="w-full rounded-xl neu-pressed px-4 py-3 text-xs font-bold text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-teal-500/40"
+                    className="w-full rounded-lg neu-input px-3 py-2 text-xs text-[var(--color-text-primary)] focus:outline-none"
                   />
                 </div>
 
                 {/* State */}
-                <div className="space-y-1.5">
-                  <label className="text-xs font-extrabold text-[var(--color-text-primary)] uppercase tracking-wider flex items-center gap-2">
-                    <MapPin className="h-3.5 w-3.5 text-emerald-500" />
-                    State <span className="text-[var(--color-text-tertiary)] font-semibold normal-case">(Optional)</span>
+                <div className="space-y-1">
+                  <label className="text-[11px] font-medium text-[var(--color-text-secondary)] uppercase tracking-wider flex items-center gap-1.5">
+                    <MapPin className="h-3.5 w-3.5 text-[var(--color-primary)]" />
+                    State <span className="text-[var(--color-text-tertiary)] normal-case">(Optional)</span>
                   </label>
                   <select
                     value={state}
                     onChange={(e) => handleStateChange(e.target.value)}
-                    className="w-full rounded-xl neu-pressed px-4 py-3 text-xs font-bold text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-emerald-500/40 bg-[var(--neu-bg)] cursor-pointer"
+                    className="w-full rounded-lg neu-input px-3 py-2 text-xs text-[var(--color-text-primary)] focus:outline-none cursor-pointer"
                   >
-                    <option value="" className="bg-[var(--neu-bg)] text-[var(--color-text-secondary)] font-bold">
+                    <option value="">
                       Select State
                     </option>
                     {INDIAN_STATES.map((s) => (
-                      <option key={s} value={s} className="bg-[var(--neu-bg)] text-[var(--color-text-primary)] font-bold">
+                      <option key={s} value={s}>
                         {s}
                       </option>
                     ))}
@@ -243,23 +241,23 @@ export function TripoLeadEntryModal({
               </div>
 
               {/* Row 2: District + Area */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {/* District */}
-                <div className="space-y-1.5">
-                  <label className="text-xs font-extrabold text-[var(--color-text-primary)] uppercase tracking-wider flex items-center gap-2">
-                    <MapPin className="h-3.5 w-3.5 text-purple-500" />
-                    District <span className="text-[var(--color-text-tertiary)] font-semibold normal-case">(Optional)</span>
+                <div className="space-y-1">
+                  <label className="text-[11px] font-medium text-[var(--color-text-secondary)] uppercase tracking-wider flex items-center gap-1.5">
+                    <MapPin className="h-3.5 w-3.5 text-[var(--color-primary)]" />
+                    District <span className="text-[var(--color-text-tertiary)] normal-case">(Optional)</span>
                   </label>
                   <select
                     value={district}
                     onChange={(e) => setDistrict(e.target.value)}
-                    className="w-full rounded-xl neu-pressed px-4 py-3 text-xs font-bold text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-purple-500/40 bg-[var(--neu-bg)] cursor-pointer"
+                    className="w-full rounded-lg neu-input px-3 py-2 text-xs text-[var(--color-text-primary)] focus:outline-none cursor-pointer"
                   >
-                    <option value="" className="bg-[var(--neu-bg)] text-[var(--color-text-secondary)] font-bold">
+                    <option value="">
                       Select District
                     </option>
                     {availableDistricts.map((d) => (
-                      <option key={d} value={d} className="bg-[var(--neu-bg)] text-[var(--color-text-primary)] font-bold">
+                      <option key={d} value={d}>
                         {d}
                       </option>
                     ))}
@@ -267,9 +265,9 @@ export function TripoLeadEntryModal({
                 </div>
 
                 {/* Area (Optional) */}
-                <div className="space-y-1.5">
-                  <label className="text-xs font-extrabold text-[var(--color-text-primary)] uppercase tracking-wider flex items-center gap-2">
-                    <Navigation className="h-3.5 w-3.5 text-amber-500" />
+                <div className="space-y-1">
+                  <label className="text-[11px] font-medium text-[var(--color-text-secondary)] uppercase tracking-wider flex items-center gap-1.5">
+                    <Navigation className="h-3.5 w-3.5 text-[var(--color-primary)]" />
                     Area
                   </label>
                   <input
@@ -277,15 +275,15 @@ export function TripoLeadEntryModal({
                     value={area}
                     onChange={(e) => setArea(e.target.value)}
                     placeholder="e.g. Downtown / Beachside"
-                    className="w-full rounded-xl neu-pressed px-4 py-3 text-xs font-bold text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-amber-500/40"
+                    className="w-full rounded-lg neu-input px-3 py-2 text-xs text-[var(--color-text-primary)] focus:outline-none"
                   />
                 </div>
               </div>
 
               {/* Website Link (Full width) */}
-              <div className="space-y-1.5">
-                <label className="text-xs font-extrabold text-[var(--color-text-primary)] uppercase tracking-wider flex items-center gap-2">
-                  <ExternalLink className="h-3.5 w-3.5 text-indigo-500" />
+              <div className="space-y-1">
+                <label className="text-[11px] font-medium text-[var(--color-text-secondary)] uppercase tracking-wider flex items-center gap-1.5">
+                  <ExternalLink className="h-3.5 w-3.5 text-[var(--color-primary)]" />
                   Website Link
                 </label>
                 <input
@@ -293,16 +291,16 @@ export function TripoLeadEntryModal({
                   value={locationLink}
                   onChange={(e) => setLocationLink(e.target.value)}
                   placeholder="e.g. https://www.abctravels.com"
-                  className="w-full rounded-xl neu-pressed px-4 py-3 text-xs font-bold text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+                  className="w-full rounded-lg neu-input px-3 py-2 text-xs text-[var(--color-text-primary)] focus:outline-none"
                 />
               </div>
             </>
           ) : (
             <>
               {/* Name Field */}
-              <div className="space-y-1.5">
-                <label className="text-xs font-extrabold text-[var(--color-text-primary)] uppercase tracking-wider flex items-center gap-2">
-                  <Building2 className="h-3.5 w-3.5 text-blue-500" />
+              <div className="space-y-1">
+                <label className="text-[11px] font-medium text-[var(--color-text-secondary)] uppercase tracking-wider flex items-center gap-1.5">
+                  <Building2 className="h-3.5 w-3.5 text-[var(--color-primary)]" />
                   Name <span className="text-red-500">*</span>
                 </label>
                 <input
@@ -311,14 +309,14 @@ export function TripoLeadEntryModal({
                   value={hotelName}
                   onChange={(e) => setHotelName(e.target.value)}
                   placeholder="e.g. Grand Palace Hotel / Contact Person"
-                  className="w-full rounded-xl neu-pressed px-4 py-3 text-xs font-bold text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+                  className="w-full rounded-lg neu-input px-3 py-2 text-xs text-[var(--color-text-primary)] focus:outline-none"
                 />
               </div>
 
               {/* Mobile Number */}
-              <div className="space-y-1.5">
-                <label className="text-xs font-extrabold text-[var(--color-text-primary)] uppercase tracking-wider flex items-center gap-2">
-                  <Phone className="h-3.5 w-3.5 text-teal-500" />
+              <div className="space-y-1">
+                <label className="text-[11px] font-medium text-[var(--color-text-secondary)] uppercase tracking-wider flex items-center gap-1.5">
+                  <Phone className="h-3.5 w-3.5 text-[var(--color-primary)]" />
                   Mobile Number
                 </label>
                 <input
@@ -326,34 +324,34 @@ export function TripoLeadEntryModal({
                   value={mobileNumber}
                   onChange={(e) => setMobileNumber(e.target.value)}
                   placeholder="e.g. +91 98765 43210"
-                  className="w-full rounded-xl neu-pressed px-4 py-3 text-xs font-bold text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-teal-500/40"
+                  className="w-full rounded-lg neu-input px-3 py-2 text-xs text-[var(--color-text-primary)] focus:outline-none"
                 />
               </div>
 
               {/* District & Area */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <label className="text-xs font-extrabold text-[var(--color-text-primary)] uppercase tracking-wider flex items-center gap-2">
-                    <MapPin className="h-3.5 w-3.5 text-purple-500" />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="text-[11px] font-medium text-[var(--color-text-secondary)] uppercase tracking-wider flex items-center gap-1.5">
+                    <MapPin className="h-3.5 w-3.5 text-[var(--color-primary)]" />
                     District (Tamil Nadu) <span className="text-red-500">*</span>
                   </label>
                   <select
                     required
                     value={district || TAMIL_NADU_DISTRICTS[0]}
                     onChange={(e) => setDistrict(e.target.value)}
-                    className="w-full rounded-xl neu-pressed px-4 py-3 text-xs font-bold text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-purple-500/40 bg-[var(--neu-bg)] cursor-pointer"
+                    className="w-full rounded-lg neu-input px-3 py-2 text-xs text-[var(--color-text-primary)] focus:outline-none cursor-pointer"
                   >
                     {TAMIL_NADU_DISTRICTS.map((d) => (
-                      <option key={d} value={d} className="bg-[var(--neu-bg)] text-[var(--color-text-primary)] font-bold">
+                      <option key={d} value={d}>
                         {d}
                       </option>
                     ))}
                   </select>
                 </div>
 
-                <div className="space-y-1.5">
-                  <label className="text-xs font-extrabold text-[var(--color-text-primary)] uppercase tracking-wider flex items-center gap-2">
-                    <Navigation className="h-3.5 w-3.5 text-amber-500" />
+                <div className="space-y-1">
+                  <label className="text-[11px] font-medium text-[var(--color-text-secondary)] uppercase tracking-wider flex items-center gap-1.5">
+                    <Navigation className="h-3.5 w-3.5 text-[var(--color-primary)]" />
                     Area <span className="text-red-500">*</span>
                   </label>
                   <input
@@ -362,15 +360,15 @@ export function TripoLeadEntryModal({
                     value={area}
                     onChange={(e) => setArea(e.target.value)}
                     placeholder="e.g. Downtown / Beachside"
-                    className="w-full rounded-xl neu-pressed px-4 py-3 text-xs font-bold text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-amber-500/40"
+                    className="w-full rounded-lg neu-input px-3 py-2 text-xs text-[var(--color-text-primary)] focus:outline-none"
                   />
                 </div>
               </div>
 
               {/* Location Link */}
-              <div className="space-y-1.5">
-                <label className="text-xs font-extrabold text-[var(--color-text-primary)] uppercase tracking-wider flex items-center gap-2">
-                  <ExternalLink className="h-3.5 w-3.5 text-emerald-500" />
+              <div className="space-y-1">
+                <label className="text-[11px] font-medium text-[var(--color-text-secondary)] uppercase tracking-wider flex items-center gap-1.5">
+                  <ExternalLink className="h-3.5 w-3.5 text-[var(--color-primary)]" />
                   Location Link (Google Maps / URL)
                 </label>
                 <input
@@ -378,7 +376,7 @@ export function TripoLeadEntryModal({
                   value={locationLink}
                   onChange={(e) => setLocationLink(e.target.value)}
                   placeholder="e.g. https://maps.google.com/?q=..."
-                  className="w-full rounded-xl neu-pressed px-4 py-3 text-xs font-bold text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+                  className="w-full rounded-lg neu-input px-3 py-2 text-xs text-[var(--color-text-primary)] focus:outline-none"
                 />
               </div>
             </>
@@ -386,25 +384,25 @@ export function TripoLeadEntryModal({
 
           {/* Error Message Display */}
           {errorMsg && (
-            <div className="p-3.5 rounded-xl bg-red-500/10 border border-red-500/30 flex items-center gap-2.5 text-xs font-bold text-red-500 animate-in fade-in slide-in-from-top-1">
+            <div className="p-2.5 rounded-lg bg-red-500/10 border border-red-500/30 flex items-center gap-2 text-xs text-red-400">
               <AlertCircle className="h-4 w-4 shrink-0" />
               <span>{errorMsg}</span>
             </div>
           )}
 
           {/* Form Actions */}
-          <div className="flex items-center justify-end gap-3 pt-4 border-t border-[var(--color-border-light)]/40">
+          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[var(--color-border-light)]">
             <button
               type="button"
               onClick={onClose}
-              className="px-5 py-2.5 rounded-xl neu-btn text-xs font-extrabold text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] cursor-pointer"
+              className="px-4 py-2 rounded-lg neu-btn text-xs font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSubmitting || isFormInvalid}
-              className="neu-btn-primary px-6 py-2.5 rounded-xl text-xs font-extrabold text-white shadow-md hover:scale-[1.02] cursor-pointer disabled:opacity-50"
+              className="neu-btn-primary px-4 py-2 rounded-lg text-xs font-semibold text-black cursor-pointer disabled:opacity-50"
             >
               {isSubmitting ? 'Saving...' : isEditing ? 'Save Changes' : 'Save Entry'}
             </button>

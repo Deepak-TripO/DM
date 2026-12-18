@@ -301,62 +301,50 @@ export default function AdminTasks() {
   );
 
   return (
-    <div className="p-4 md:p-8 space-y-6">
+    <div className="p-3.5 md:p-5 space-y-4">
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl neu-pressed text-[var(--color-primary)]">
-            <CheckSquare className="h-6 w-6 text-[var(--color-primary)]" />
-          </div>
-          <div>
-            <h1 className="text-xl font-extrabold text-[var(--color-text-primary)]">Task</h1>
-            <p className="hidden md:block text-xs font-semibold text-[var(--color-text-secondary)]">
-              Manage administrative system tasks, user assignments, and access control
-            </p>
-          </div>
-        </div>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <h1 className="text-lg font-semibold text-[var(--color-text-primary)]">Task</h1>
 
         <button
           onClick={openCreateModal}
-          className="flex items-center justify-center gap-2 rounded-2xl neu-btn-primary px-5 py-2.5 text-xs font-bold text-white shadow-md transition-all cursor-pointer"
+          className="flex items-center justify-center gap-1.5 rounded-lg neu-btn-primary px-3.5 py-2 text-xs font-semibold text-black cursor-pointer"
         >
-          <Plus className="h-4 w-4" />
+          <Plus className="h-3.5 w-3.5" />
           <span>Create Task</span>
         </button>
       </div>
 
       {/* Search Bar */}
       <div className="relative max-w-md">
-        <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-text-tertiary)]" />
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--color-text-tertiary)]" />
         <input
           type="text"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder="Search tasks..."
-          className="w-full rounded-2xl neu-input py-2.5 pl-10 pr-4 text-xs font-semibold text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
+          className="w-full rounded-lg neu-input py-2 pl-9 pr-3 text-xs text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] focus:outline-none"
         />
       </div>
 
       {/* Task List Table */}
       {isLoading ? (
-        <div className="flex h-64 items-center justify-center rounded-3xl neu-card">
-          <Loader2 className="h-8 w-8 animate-spin text-[var(--color-primary)]" />
+        <div className="flex h-52 items-center justify-center rounded-xl neu-card">
+          <Loader2 className="h-6 w-6 animate-spin text-[var(--color-primary)]" />
         </div>
       ) : filteredTasks.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-3xl neu-card p-12 text-center min-h-[300px]">
-          <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full neu-circle text-[var(--color-primary)]">
-            <CheckSquare className="h-8 w-8 text-[var(--color-primary)]" />
-          </div>
-          <h2 className="text-base font-extrabold text-[var(--color-text-primary)]">No tasks found</h2>
-          <p className="mt-1 text-xs font-semibold text-[var(--color-text-secondary)] max-w-xs">
+        <div className="flex flex-col items-center justify-center rounded-xl neu-card p-8 text-center min-h-[240px]">
+          <CheckSquare className="mb-3 h-7 w-7 text-[var(--color-primary)]" />
+          <h2 className="text-sm font-semibold text-[var(--color-text-primary)]">No tasks found</h2>
+          <p className="mt-1 text-xs text-[var(--color-text-secondary)] max-w-xs">
             {searchQuery ? 'No tasks match your search filter.' : 'No administrative tasks have been created yet.'}
           </p>
           {!searchQuery && (
             <button
               onClick={openCreateModal}
-              className="mt-5 flex items-center gap-2 rounded-xl neu-btn-primary px-4 py-2 text-xs font-bold text-white shadow-md cursor-pointer"
+              className="mt-4 flex items-center gap-1.5 rounded-lg neu-btn-primary px-3.5 py-2 text-xs font-semibold text-black cursor-pointer"
             >
-              <Plus className="h-4 w-4" />
+              <Plus className="h-3.5 w-3.5" />
               <span>Create Task</span>
             </button>
           )}
@@ -364,39 +352,39 @@ export default function AdminTasks() {
       ) : (
         <>
           {/* Desktop Task Table */}
-          <div className="hidden md:block rounded-3xl neu-card overflow-hidden">
+          <div className="hidden md:block neu-table-container">
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs font-semibold">
-                <thead className="bg-[var(--neu-bg)] text-[var(--color-text-tertiary)] uppercase tracking-wider text-[10px] border-b border-[var(--color-border-light)]/40">
+              <table className="w-full text-left text-xs neu-table">
+                <thead className="text-[var(--color-text-tertiary)] uppercase tracking-wider text-[11px] font-semibold border-b border-[var(--color-border-light)]">
                   <tr>
-                    <th className="px-6 py-4">Task Name</th>
-                    <th className="px-6 py-4">Assigned Users</th>
-                    <th className="px-6 py-4">Created By</th>
-                    <th className="px-6 py-4">Created Date</th>
-                    <th className="px-6 py-4 text-right">Actions</th>
+                    <th className="px-4 py-2.5">Task Name</th>
+                    <th className="px-4 py-2.5">Assigned Users</th>
+                    <th className="px-4 py-2.5">Created By</th>
+                    <th className="px-4 py-2.5">Created Date</th>
+                    <th className="px-4 py-2.5 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[var(--color-border-light)]/30 text-[var(--color-text-primary)]">
+                <tbody className="divide-y divide-[var(--color-border-light)] text-[var(--color-text-primary)]">
                   {filteredTasks.map((t: AdminTaskItem) => {
                     const count = accessCounts[t.id] || 0;
                     return (
-                      <tr key={t.id} className="hover:bg-[var(--color-primary)]/5 transition-colors">
-                        <td className="px-6 py-4 font-bold flex items-center gap-3">
-                          <CheckSquare className="h-5 w-5 text-blue-500 shrink-0" />
+                      <tr key={t.id} className="transition-colors">
+                        <td className="px-4 py-2.5 font-medium flex items-center gap-2.5">
+                          <CheckSquare className="h-4 w-4 text-[var(--color-primary)] shrink-0" />
                           <span className="truncate max-w-xs">{t.name}</span>
                         </td>
-                        <td className="px-6 py-4">
-                          <span className="inline-flex items-center gap-1.5 rounded-xl neu-pressed px-2.5 py-1 text-[11px] font-bold text-[var(--color-primary)]">
-                            <Users className="h-3.5 w-3.5 text-[var(--color-primary)]" />
+                        <td className="px-4 py-2.5">
+                          <span className="inline-flex items-center gap-1.5 rounded-md neu-pressed px-2 py-0.5 text-[11px] font-medium text-[var(--color-primary)]">
+                            <Users className="h-3 w-3 text-[var(--color-primary)]" />
                             <span>{count} User{count === 1 ? '' : 's'}</span>
                           </span>
                         </td>
-                        <td className="px-6 py-4 text-[var(--color-text-secondary)]">{t.owner_name}</td>
-                        <td className="px-6 py-4 text-[var(--color-text-secondary)]">{formatDate(t.created_at)}</td>
-                        <td className="px-6 py-4 text-right space-x-2">
+                        <td className="px-4 py-2.5 text-[var(--color-text-secondary)]">{t.owner_name}</td>
+                        <td className="px-4 py-2.5 text-[var(--color-text-secondary)]">{formatDate(t.created_at)}</td>
+                        <td className="px-4 py-2.5 text-right space-x-1.5">
                           <button
                             onClick={() => openAccessModal(t)}
-                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl neu-btn text-xs font-bold text-[var(--color-primary)] hover:bg-[var(--color-primary)]/10 transition-all cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg neu-btn text-xs font-medium text-[var(--color-primary)] cursor-pointer"
                             title="Manage Task Access & User Assignments"
                           >
                             <UserPlus className="h-3.5 w-3.5" />
@@ -404,10 +392,10 @@ export default function AdminTasks() {
                           </button>
                           <button
                             onClick={() => openEditModal(t)}
-                            className="p-2 rounded-xl neu-btn text-[var(--color-primary)] hover:bg-[var(--color-primary)]/10 transition-all cursor-pointer"
+                            className="p-1.5 rounded-lg neu-btn text-[var(--color-primary)] cursor-pointer"
                             title="Edit / Rename Task"
                           >
-                            <Pencil className="h-4 w-4" />
+                            <Pencil className="h-3.5 w-3.5" />
                           </button>
                           <button
                             onClick={() => {
@@ -416,10 +404,10 @@ export default function AdminTasks() {
                               }
                             }}
                             disabled={deleteMutation.isPending}
-                            className="p-2 rounded-xl neu-btn text-[var(--color-danger)] hover:bg-red-500/10 transition-all disabled:opacity-50 cursor-pointer"
+                            className="p-1.5 rounded-lg neu-btn text-[var(--color-danger)] disabled:opacity-50 cursor-pointer"
                             title="Delete Task"
                           >
-                            <Trash2 className="h-4 w-4" />
+                            <Trash2 className="h-3.5 w-3.5" />
                           </button>
                         </td>
                       </tr>
@@ -431,39 +419,37 @@ export default function AdminTasks() {
           </div>
 
           {/* Mobile Task Compact Cards */}
-          <div className="block md:hidden space-y-3">
+          <div className="block md:hidden space-y-2.5">
             {filteredTasks.map((t: AdminTaskItem) => {
               const count = accessCounts[t.id] || 0;
               return (
-                <div key={t.id} className="rounded-2xl neu-card p-4 space-y-3">
+                <div key={t.id} className="rounded-xl neu-card p-3.5 space-y-2.5">
                   <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl neu-pressed text-blue-500">
-                        <CheckSquare className="h-4 w-4" />
-                      </div>
-                      <h3 className="font-extrabold text-sm text-[var(--color-text-primary)] truncate">{t.name}</h3>
+                    <div className="flex items-center gap-2 min-w-0">
+                      <CheckSquare className="h-4 w-4 text-[var(--color-primary)] shrink-0" />
+                      <h3 className="font-medium text-xs text-[var(--color-text-primary)] truncate">{t.name}</h3>
                     </div>
-                    <span className="inline-flex items-center gap-1 rounded-xl neu-pressed px-2 py-0.5 text-[10px] font-bold text-[var(--color-primary)]">
+                    <span className="inline-flex items-center gap-1 rounded-md neu-pressed px-2 py-0.5 text-[10px] font-medium text-[var(--color-primary)]">
                       <Users className="h-3 w-3" />
                       <span>{count} User{count === 1 ? '' : 's'}</span>
                     </span>
                   </div>
 
-                  <div className="flex items-center justify-between text-xs pt-1 border-t border-[var(--color-border-light)]/40 text-[var(--color-text-tertiary)]">
+                  <div className="flex items-center justify-between text-[11px] pt-1 border-t border-[var(--color-border-light)] text-[var(--color-text-tertiary)]">
                     <span>Created: {formatDate(t.created_at)}</span>
                   </div>
 
-                  <div className="flex items-center justify-end gap-2 pt-1">
+                  <div className="flex items-center justify-end gap-1.5 pt-1">
                     <button
                       onClick={() => openAccessModal(t)}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl neu-btn text-xs font-bold text-[var(--color-primary)] cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg neu-btn text-xs font-medium text-[var(--color-primary)] cursor-pointer"
                     >
                       <UserPlus className="h-3.5 w-3.5" />
                       <span>Manage Access</span>
                     </button>
                     <button
                       onClick={() => openEditModal(t)}
-                      className="p-1.5 rounded-xl neu-btn text-[var(--color-primary)] cursor-pointer"
+                      className="p-1.5 rounded-lg neu-btn text-[var(--color-primary)] cursor-pointer"
                       title="Edit"
                     >
                       <Pencil className="h-3.5 w-3.5" />
@@ -475,7 +461,7 @@ export default function AdminTasks() {
                         }
                       }}
                       disabled={deleteMutation.isPending}
-                      className="p-1.5 rounded-xl neu-btn text-[var(--color-danger)] cursor-pointer disabled:opacity-50"
+                      className="p-1.5 rounded-lg neu-btn text-[var(--color-danger)] cursor-pointer disabled:opacity-50"
                       title="Delete"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
@@ -490,28 +476,23 @@ export default function AdminTasks() {
 
       {/* Create / Edit Task Modal Dialog */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-3xl neu-card p-6 shadow-2xl space-y-5 animate-in fade-in zoom-in duration-200">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl neu-pressed text-[var(--color-primary)]">
-                  <CheckSquare className="h-5 w-5" />
-                </div>
-                <h3 className="text-base font-extrabold text-[var(--color-text-primary)]">
-                  {editingTask ? 'Edit Task' : 'Create Task'}
-                </h3>
-              </div>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75">
+          <div className="w-full max-w-md rounded-xl neu-modal p-5 space-y-4">
+            <div className="flex items-center justify-between border-b border-[var(--color-border-light)] pb-3">
+              <h3 className="text-sm font-semibold text-[var(--color-text-primary)]">
+                {editingTask ? 'Edit Task' : 'Create Task'}
+              </h3>
               <button
                 onClick={closeModal}
-                className="p-1.5 rounded-full neu-circle text-[var(--color-text-tertiary)] hover:text-[var(--color-text-primary)] cursor-pointer"
+                className="p-1.5 rounded-lg neu-circle text-[var(--color-text-tertiary)] hover:text-[var(--color-text-primary)] cursor-pointer"
               >
-                <X className="h-4 w-4" />
+                <X className="h-3.5 w-3.5" />
               </button>
             </div>
 
-            <form onSubmit={handleCreateSubmit} className="space-y-4">
+            <form onSubmit={handleCreateSubmit} className="space-y-3.5">
               <div>
-                <label className="block text-xs font-bold text-[var(--color-text-secondary)] mb-1.5">
+                <label className="block text-[11px] font-medium uppercase tracking-wider text-[var(--color-text-secondary)] mb-1">
                   Task Name
                 </label>
                 <input
@@ -523,27 +504,27 @@ export default function AdminTasks() {
                   }}
                   placeholder="e.g. Finance, TripO Leads..."
                   autoFocus
-                  className="w-full rounded-2xl neu-input px-4 py-2.5 text-xs font-semibold text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
+                  className="w-full rounded-lg neu-input px-3 py-2 text-xs text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] focus:outline-none"
                 />
                 {validationError && (
-                  <p className="mt-1.5 text-[11px] font-semibold text-[var(--color-danger)]">
+                  <p className="mt-1 text-[11px] text-[var(--color-danger)]">
                     {validationError}
                   </p>
                 )}
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-2">
+              <div className="flex items-center justify-end gap-2.5 pt-2">
                 <button
                   type="button"
                   onClick={closeModal}
-                  className="rounded-xl neu-btn px-4 py-2 text-xs font-bold text-[var(--color-text-secondary)] cursor-pointer"
+                  className="rounded-lg neu-btn px-3.5 py-2 text-xs font-medium text-[var(--color-text-secondary)] cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={createMutation.isPending || updateMutation.isPending}
-                  className="flex items-center gap-2 rounded-xl neu-btn-primary px-5 py-2 text-xs font-bold text-white shadow-md disabled:opacity-50 cursor-pointer"
+                  className="flex items-center gap-1.5 rounded-lg neu-btn-primary px-4 py-2 text-xs font-semibold text-black disabled:opacity-50 cursor-pointer"
                 >
                   {createMutation.isPending || updateMutation.isPending ? (
                     <>
@@ -562,28 +543,23 @@ export default function AdminTasks() {
 
       {/* MANAGE TASK ACCESS MODAL DIALOG */}
       {accessModalTask && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
-          <div className="w-full max-w-lg rounded-3xl neu-card p-6 shadow-2xl space-y-6 animate-in fade-in zoom-in duration-200 max-h-[85vh] overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75">
+          <div className="w-full max-w-lg rounded-xl neu-modal p-5 space-y-4 max-h-[85vh] overflow-y-auto">
             {/* Modal Header */}
-            <div className="flex items-center justify-between border-b border-[var(--color-border-light)]/40 pb-4">
-              <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-2xl neu-pressed text-[var(--color-primary)]">
-                  <ShieldCheck className="h-5 w-5 text-[var(--color-primary)]" />
-                </div>
-                <div>
-                  <h3 className="text-base font-extrabold text-[var(--color-text-primary)]">
-                    Manage Access
-                  </h3>
-                  <p className="text-xs font-bold text-[var(--color-primary)] truncate max-w-xs">
-                    Task: {accessModalTask.name}
-                  </p>
-                </div>
+            <div className="flex items-center justify-between border-b border-[var(--color-border-light)] pb-3">
+              <div>
+                <h3 className="text-sm font-semibold text-[var(--color-text-primary)]">
+                  Manage Access
+                </h3>
+                <p className="text-xs text-[var(--color-primary)] truncate max-w-xs">
+                  Task: {accessModalTask.name}
+                </p>
               </div>
               <button
                 onClick={closeAccessModal}
-                className="p-1.5 rounded-full neu-circle text-[var(--color-text-tertiary)] hover:text-[var(--color-text-primary)] cursor-pointer"
+                className="p-1.5 rounded-lg neu-circle text-[var(--color-text-tertiary)] hover:text-[var(--color-text-primary)] cursor-pointer"
               >
-                <X className="h-4 w-4" />
+                <X className="h-3.5 w-3.5" />
               </button>
             </div>
 
@@ -740,7 +716,7 @@ export default function AdminTasks() {
                 <button
                   type="submit"
                   disabled={assignMutation.isPending}
-                  className="flex items-center gap-1.5 rounded-xl neu-btn-primary px-4 py-2 text-xs font-bold text-white shadow-sm disabled:opacity-50 cursor-pointer"
+                  className="flex items-center gap-1.5 rounded-lg neu-btn-primary px-3.5 py-2 text-xs font-semibold text-black disabled:opacity-50 cursor-pointer"
                 >
                   {assignMutation.isPending ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />

@@ -593,7 +593,7 @@ export function MidFinanceView({
   const extraSection = renderExtraSection ? renderExtraSection(activeSection) : null;
 
   return (
-    <div className="flex min-h-screen bg-[var(--color-surface-secondary)] relative">
+    <div className="flex min-h-screen bg-black relative">
       {/* Dedicated Desktop & Mobile Sidebar */}
       {renderSidebar ? (
         renderSidebar({
@@ -615,11 +615,11 @@ export function MidFinanceView({
       <div
         className={cn(
           'flex flex-1 flex-col min-w-0 transition-[margin] duration-200',
-          localSidebarOpen ? 'lg:ml-64' : 'ml-0'
+          localSidebarOpen ? 'lg:ml-56' : 'ml-0'
         )}
       >
         <Header onLogoClick={toggleLocalSidebar} sidebarOpen={localSidebarOpen} />
-        <main className="flex-1 space-y-6 p-4 md:p-6 max-w-7xl mx-auto w-full pb-20 lg:pb-6">
+        <main className="flex-1 space-y-4 p-4 md:p-5 max-w-7xl mx-auto w-full pb-20 lg:pb-6">
           {extraSection ? (
             extraSection
           ) : activeSection === 'project' ? (
@@ -635,54 +635,49 @@ export function MidFinanceView({
               />
             )
           ) : activeSection === 'files' ? (
-            <div className="space-y-4 sm:space-y-6 animate-in fade-in duration-150">
+            <div className="space-y-4">
               {/* Header */}
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                <div>
-                  <h1 className="text-xl sm:text-2xl font-black text-[var(--color-text-primary)] tracking-tight">
-                    MID Finance Files
-                  </h1>
-                  <p className="text-xs font-semibold text-[var(--color-text-secondary)] mt-0.5 sm:mt-1">
-                    Manage and upload documents and attachments for MID Finance
-                  </p>
-                </div>
+                <h1 className="text-lg font-semibold text-white tracking-tight">
+                  MID Finance Files
+                </h1>
 
                 <div className="flex items-center gap-2 self-end sm:self-auto">
-                  <div className="flex items-center rounded-xl neu-pressed p-1">
+                  <div className="flex items-center rounded-lg bg-[#0D0D0D] border border-[#252525] p-0.5">
                     <button
                       type="button"
                       onClick={() => setFilesViewMode('grid')}
                       className={cn(
-                        'rounded-lg p-1.5 transition-all cursor-pointer',
+                        'rounded-md p-1.5 transition-colors cursor-pointer',
                         filesViewMode === 'grid'
-                          ? 'neu-active text-[var(--color-primary)] font-bold'
-                          : 'text-[var(--color-text-tertiary)] hover:text-[var(--color-text-primary)]'
+                          ? 'bg-[#00E5F0] text-black'
+                          : 'text-[#BDBDBD] hover:text-white'
                       )}
                       title="Grid View"
                     >
-                      <Grid3X3 className="h-4 w-4" />
+                      <Grid3X3 className="h-3.5 w-3.5" />
                     </button>
                     <button
                       type="button"
                       onClick={() => setFilesViewMode('list')}
                       className={cn(
-                        'rounded-lg p-1.5 transition-all cursor-pointer',
+                        'rounded-md p-1.5 transition-colors cursor-pointer',
                         filesViewMode === 'list'
-                          ? 'neu-active text-[var(--color-primary)] font-bold'
-                          : 'text-[var(--color-text-tertiary)] hover:text-[var(--color-text-primary)]'
+                          ? 'bg-[#00E5F0] text-black'
+                          : 'text-[#BDBDBD] hover:text-white'
                       )}
                       title="List View"
                     >
-                      <List className="h-4 w-4" />
+                      <List className="h-3.5 w-3.5" />
                     </button>
                   </div>
 
                   <button
                     type="button"
                     onClick={() => setUploadOpen(true)}
-                    className="neu-btn-primary px-3 py-2 sm:px-4 sm:py-2.5 rounded-xl text-xs font-extrabold text-white flex items-center gap-1.5 sm:gap-2 cursor-pointer shadow-md shrink-0"
+                    className="bg-[#00E5F0] text-black hover:bg-[#00E5F0]/90 px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors"
                   >
-                    <Plus className="h-4 w-4" />
+                    <Plus className="h-3.5 w-3.5" />
                     <span>Upload File</span>
                   </button>
                 </div>
@@ -690,19 +685,19 @@ export function MidFinanceView({
 
               {/* Search bar on files page */}
               <div className="relative max-w-md">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--color-text-tertiary)]" />
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#BDBDBD]" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search files..."
-                  className="w-full rounded-xl neu-input py-2 pl-8 pr-3 text-xs font-medium text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] focus:outline-none"
+                  className="w-full rounded-lg bg-[#0D0D0D] border border-[#252525] py-1.5 pl-8 pr-3 text-xs text-white placeholder:text-[#BDBDBD] focus:border-[#00E5F0] focus:outline-none"
                 />
               </div>
 
               {loadingFiles ? (
-                <div className="flex items-center justify-center py-16">
-                  <Loader2 className="h-8 w-8 animate-spin text-[var(--color-primary)]" />
+                <div className="flex items-center justify-center py-12">
+                  <Loader2 className="h-6 w-6 animate-spin text-[#00E5F0]" />
                 </div>
               ) : files.length === 0 ? (
                 <EmptyState
@@ -713,51 +708,51 @@ export function MidFinanceView({
                     <button
                       type="button"
                       onClick={() => setUploadOpen(true)}
-                      className="neu-btn-primary px-4 py-2 rounded-xl text-xs font-bold text-white cursor-pointer shadow-md flex items-center gap-2"
+                      className="bg-[#00E5F0] text-black hover:bg-[#00E5F0]/90 px-3.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer flex items-center gap-1.5 transition-colors"
                     >
-                      <Plus className="h-4 w-4" />
+                      <Plus className="h-3.5 w-3.5" />
                       <span>Upload First File</span>
                     </button>
                   }
                 />
               ) : filesViewMode === 'grid' ? (
-                <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-5">
+                <div className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-5">
                   {files.map((file) => (
                     <div
                       key={file.id}
-                      className="rounded-2xl neu-card p-3 sm:p-4 relative group hover:border-[var(--color-primary)]/40 transition-all border border-[var(--color-border-light)]/40"
+                      className="rounded-xl bg-[#0D0D0D] p-3 relative group hover:border-[#00E5F0] transition-colors border border-[#252525]"
                     >
-                      <div className="absolute top-2.5 right-2.5 z-10 flex items-center gap-1">
+                      <div className="absolute top-2 right-2 z-10 flex items-center gap-1">
                         <button
                           type="button"
                           onClick={() => toggleStarFileMutation.mutate({ fileId: file.id, starred: !file.is_starred })}
                           className={cn(
-                            'p-1 rounded-lg transition-colors cursor-pointer',
-                            file.is_starred ? 'text-amber-500' : 'text-[var(--color-text-tertiary)] hover:text-amber-500'
+                            'p-1 rounded transition-colors cursor-pointer',
+                            file.is_starred ? 'text-amber-400' : 'text-[#BDBDBD] hover:text-amber-400'
                           )}
                           title={file.is_starred ? 'Unstar File' : 'Star File'}
                         >
-                          <Star className={cn('h-3.5 w-3.5', file.is_starred && 'fill-amber-500 text-amber-500')} />
+                          <Star className={cn('h-3.5 w-3.5', file.is_starred && 'fill-amber-400 text-amber-400')} />
                         </button>
                         <button
                           type="button"
                           onClick={() => softDeleteFileMutation.mutate(file.id)}
-                          className="p-1 rounded-lg text-[var(--color-text-tertiary)] hover:text-red-500 opacity-80 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity cursor-pointer"
+                          className="p-1 rounded text-[#BDBDBD] hover:text-red-400 opacity-80 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity cursor-pointer"
                           title="Delete File"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
                       </div>
 
-                      <div onClick={() => setPreviewFile(file)} className="cursor-pointer space-y-2.5">
-                        <div className="h-24 w-full neu-pressed rounded-xl flex items-center justify-center overflow-hidden">
+                      <div onClick={() => setPreviewFile(file)} className="cursor-pointer space-y-2">
+                        <div className="h-20 w-full bg-black border border-[#252525] rounded-lg flex items-center justify-center overflow-hidden">
                           <FileIcon extension={file.extension} />
                         </div>
                         <div>
-                          <h4 className="text-xs font-bold text-[var(--color-text-primary)] truncate" title={file.name}>
+                          <h4 className="text-xs font-medium text-white truncate" title={file.name}>
                             {file.name}
                           </h4>
-                          <p className="text-[10px] font-semibold text-[var(--color-text-tertiary)] mt-0.5">
+                          <p className="text-[10px] text-[#BDBDBD] mt-0.5">
                             {formatBytes(file.size_bytes)}
                           </p>
                         </div>
@@ -766,20 +761,20 @@ export function MidFinanceView({
                   ))}
                 </div>
               ) : (
-                <div className="neu-card rounded-2xl overflow-hidden border border-[var(--color-border-light)]/40">
-                  <div className="divide-y divide-[var(--color-border-light)]/40">
+                <div className="bg-[#0D0D0D] rounded-xl overflow-hidden border border-[#252525]">
+                  <div className="divide-y divide-[#252525]">
                     {files.map((file) => (
                       <div
                         key={file.id}
-                        className="p-3 sm:p-4 flex items-center justify-between gap-3 hover:bg-[var(--color-primary)]/5 transition-colors"
+                        className="p-3 flex items-center justify-between gap-3 hover:bg-black/60 transition-colors"
                       >
-                        <div onClick={() => setPreviewFile(file)} className="flex items-center gap-3 min-w-0 flex-1 cursor-pointer">
-                          <div className="h-9 w-9 sm:h-10 sm:w-10 neu-circle flex items-center justify-center shrink-0">
+                        <div onClick={() => setPreviewFile(file)} className="flex items-center gap-2.5 min-w-0 flex-1 cursor-pointer">
+                          <div className="h-8 w-8 rounded-lg bg-black border border-[#252525] flex items-center justify-center shrink-0">
                             <FileIcon extension={file.extension} />
                           </div>
                           <div className="min-w-0 flex-1">
-                            <h4 className="text-xs sm:text-sm font-bold text-[var(--color-text-primary)] truncate">{file.name}</h4>
-                            <div className="flex items-center gap-3 text-[10px] font-semibold text-[var(--color-text-tertiary)] mt-0.5">
+                            <h4 className="text-xs font-medium text-white truncate">{file.name}</h4>
+                            <div className="flex items-center gap-2 text-[10px] text-[#BDBDBD] mt-0.5">
                               <span>{formatBytes(file.size_bytes)}</span>
                               <span>•</span>
                               <span>{formatDate(file.created_at)}</span>
@@ -787,23 +782,23 @@ export function MidFinanceView({
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-1.5 sm:gap-2">
+                        <div className="flex items-center gap-1.5">
                           <button
                             type="button"
                             onClick={() => toggleStarFileMutation.mutate({ fileId: file.id, starred: !file.is_starred })}
                             className={cn(
-                              'p-1.5 rounded-lg transition-colors cursor-pointer',
-                              file.is_starred ? 'text-amber-500' : 'text-[var(--color-text-tertiary)] hover:text-amber-500'
+                              'p-1.5 rounded transition-colors cursor-pointer',
+                              file.is_starred ? 'text-amber-400' : 'text-[#BDBDBD] hover:text-amber-400'
                             )}
                           >
-                            <Star className={cn('h-4 w-4', file.is_starred && 'fill-amber-500 text-amber-500')} />
+                            <Star className={cn('h-3.5 w-3.5', file.is_starred && 'fill-amber-400 text-amber-400')} />
                           </button>
                           <button
                             type="button"
                             onClick={() => softDeleteFileMutation.mutate(file.id)}
-                            className="p-1.5 rounded-lg text-[var(--color-text-tertiary)] hover:text-red-500 transition-colors cursor-pointer"
+                            className="p-1.5 rounded text-[#BDBDBD] hover:text-red-400 transition-colors cursor-pointer"
                           >
-                            <Trash2 className="h-4 w-4" />
+                            <Trash2 className="h-3.5 w-3.5" />
                           </button>
                         </div>
                       </div>
@@ -813,19 +808,14 @@ export function MidFinanceView({
               )}
             </div>
           ) : activeSection === 'recent' ? (
-            <div className="space-y-4 sm:space-y-6 animate-in fade-in duration-150">
-              <div>
-                <h1 className="text-xl sm:text-2xl font-black text-[var(--color-text-primary)] tracking-tight">
-                  Recent Activity
-                </h1>
-                <p className="text-xs font-semibold text-[var(--color-text-secondary)] mt-0.5 sm:mt-1">
-                  Recently accessed and updated files in MID Finance
-                </p>
-              </div>
+            <div className="space-y-4">
+              <h1 className="text-lg font-semibold text-white tracking-tight">
+                Recent Activity
+              </h1>
 
               {loadingRecentFiles ? (
-                <div className="flex items-center justify-center py-16">
-                  <Loader2 className="h-8 w-8 animate-spin text-[var(--color-primary)]" />
+                <div className="flex items-center justify-center py-12">
+                  <Loader2 className="h-6 w-6 animate-spin text-[#00E5F0]" />
                 </div>
               ) : recentFiles.length === 0 ? (
                 <EmptyState
@@ -834,21 +824,21 @@ export function MidFinanceView({
                   description="Files uploaded or modified in MID Finance will appear here."
                 />
               ) : (
-                <div className="neu-card rounded-2xl overflow-hidden border border-[var(--color-border-light)]/40">
-                  <div className="divide-y divide-[var(--color-border-light)]/40">
+                <div className="bg-[#0D0D0D] rounded-xl overflow-hidden border border-[#252525]">
+                  <div className="divide-y divide-[#252525]">
                     {recentFiles.map((file) => (
                       <div
                         key={file.id}
                         onClick={() => setPreviewFile(file)}
-                        className="p-3 sm:p-4 flex items-center justify-between gap-3 hover:bg-[var(--color-primary)]/5 transition-colors cursor-pointer"
+                        className="p-3 flex items-center justify-between gap-3 hover:bg-black/60 transition-colors cursor-pointer"
                       >
-                        <div className="flex items-center gap-3 min-w-0 flex-1">
-                          <div className="h-9 w-9 sm:h-10 sm:w-10 neu-circle flex items-center justify-center shrink-0">
+                        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                          <div className="h-8 w-8 rounded-lg bg-black border border-[#252525] flex items-center justify-center shrink-0">
                             <FileIcon extension={file.extension} />
                           </div>
                           <div className="min-w-0 flex-1">
-                            <h4 className="text-xs sm:text-sm font-bold text-[var(--color-text-primary)] truncate">{file.name}</h4>
-                            <div className="flex items-center gap-3 text-[10px] font-semibold text-[var(--color-text-tertiary)] mt-0.5">
+                            <h4 className="text-xs font-medium text-white truncate">{file.name}</h4>
+                            <div className="flex items-center gap-2 text-[10px] text-[#BDBDBD] mt-0.5">
                               <span>{formatBytes(file.size_bytes)}</span>
                               <span>•</span>
                               <span>Updated {formatDate(file.updated_at || file.created_at)}</span>
@@ -862,19 +852,14 @@ export function MidFinanceView({
               )}
             </div>
           ) : activeSection === 'trash' ? (
-            <div className="space-y-4 sm:space-y-6 animate-in fade-in duration-150">
-              <div>
-                <h1 className="text-xl sm:text-2xl font-black text-[var(--color-text-primary)] tracking-tight">
-                  Trash
-                </h1>
-                <p className="text-xs font-semibold text-[var(--color-text-secondary)] mt-0.5 sm:mt-1">
-                  Deleted files in MID Finance
-                </p>
-              </div>
+            <div className="space-y-4">
+              <h1 className="text-lg font-semibold text-white tracking-tight">
+                Trash
+              </h1>
 
               {loadingTrashFiles ? (
-                <div className="flex items-center justify-center py-16">
-                  <Loader2 className="h-8 w-8 animate-spin text-[var(--color-primary)]" />
+                <div className="flex items-center justify-center py-12">
+                  <Loader2 className="h-6 w-6 animate-spin text-[#00E5F0]" />
                 </div>
               ) : trashFiles.length === 0 ? (
                 <EmptyState
@@ -883,22 +868,22 @@ export function MidFinanceView({
                   description="Items deleted in MID Finance will appear here."
                 />
               ) : (
-                <div className="neu-card rounded-2xl overflow-hidden border border-[var(--color-border-light)]/40">
-                  <div className="p-3 bg-[var(--neu-bg)] border-b border-[var(--color-border-light)]/40 font-bold text-xs text-[var(--color-text-secondary)]">
+                <div className="bg-[#0D0D0D] rounded-xl overflow-hidden border border-[#252525]">
+                  <div className="p-3 bg-black border-b border-[#252525] font-medium text-xs text-[#BDBDBD]">
                     Deleted Files ({trashFiles.length})
                   </div>
-                  <div className="divide-y divide-[var(--color-border-light)]/40">
+                  <div className="divide-y divide-[#252525]">
                     {trashFiles.map((file) => (
-                      <div key={file.id} className="p-3 sm:p-4 flex items-center justify-between gap-3">
-                        <div className="flex items-center gap-3 min-w-0 flex-1">
-                          <div className="h-9 w-9 sm:h-10 sm:w-10 neu-circle flex items-center justify-center text-red-500 shrink-0">
-                            <FileText className="h-4.5 w-4.5 text-red-400" />
+                      <div key={file.id} className="p-3 flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                          <div className="h-8 w-8 rounded-lg bg-black border border-[#252525] flex items-center justify-center text-red-400 shrink-0">
+                            <FileText className="h-4 w-4 text-red-400" />
                           </div>
                           <div className="min-w-0 flex-1">
-                            <span className="text-xs sm:text-sm font-bold text-[var(--color-text-primary)] truncate block">
+                            <span className="text-xs font-medium text-white truncate block">
                               {file.name}
                             </span>
-                            <span className="text-[10px] font-semibold text-[var(--color-text-tertiary)]">
+                            <span className="text-[10px] text-[#BDBDBD]">
                               {formatBytes(file.size_bytes)}
                             </span>
                           </div>
@@ -908,7 +893,7 @@ export function MidFinanceView({
                           type="button"
                           onClick={() => restoreFileMutation.mutate(file.id)}
                           disabled={restoreFileMutation.isPending}
-                          className="neu-btn px-3 py-1.5 rounded-xl text-xs font-extrabold text-emerald-600 hover:text-emerald-700 hover:bg-emerald-500/10 transition-colors cursor-pointer shrink-0"
+                          className="bg-black border border-[#00E5F0] text-[#00E5F0] hover:bg-[#00E5F0]/10 px-3 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer shrink-0"
                         >
                           Restore
                         </button>
@@ -921,22 +906,21 @@ export function MidFinanceView({
           ) : (
             <>
               {/* Mobile-Only Header & Controls (< md) */}
-              <div className="block md:hidden space-y-3">
-                {/* MID Finance Header Title */}
-                <h1 className="text-xl font-black tracking-tight text-[var(--color-text-primary)]">
+              <div className="block md:hidden space-y-2.5">
+                <h1 className="text-lg font-semibold tracking-tight text-white">
                   MID Finance
                 </h1>
 
           {/* Row 1: Search Bar (flex: 1) + More (⋮) directly beside Search Bar */}
           <div className="flex items-center gap-2 w-full">
             <div className="relative flex-1 min-w-0">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--color-text-tertiary)]" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#BDBDBD]" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search..."
-                className="w-full rounded-xl neu-input py-1.5 pl-8 pr-2.5 text-xs font-medium text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] focus:outline-none"
+                className="w-full rounded-lg bg-[#0D0D0D] border border-[#252525] py-1.5 pl-8 pr-2.5 text-xs text-white placeholder:text-[#BDBDBD] focus:border-[#00E5F0] focus:outline-none"
               />
             </div>
 
@@ -945,24 +929,24 @@ export function MidFinanceView({
               <button
                 type="button"
                 onClick={() => setFinanceMoreOpen((prev) => !prev)}
-                className="flex h-8 w-8 items-center justify-center rounded-xl neu-btn text-[var(--color-text-primary)] transition-all cursor-pointer"
+                className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#0D0D0D] border border-[#252525] text-[#00E5F0] hover:border-[#00E5F0] transition-colors cursor-pointer"
                 title="More options"
                 aria-label="More options"
               >
-                <MoreVertical className="h-4 w-4 text-[var(--color-primary)]" />
+                <MoreVertical className="h-4 w-4" />
               </button>
 
               {financeMoreOpen && (
-                <div className="absolute right-0 top-full mt-2 w-44 z-50 rounded-2xl neu-flat bg-[var(--neu-bg)] border border-[var(--color-border-light)]/40 p-2 shadow-xl animate-in fade-in zoom-in-95 duration-100">
+                <div className="absolute right-0 top-full mt-1.5 w-40 z-50 rounded-xl bg-[#0D0D0D] border border-[#252525] p-1">
                   <button
                     type="button"
                     onClick={() => {
                       setFinanceMoreOpen(false);
                       setExpenseCardOpen((prev) => !prev);
                     }}
-                    className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold text-[var(--color-primary)] hover:neu-pressed"
+                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-[#00E5F0] hover:bg-black cursor-pointer"
                   >
-                    <Receipt className="h-4 w-4 text-[var(--color-primary)]" />
+                    <Receipt className="h-3.5 w-3.5" />
                     <span>Expense</span>
                   </button>
 
@@ -972,9 +956,9 @@ export function MidFinanceView({
                       setFinanceMoreOpen(false);
                       setExportModalOpen(true);
                     }}
-                    className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold text-[var(--color-text-primary)] hover:neu-pressed"
+                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-white hover:bg-black cursor-pointer"
                   >
-                    <Download className="h-4 w-4 text-[var(--color-primary)]" />
+                    <Download className="h-3.5 w-3.5 text-[#00E5F0]" />
                     <span>Export</span>
                   </button>
                 </div>
@@ -985,16 +969,16 @@ export function MidFinanceView({
           {/* Row 2: Total + Add Entry */}
           <div className="flex items-center justify-between gap-2 w-full">
             {/* Total */}
-            <div className="flex items-center gap-1.5 rounded-xl neu-card px-2.5 py-1 text-[11px] font-bold shadow-sm border border-[var(--color-border-light)]/50 shrink-0">
-              <span className="text-[var(--color-text-secondary)] font-extrabold uppercase text-[9px] tracking-tight">Total</span>
-              <span className="text-xs font-black text-[var(--color-primary)]">{formatCurrency(expenseOverallTotal)}</span>
+            <div className="flex items-center gap-1.5 rounded-lg bg-[#0D0D0D] px-2.5 py-1 text-[11px] border border-[#252525] shrink-0">
+              <span className="text-[#BDBDBD] font-medium uppercase text-[10px]">Total</span>
+              <span className="text-xs font-semibold text-[#00E5F0]">{formatCurrency(expenseOverallTotal)}</span>
             </div>
 
             {/* Add Entry */}
             {canAddEntry ? (
               <button
                 onClick={handleOpenAdd}
-                className="flex items-center gap-1 rounded-xl neu-btn-primary px-3 py-1.5 text-xs font-bold text-white shadow-md hover:scale-[1.02] shrink-0 cursor-pointer"
+                className="flex items-center gap-1 rounded-lg bg-[#00E5F0] text-black hover:bg-[#00E5F0]/90 px-3 py-1.5 text-xs font-semibold shrink-0 cursor-pointer transition-colors"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>Add Entry</span>
@@ -1002,10 +986,10 @@ export function MidFinanceView({
             ) : (
               <button
                 onClick={handleOpenAdd}
-                className="flex items-center gap-1 rounded-xl neu-btn px-3 py-1.5 text-xs font-bold text-[var(--color-text-secondary)] opacity-60 cursor-not-allowed shadow-sm shrink-0"
+                className="flex items-center gap-1 rounded-lg bg-[#0D0D0D] border border-[#252525] px-3 py-1.5 text-xs font-medium text-[#BDBDBD] opacity-60 cursor-not-allowed shrink-0"
                 title="MID Finance entry access is locked by administrator"
               >
-                <Lock className="h-3.5 w-3.5 text-[var(--color-text-secondary)]" />
+                <Lock className="h-3.5 w-3.5 text-[#BDBDBD]" />
                 <span>Add Entry</span>
               </button>
             )}
@@ -1015,29 +999,26 @@ export function MidFinanceView({
         {/* Desktop-Only Header & Top Controls (md:flex) */}
         <div className="hidden md:flex flex-col gap-3">
           <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-2xl font-black tracking-tight text-[var(--color-text-primary)]">MID Finance</h1>
-              <p className="text-xs font-semibold text-[var(--color-text-secondary)] mt-0.5">MID Finance Updated</p>
-            </div>
+            <h1 className="text-lg font-semibold tracking-tight text-white">MID Finance</h1>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
             {/* 1. Search Bar */}
             <div className="relative flex-1 sm:w-56">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--color-text-tertiary)]" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#BDBDBD]" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search..."
-                className="w-full rounded-xl neu-input py-1.5 pl-8 pr-3 text-xs font-medium text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] focus:outline-none"
+                className="w-full rounded-lg bg-[#0D0D0D] border border-[#252525] py-1.5 pl-8 pr-3 text-xs text-white placeholder:text-[#BDBDBD] focus:border-[#00E5F0] focus:outline-none"
               />
             </div>
 
             {/* 2. Total Option Card */}
-            <div className="flex items-center gap-2 rounded-xl neu-card px-3.5 py-2 text-xs font-bold shadow-sm border border-[var(--color-border-light)]/50">
-              <span className="text-[var(--color-text-secondary)] font-extrabold uppercase tracking-wider">Total</span>
-              <span className="text-sm font-black text-[var(--color-primary)]">{formatCurrency(expenseOverallTotal)}</span>
+            <div className="flex items-center gap-2 rounded-lg bg-[#0D0D0D] px-3 py-1.5 text-xs border border-[#252525]">
+              <span className="text-[#BDBDBD] font-medium uppercase tracking-wider text-[11px]">Total</span>
+              <span className="text-xs font-semibold text-[#00E5F0]">{formatCurrency(expenseOverallTotal)}</span>
             </div>
 
             {/* 3. Expense Option Button */}
@@ -1045,14 +1026,14 @@ export function MidFinanceView({
               type="button"
               onClick={() => setExpenseCardOpen((prev) => !prev)}
               className={cn(
-                'flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition-all cursor-pointer shadow-sm',
+                'flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer border',
                 expenseCardOpen
-                  ? 'neu-pressed text-[var(--color-primary)] font-black border border-[var(--color-primary)]/30'
-                  : 'neu-btn text-[var(--color-text-primary)] hover:scale-[1.02]'
+                  ? 'bg-[#00E5F0]/15 text-[#00E5F0] border-[#00E5F0]'
+                  : 'bg-[#0D0D0D] border-[#252525] text-white hover:border-[#00E5F0]'
               )}
               title="Toggle Expense summary card"
             >
-              <Receipt className="h-4 w-4 text-[var(--color-primary)]" />
+              <Receipt className="h-3.5 w-3.5 text-[#00E5F0]" />
               <span>Expense</span>
             </button>
 
@@ -1060,18 +1041,18 @@ export function MidFinanceView({
             {canAddEntry ? (
               <button
                 onClick={handleOpenAdd}
-                className="flex items-center gap-1.5 rounded-xl neu-btn-primary px-4 py-2 text-xs font-bold text-white transition-all shadow-md hover:scale-[1.02] cursor-pointer"
+                className="flex items-center gap-1.5 rounded-lg bg-[#00E5F0] text-black hover:bg-[#00E5F0]/90 px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer"
               >
-                <Plus className="h-4 w-4" />
+                <Plus className="h-3.5 w-3.5" />
                 <span>Add Entry</span>
               </button>
             ) : (
               <button
                 onClick={handleOpenAdd}
-                className="flex items-center gap-1.5 rounded-xl neu-btn px-4 py-2 text-xs font-bold text-[var(--color-text-secondary)] opacity-60 cursor-not-allowed transition-all shadow-sm"
+                className="flex items-center gap-1.5 rounded-lg bg-[#0D0D0D] border border-[#252525] px-3.5 py-1.5 text-xs font-medium text-[#BDBDBD] opacity-60 cursor-not-allowed"
                 title="MID Finance entry access is locked by administrator"
               >
-                <Lock className="h-4 w-4 text-[var(--color-text-secondary)]" />
+                <Lock className="h-3.5 w-3.5 text-[#BDBDBD]" />
                 <span>Add Entry</span>
               </button>
             )}
@@ -1080,10 +1061,10 @@ export function MidFinanceView({
             <button
               type="button"
               onClick={() => setExportModalOpen(true)}
-              className="flex items-center gap-1.5 rounded-xl neu-btn px-4 py-2 text-xs font-bold text-[var(--color-text-primary)] transition-all shadow-md hover:scale-[1.02] cursor-pointer"
+              className="flex items-center gap-1.5 rounded-lg bg-black border border-[#00E5F0] text-[#00E5F0] hover:bg-[#00E5F0]/10 px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer"
               title="Export MID Finance Data"
             >
-              <Download className="h-4 w-4 text-[var(--color-primary)]" />
+              <Download className="h-3.5 w-3.5" />
               <span>Export</span>
             </button>
           </div>
@@ -1091,115 +1072,110 @@ export function MidFinanceView({
 
         {/* Compact Expense Summary Card */}
         {expenseCardOpen && (
-          <div className="rounded-3xl neu-card p-5 border border-[var(--color-primary)]/20 shadow-md space-y-3 transition-all animate-in fade-in duration-200">
-            <div className="flex items-center justify-between border-b border-[var(--color-border-light)]/40 pb-2">
+          <div className="rounded-xl bg-[#0D0D0D] p-4 border border-[#252525] space-y-2.5">
+            <div className="flex items-center justify-between border-b border-[#252525] pb-2">
               <div className="flex items-center gap-2">
-                <Receipt className="h-4.5 w-4.5 text-[var(--color-primary)]" />
-                <h3 className="text-sm font-black text-[var(--color-text-primary)]">Expense Summary</h3>
+                <Receipt className="h-4 w-4 text-[#00E5F0]" />
+                <h3 className="text-sm font-semibold text-white">Expense Summary</h3>
               </div>
               <button
                 onClick={() => setExpenseCardOpen(false)}
-                className="text-[11px] font-bold text-[var(--color-text-tertiary)] hover:text-[var(--color-text-primary)] cursor-pointer"
+                className="text-[11px] font-medium text-[#BDBDBD] hover:text-white cursor-pointer"
               >
                 Close
               </button>
             </div>
 
-            <div className="space-y-2 text-xs font-bold text-[var(--color-text-secondary)]">
-              <div className="flex items-center justify-between p-2.5 rounded-xl neu-pressed">
-                <span className="uppercase tracking-wider font-extrabold">Incoming Amount</span>
-                <span className="text-sm font-black text-[var(--color-text-primary)]">{formatCurrency(expenseIncomingTotal)}</span>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+              <div className="flex items-center justify-between p-2.5 rounded-lg bg-black border border-[#252525]">
+                <span className="uppercase tracking-wider text-[11px] text-[#BDBDBD]">Incoming Amount</span>
+                <span className="text-xs font-semibold text-emerald-400">{formatCurrency(expenseIncomingTotal)}</span>
               </div>
-              <div className="flex items-center justify-between p-2.5 rounded-xl neu-pressed">
-                <span className="uppercase tracking-wider font-extrabold">Outgoing Amount</span>
-                <span className="text-sm font-black text-[var(--color-text-primary)]">{formatCurrency(expenseOutgoingTotal)}</span>
+              <div className="flex items-center justify-between p-2.5 rounded-lg bg-black border border-[#252525]">
+                <span className="uppercase tracking-wider text-[11px] text-[#BDBDBD]">Outgoing Amount</span>
+                <span className="text-xs font-semibold text-rose-400">{formatCurrency(expenseOutgoingTotal)}</span>
               </div>
-              <div className="flex items-center justify-between p-2.5 rounded-xl neu-pressed border border-[var(--color-primary)]/30 bg-[var(--color-primary)]/5">
-                <span className="text-xs font-black uppercase tracking-wider text-[var(--color-text-primary)]">Total Amount</span>
-                <span className="text-base font-black text-[var(--color-primary)]">{formatCurrency(expenseOverallTotal)}</span>
+              <div className="flex items-center justify-between p-2.5 rounded-lg bg-black border border-[#00E5F0]/40">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-white">Total Amount</span>
+                <span className="text-sm font-semibold text-[#00E5F0]">{formatCurrency(expenseOverallTotal)}</span>
               </div>
             </div>
           </div>
         )}
 
         {/* MID Finance Table Container */}
-        <div className="rounded-3xl neu-card p-4 md:p-6 space-y-4">
+        <div className="rounded-xl bg-[#0D0D0D] border border-[#252525] p-3.5 md:p-4 space-y-3">
           {isLoading ? (
-            <div className="flex h-48 w-full items-center justify-center">
-              <Loader2 className="h-8 w-8 animate-spin text-[var(--color-primary)]" />
+            <div className="flex h-40 w-full items-center justify-center">
+              <Loader2 className="h-6 w-6 animate-spin text-[#00E5F0]" />
             </div>
           ) : entries.length === 0 ? (
-            <div className="rounded-2xl neu-pressed p-10 text-center flex flex-col items-center justify-center min-h-[220px]">
-              <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full neu-circle text-[var(--color-primary)]">
-                <IndianRupee className="h-6 w-6 text-[var(--color-primary)]" />
-              </div>
-              <h3 className="text-base font-extrabold text-[var(--color-text-primary)]">No MID finance entries yet</h3>
-              <p className="mt-1 text-xs font-semibold text-[var(--color-text-secondary)] max-w-sm">
-                Add your first MID finance entry to start tracking expenses.
-              </p>
+            <div className="rounded-lg bg-black border border-[#252525] p-8 text-center flex flex-col items-center justify-center min-h-[180px]">
+              <IndianRupee className="h-7 w-7 text-[#00E5F0] mb-2" />
+              <h3 className="text-sm font-semibold text-white">No MID finance entries yet</h3>
               <button
                 onClick={handleOpenAdd}
-                className="mt-5 flex items-center gap-1.5 rounded-xl neu-btn-primary px-4 py-2 text-xs font-bold text-white shadow-md hover:scale-[1.02]"
+                className="mt-4 flex items-center gap-1.5 rounded-lg bg-[#00E5F0] text-black hover:bg-[#00E5F0]/90 px-3.5 py-1.5 text-xs font-semibold cursor-pointer transition-colors"
               >
-                <Plus className="h-4 w-4" />
+                <Plus className="h-3.5 w-3.5" />
                 <span>Add Entry</span>
               </button>
             </div>
           ) : (
             <>
               {/* Desktop View Table */}
-              <div className="hidden md:block overflow-x-auto rounded-2xl border border-[var(--color-border-light)]/40">
-                <table className="w-full text-left text-xs font-medium border-collapse min-w-[700px]">
+              <div className="hidden md:block overflow-x-auto rounded-lg border border-[#252525]">
+                <table className="w-full text-left text-xs border-collapse min-w-[700px]">
                   <thead>
-                    <tr className="bg-[var(--color-surface-secondary)]/50 text-[var(--color-text-tertiary)] uppercase tracking-wider font-extrabold text-[11px] border-b border-[var(--color-border-light)]/60">
-                      <th className="py-3.5 px-4 w-14 text-center">S.No</th>
-                      <th className="py-3.5 px-4">Date</th>
-                      <th className="py-3.5 px-4">Company Name</th>
-                      <th className="py-3.5 px-4">Description</th>
-                      <th className="py-3.5 px-4">Type</th>
-                      <th className="py-3.5 px-4 text-right">Amount</th>
-                      <th className="py-3.5 px-4 w-28 text-center">Action</th>
+                    <tr className="bg-black text-[#BDBDBD] uppercase tracking-wider font-semibold text-[11px] border-b border-[#252525]">
+                      <th className="py-2.5 px-3 w-12 text-center">S.No</th>
+                      <th className="py-2.5 px-3">Date</th>
+                      <th className="py-2.5 px-3">Company Name</th>
+                      <th className="py-2.5 px-3">Description</th>
+                      <th className="py-2.5 px-3">Type</th>
+                      <th className="py-2.5 px-3 text-right">Amount</th>
+                      <th className="py-2.5 px-3 w-24 text-center">Action</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[var(--color-border-light)]/30 text-[var(--color-text-primary)]">
+                  <tbody className="divide-y divide-[#252525] text-white">
                     {entries.map((entry, idx) => {
                       const displayPerson = entry.person === 'Deepak' ? 'Incoming' : entry.person === 'Elumugam' ? 'Outgoing' : (entry.person || 'Incoming');
                       const displayCompanyName = resolveFinanceCompanyName(entry, displayPerson);
                       return (
-                        <tr key={entry.id} className="transition-colors hover:bg-[var(--color-primary)]/5">
-                          <td className="py-3.5 px-4 text-center font-extrabold text-[var(--color-text-tertiary)]">
+                        <tr key={entry.id} className="transition-colors hover:bg-black/60">
+                          <td className="py-2.5 px-3 text-center text-[#BDBDBD]">
                             {idx + 1}
                           </td>
-                          <td className="py-3.5 px-4 font-bold whitespace-nowrap">
+                          <td className="py-2.5 px-3 whitespace-nowrap text-[#BDBDBD]">
                             {formatDateString(entry.date)}
                           </td>
-                          <td className="py-3.5 px-4 font-extrabold text-sm text-[var(--color-text-primary)]">
+                          <td className="py-2.5 px-3 font-medium text-xs text-white">
                             {displayCompanyName}
                           </td>
-                          <td className="py-3.5 px-4 max-w-xs truncate text-[var(--color-text-secondary)] font-medium">
+                          <td className="py-2.5 px-3 max-w-xs truncate text-[#BDBDBD]">
                             {entry.description || '--'}
                           </td>
-                          <td className="py-3.5 px-4 whitespace-nowrap font-bold">
+                          <td className="py-2.5 px-3 whitespace-nowrap font-medium">
                             <span className={cn(
-                              "inline-block rounded-lg px-2.5 py-1 text-[11px] font-extrabold",
+                              "inline-block rounded px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider",
                               displayPerson === 'Incoming'
-                                ? "neu-pressed text-emerald-600 dark:text-emerald-400"
+                                ? "bg-emerald-500/15 text-emerald-400"
                                 : displayPerson === 'Outgoing'
-                                ? "neu-pressed text-rose-600 dark:text-rose-400"
-                                : "neu-pressed text-[var(--color-primary)]"
+                                ? "bg-rose-500/15 text-rose-400"
+                                : "bg-[#00E5F0]/15 text-[#00E5F0]"
                             )}>
                               {displayPerson}
                             </span>
                           </td>
-                          <td className="py-3.5 px-4 text-right font-black text-sm text-[var(--color-primary)] whitespace-nowrap">
+                          <td className="py-2.5 px-3 text-right font-semibold text-xs text-[#00E5F0] whitespace-nowrap">
                             {formatCurrency(Number(entry.amount))}
                           </td>
-                          <td className="py-2.5 px-3.5 text-center whitespace-nowrap">
-                            <div className="flex items-center justify-center gap-1.5">
+                          <td className="py-2 px-3 text-center whitespace-nowrap">
+                            <div className="flex items-center justify-center gap-1">
                               {enableOutgoingCompanyName && (
                                 <button
                                   onClick={() => setViewingEntry(entry)}
-                                  className="rounded-lg p-1.5 neu-btn text-blue-500 hover:text-blue-600 hover:bg-blue-500/10 transition-colors cursor-pointer"
+                                  className="rounded p-1 bg-black border border-[#252525] text-[#00E5F0] hover:border-[#00E5F0] transition-colors cursor-pointer"
                                   aria-label="View entry details"
                                   title="View entry details"
                                 >
@@ -1211,7 +1187,7 @@ export function MidFinanceView({
                                   {/* Edit Button */}
                                   <button
                                     onClick={() => handleOpenEdit(entry)}
-                                    className="rounded-lg p-1.5 neu-btn text-green-600 hover:text-green-700 hover:bg-green-500/10 transition-colors cursor-pointer"
+                                    className="rounded p-1 bg-black border border-[#252525] text-[#00E5F0] hover:border-[#00E5F0] transition-colors cursor-pointer"
                                     aria-label="Edit entry"
                                     title="Edit entry"
                                   >
@@ -1221,7 +1197,7 @@ export function MidFinanceView({
                                   {/* Delete Button */}
                                   <button
                                     onClick={() => setDeletingEntry(entry)}
-                                    className="rounded-lg p-1.5 neu-btn text-red-500 hover:text-red-600 hover:bg-red-500/10 transition-colors cursor-pointer"
+                                    className="rounded p-1 bg-black border border-[#252525] text-red-400 hover:border-red-500/40 transition-colors cursor-pointer"
                                     aria-label="Delete entry"
                                     title="Delete entry"
                                   >
@@ -1229,7 +1205,7 @@ export function MidFinanceView({
                                   </button>
                                 </>
                               ) : (
-                                <span className="text-[10px] font-extrabold text-[var(--color-text-tertiary)] uppercase tracking-wider">
+                                <span className="text-[10px] font-medium text-[#BDBDBD] uppercase tracking-wider">
                                   View Only
                                 </span>
                               )}
@@ -1243,25 +1219,25 @@ export function MidFinanceView({
               </div>
 
               {/* Mobile View Cards List (< md) */}
-              <div className="block md:hidden space-y-2.5 max-h-[60vh] overflow-y-auto pr-0.5">
+              <div className="block md:hidden space-y-2 max-h-[60vh] overflow-y-auto pr-0.5">
                 {entries.map((entry) => {
                   const displayPerson = entry.person === 'Deepak' ? 'Incoming' : entry.person === 'Elumugam' ? 'Outgoing' : (entry.person || 'Incoming');
                   const displayCompanyName = resolveFinanceCompanyName(entry, displayPerson);
                   return (
                     <div
                       key={entry.id}
-                      className="rounded-2xl neu-card p-3 space-y-1.5 border border-[var(--color-border-light)]/40 text-xs shadow-sm hover:border-[var(--color-primary)]/30 transition-all"
+                      className="rounded-xl bg-black p-3 space-y-1.5 border border-[#252525] text-xs hover:border-[#00E5F0] transition-colors"
                     >
                       {/* 1. Date (DD/MM) & Action Buttons */}
-                      <div className="flex items-center justify-between text-[11px] font-extrabold text-[var(--color-text-secondary)]">
-                        <span className="inline-block rounded-md neu-pressed px-2 py-0.5 text-[10px] text-[var(--color-primary)] font-mono">
+                      <div className="flex items-center justify-between text-[11px] text-[#BDBDBD]">
+                        <span className="inline-block rounded bg-[#0D0D0D] border border-[#252525] px-2 py-0.5 text-[10px] text-[#00E5F0] font-mono">
                           {formatMobileDateString(entry.date)}
                         </span>
                         <div className="flex items-center gap-1">
                           {/* View Button */}
                           <button
                             onClick={() => setViewingEntry(entry)}
-                            className="rounded-lg p-1 neu-btn text-blue-500 hover:text-blue-600 hover:bg-blue-500/10 transition-colors cursor-pointer"
+                            className="rounded p-1 bg-[#0D0D0D] border border-[#252525] text-[#00E5F0] cursor-pointer"
                             title="View entry details"
                           >
                             <Eye className="h-3 w-3" />
@@ -1271,14 +1247,14 @@ export function MidFinanceView({
                             <>
                               <button
                                 onClick={() => handleOpenEdit(entry)}
-                                className="rounded-lg p-1 neu-btn text-green-600 hover:text-green-700 hover:bg-green-500/10 transition-colors cursor-pointer"
+                                className="rounded p-1 bg-[#0D0D0D] border border-[#252525] text-[#00E5F0] cursor-pointer"
                                 title="Edit entry"
                               >
                                 <Pencil className="h-3 w-3" />
                               </button>
                               <button
                                 onClick={() => setDeletingEntry(entry)}
-                                className="rounded-lg p-1 neu-btn text-red-500 hover:text-red-600 hover:bg-red-500/10 transition-colors cursor-pointer"
+                                className="rounded p-1 bg-[#0D0D0D] border border-[#252525] text-red-400 cursor-pointer"
                                 title="Delete entry"
                               >
                                 <Trash2 className="h-3 w-3" />
@@ -1290,30 +1266,30 @@ export function MidFinanceView({
 
                       {/* 2. Company Name */}
                       {displayCompanyName !== '—' && (
-                        <div className="font-black text-sm text-[var(--color-text-primary)] tracking-tight">
+                        <div className="font-semibold text-xs text-white">
                           {displayCompanyName}
                         </div>
                       )}
 
                       {/* 3. Amount */}
-                      <div className="text-sm font-black text-[var(--color-primary)]">
+                      <div className="text-sm font-semibold text-[#00E5F0]">
                         {formatCurrency(Number(entry.amount))}
                       </div>
 
                       {/* 4. Type & Description */}
-                      <div className="flex items-center justify-between text-[11px] font-bold text-[var(--color-text-secondary)] pt-1 border-t border-[var(--color-border-light)]/30">
+                      <div className="flex items-center justify-between text-[11px] text-[#BDBDBD] pt-1 border-t border-[#252525]">
                         <span className={cn(
-                          "inline-block rounded-md px-2 py-0.5 text-[10px] font-extrabold",
+                          "inline-block rounded px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider",
                           displayPerson === 'Incoming'
-                            ? "neu-pressed text-emerald-600 dark:text-emerald-400"
+                            ? "bg-emerald-500/15 text-emerald-400"
                             : displayPerson === 'Outgoing'
-                            ? "neu-pressed text-rose-600 dark:text-rose-400"
-                            : "neu-pressed text-[var(--color-primary)]"
+                            ? "bg-rose-500/15 text-rose-400"
+                            : "bg-[#00E5F0]/15 text-[#00E5F0]"
                         )}>
                           {displayPerson}
                         </span>
                         {entry.description && (
-                          <span className="text-[10px] text-[var(--color-text-tertiary)] font-medium truncate max-w-[150px]">
+                          <span className="text-[10px] text-[#BDBDBD] truncate max-w-[150px]">
                             {entry.description}
                           </span>
                         )}
@@ -1332,31 +1308,23 @@ export function MidFinanceView({
 
         {/* View Finance Entry Details Read-Only Modal */}
         {viewingEntry && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs animate-in fade-in duration-150">
-            <div className="relative w-full max-w-md rounded-3xl neu-modal p-6 shadow-2xl space-y-4">
-              <div className="flex items-center justify-between border-b border-[var(--color-border-light)]/40 pb-3">
-                <div className="flex items-center gap-2.5">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl neu-pressed text-blue-500">
-                    <Eye className="h-4.5 w-4.5 text-blue-500" />
-                  </div>
-                  <div>
-                    <h3 className="text-base font-extrabold text-[var(--color-text-primary)]">MID Finance Details</h3>
-                    <p className="text-[11px] font-semibold text-[var(--color-text-secondary)]">Read-only entry view</p>
-                  </div>
-                </div>
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75">
+            <div className="relative w-full max-w-md rounded-xl bg-[#0D0D0D] border border-[#252525] p-5 space-y-4">
+              <div className="flex items-center justify-between border-b border-[#252525] pb-2.5">
+                <h3 className="text-sm font-semibold text-white">MID Finance Details</h3>
                 <button
                   onClick={() => setViewingEntry(null)}
-                  className="p-1.5 rounded-full neu-circle text-[var(--color-text-tertiary)] hover:text-[var(--color-text-primary)] cursor-pointer"
+                  className="p-1 rounded-lg text-[#BDBDBD] hover:text-white cursor-pointer"
                   aria-label="Close modal"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
 
-              <div className="space-y-2.5 text-xs font-bold text-[var(--color-text-primary)]">
-                <div className="p-3 rounded-2xl neu-pressed flex items-center justify-between">
-                  <span className="text-[var(--color-text-secondary)] uppercase tracking-wider text-[10px] font-extrabold">Date</span>
-                  <span className="text-xs font-bold text-[var(--color-text-primary)]">{formatDateString(viewingEntry.date)}</span>
+              <div className="space-y-2 text-xs text-white">
+                <div className="p-2.5 rounded-lg bg-black border border-[#252525] flex items-center justify-between">
+                  <span className="text-[#BDBDBD] uppercase tracking-wider text-[10px]">Date</span>
+                  <span className="text-xs font-medium text-white">{formatDateString(viewingEntry.date)}</span>
                 </div>
 
                 {resolveFinanceCompanyName(
@@ -1367,9 +1335,9 @@ export function MidFinanceView({
                       ? 'Outgoing'
                       : viewingEntry.person || 'Incoming'
                 ) !== '—' && (
-                  <div className="p-3 rounded-2xl neu-pressed flex items-center justify-between">
-                    <span className="text-[var(--color-text-secondary)] uppercase tracking-wider text-[10px] font-extrabold">Company Name</span>
-                    <span className="text-xs font-black text-[var(--color-primary)] truncate max-w-[200px]">
+                  <div className="p-2.5 rounded-lg bg-black border border-[#252525] flex items-center justify-between">
+                    <span className="text-[#BDBDBD] uppercase tracking-wider text-[10px]">Company Name</span>
+                    <span className="text-xs font-semibold text-[#00E5F0] truncate max-w-[200px]">
                       {resolveFinanceCompanyName(
                         viewingEntry,
                         viewingEntry.person === 'Deepak'
@@ -1382,30 +1350,30 @@ export function MidFinanceView({
                   </div>
                 )}
 
-                <div className="p-3 rounded-2xl neu-pressed flex items-center justify-between">
-                  <span className="text-[var(--color-text-secondary)] uppercase tracking-wider text-[10px] font-extrabold">Type</span>
-                  <span className="text-xs font-bold text-[var(--color-text-primary)]">
+                <div className="p-2.5 rounded-lg bg-black border border-[#252525] flex items-center justify-between">
+                  <span className="text-[#BDBDBD] uppercase tracking-wider text-[10px]">Type</span>
+                  <span className="text-xs font-medium text-white">
                     {viewingEntry.person === 'Deepak' ? 'Incoming' : viewingEntry.person === 'Elumugam' ? 'Outgoing' : (viewingEntry.person || 'Incoming')}
                   </span>
                 </div>
 
-                <div className="p-3 rounded-2xl neu-pressed space-y-1">
-                  <span className="text-[var(--color-text-secondary)] uppercase tracking-wider text-[10px] font-extrabold block">Description</span>
-                  <p className="text-xs font-semibold text-[var(--color-text-primary)] whitespace-pre-wrap leading-relaxed">
+                <div className="p-2.5 rounded-lg bg-black border border-[#252525] space-y-1">
+                  <span className="text-[#BDBDBD] uppercase tracking-wider text-[10px] block">Description</span>
+                  <p className="text-xs text-white whitespace-pre-wrap leading-relaxed">
                     {viewingEntry.description?.trim() || 'No description provided.'}
                   </p>
                 </div>
 
-                <div className="p-3.5 rounded-2xl neu-pressed border border-[var(--color-primary)]/30 bg-[var(--color-primary)]/5 flex items-center justify-between">
-                  <span className="text-xs font-black uppercase tracking-wider text-[var(--color-text-primary)]">Total Amount</span>
-                  <span className="text-base font-black text-[var(--color-primary)]">{formatCurrency(Number(viewingEntry.amount))}</span>
+                <div className="p-3 rounded-lg bg-black border border-[#00E5F0]/40 flex items-center justify-between">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-white">Total Amount</span>
+                  <span className="text-sm font-semibold text-[#00E5F0]">{formatCurrency(Number(viewingEntry.amount))}</span>
                 </div>
               </div>
 
-              <div className="flex justify-end pt-2 border-t border-[var(--color-border-light)]/40">
+              <div className="flex justify-end pt-2 border-t border-[#252525]">
                 <button
                   onClick={() => setViewingEntry(null)}
-                  className="rounded-xl neu-btn px-5 py-2 text-xs font-bold text-[var(--color-text-primary)] cursor-pointer"
+                  className="rounded-lg bg-black border border-[#00E5F0] text-[#00E5F0] hover:bg-[#00E5F0]/10 px-4 py-1.5 text-xs font-medium cursor-pointer transition-colors"
                 >
                   Close
                 </button>
@@ -1418,25 +1386,38 @@ export function MidFinanceView({
         {(addModalOpen || editingEntry) && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
             <div
-              className="absolute inset-0 bg-black/40 backdrop-blur-xs"
+              className="absolute inset-0 bg-black/75"
               onClick={() => {
                 if (createMutation.isPending || updateMutation.isPending) return;
                 setAddModalOpen(false);
                 setEditingEntry(null);
               }}
             />
-            <div className="relative w-full max-w-md rounded-3xl neu-modal p-7 shadow-2xl space-y-5">
-              <h3 className="text-base font-extrabold text-[var(--color-text-primary)]">
-                {editingEntry ? 'Edit MID Finance Entry' : 'Add MID Finance Entry'}
-              </h3>
+            <div className="relative w-full max-w-md rounded-xl bg-[#0D0D0D] border border-[#252525] p-5 space-y-4">
+              <div className="flex items-center justify-between border-b border-[#252525] pb-2.5">
+                <h3 className="text-sm font-semibold text-white">
+                  {editingEntry ? 'Edit MID Finance Entry' : 'Add MID Finance Entry'}
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (createMutation.isPending || updateMutation.isPending) return;
+                    setAddModalOpen(false);
+                    setEditingEntry(null);
+                  }}
+                  className="p-1 rounded-lg text-[#BDBDBD] hover:text-white cursor-pointer"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
 
-              <form onSubmit={handleFormSubmit} className="space-y-4 text-xs font-bold">
+              <form onSubmit={handleFormSubmit} className="space-y-3 text-xs">
                 {/* 1. Type (Toggle Button) */}
                 <div>
-                  <label className="mb-1.5 block text-[var(--color-text-secondary)] uppercase tracking-wider text-[11px] font-extrabold">
+                  <label className="mb-1 block text-[#BDBDBD] font-medium">
                     Type *
                   </label>
-                  <div className="grid grid-cols-2 gap-2 rounded-2xl neu-pressed p-1.5">
+                  <div className="grid grid-cols-2 gap-2 rounded-lg bg-black border border-[#252525] p-1">
                     <button
                       type="button"
                       id="mid-finance-type-incoming"
@@ -1445,18 +1426,16 @@ export function MidFinanceView({
                         setFormData({ ...formData, person: 'Incoming' });
                       }}
                       className={cn(
-                        'w-full py-2.5 px-3 rounded-xl text-xs font-extrabold transition-all duration-150 flex items-center justify-center gap-2 cursor-pointer',
+                        'w-full py-2 px-3 rounded-md text-xs font-semibold transition-colors flex items-center justify-center gap-2 cursor-pointer',
                         formData.person === 'Incoming'
-                          ? 'neu-btn text-emerald-600 dark:text-emerald-400 border border-emerald-500/40 shadow-sm'
-                          : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'
+                          ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/40'
+                          : 'text-[#BDBDBD] hover:text-white'
                       )}
                     >
                       <span
                         className={cn(
-                          'h-2.5 w-2.5 rounded-full transition-all',
-                          formData.person === 'Incoming'
-                            ? 'bg-emerald-500 shadow-xs'
-                            : 'bg-[var(--color-text-tertiary)]/40'
+                          'h-2 w-2 rounded-full',
+                          formData.person === 'Incoming' ? 'bg-emerald-400' : 'bg-[#BDBDBD]/40'
                         )}
                       />
                       <span>Incoming</span>
@@ -1469,18 +1448,16 @@ export function MidFinanceView({
                         setFormData({ ...formData, person: 'Outgoing' });
                       }}
                       className={cn(
-                        'w-full py-2.5 px-3 rounded-xl text-xs font-extrabold transition-all duration-150 flex items-center justify-center gap-2 cursor-pointer',
+                        'w-full py-2 px-3 rounded-md text-xs font-semibold transition-colors flex items-center justify-center gap-2 cursor-pointer',
                         formData.person === 'Outgoing'
-                          ? 'neu-btn text-rose-600 dark:text-rose-400 border border-rose-500/40 shadow-sm'
-                          : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'
+                          ? 'bg-rose-500/15 text-rose-400 border border-rose-500/40'
+                          : 'text-[#BDBDBD] hover:text-white'
                       )}
                     >
                       <span
                         className={cn(
-                          'h-2.5 w-2.5 rounded-full transition-all',
-                          formData.person === 'Outgoing'
-                            ? 'bg-rose-500 shadow-xs'
-                            : 'bg-[var(--color-text-tertiary)]/40'
+                          'h-2 w-2 rounded-full',
+                          formData.person === 'Outgoing' ? 'bg-rose-400' : 'bg-[#BDBDBD]/40'
                         )}
                       />
                       <span>Outgoing</span>
@@ -1493,7 +1470,7 @@ export function MidFinanceView({
                   <div>
                     <label
                       htmlFor="mid-finance-company-name"
-                      className="mb-1 block text-[var(--color-text-secondary)] uppercase tracking-wider"
+                      className="mb-1 block text-[#BDBDBD] font-medium"
                     >
                       Company Name {isCompanyRequired ? '*' : ''}
                     </label>
@@ -1508,19 +1485,19 @@ export function MidFinanceView({
                       placeholder="Enter company name"
                       required={isCompanyRequired}
                       className={cn(
-                        'w-full rounded-xl neu-input px-3.5 py-2.5 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] font-semibold',
-                        companyError && 'border border-rose-500/70'
+                        'w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs text-white placeholder:text-[#BDBDBD] focus:border-[#00E5F0] focus:outline-none',
+                        companyError && 'border-rose-500/70'
                       )}
                     />
                     {companyError && (
-                      <p className="mt-1 text-[11px] font-semibold text-rose-500">{companyError}</p>
+                      <p className="mt-1 text-[11px] text-rose-400">{companyError}</p>
                     )}
                   </div>
                 )}
 
                 {/* 3. Date */}
                 <div>
-                  <label className="mb-1 block text-[var(--color-text-secondary)] uppercase tracking-wider">
+                  <label className="mb-1 block text-[#BDBDBD] font-medium">
                     Date *
                   </label>
                   <input
@@ -1529,13 +1506,13 @@ export function MidFinanceView({
                     value={formData.date}
                     onChange={(e) => setFormData({ ...formData, date: e.target.value })}
                     required
-                    className="w-full rounded-xl neu-input px-3.5 py-2.5 text-sm text-[var(--color-text-primary)]"
+                    className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs text-white focus:border-[#00E5F0] focus:outline-none"
                   />
                 </div>
 
                 {/* 4. Description */}
                 <div>
-                  <label className="mb-1 block text-[var(--color-text-secondary)] uppercase tracking-wider">
+                  <label className="mb-1 block text-[#BDBDBD] font-medium">
                     Description
                   </label>
                   <input
@@ -1544,15 +1521,15 @@ export function MidFinanceView({
                     value={formData.description}
                     onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                     placeholder="Short explanation of entry (optional)"
-                    className="w-full rounded-xl neu-input px-3.5 py-2.5 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)]"
+                    className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs text-white placeholder:text-[#BDBDBD] focus:border-[#00E5F0] focus:outline-none"
                   />
                 </div>
 
                 {/* 5. Amount Inputs */}
                 {formData.person === 'Outgoing' ? (
-                  <div className="space-y-3">
+                  <div className="space-y-2.5">
                     <div>
-                      <label className="mb-1 block text-[var(--color-text-secondary)] uppercase tracking-wider">
+                      <label className="mb-1 block text-[#BDBDBD] font-medium">
                         Outgoing Amount (₹) *
                       </label>
                       <input
@@ -1564,18 +1541,18 @@ export function MidFinanceView({
                         onChange={(e) => setFormData({ ...formData, outgoingAmount: e.target.value, amount: e.target.value })}
                         placeholder="0.00"
                         required
-                        className="w-full rounded-xl neu-input px-3.5 py-2.5 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] font-bold"
+                        className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs font-semibold text-white placeholder:text-[#BDBDBD] focus:border-[#00E5F0] focus:outline-none"
                       />
                     </div>
-                    <div className="rounded-xl neu-pressed p-3 flex items-center justify-between text-xs font-black text-[var(--color-primary)] border border-[var(--color-primary)]/20">
-                      <span className="uppercase tracking-wider">Total</span>
-                      <span className="text-base">{formatCurrency(parseFloat(formData.outgoingAmount || formData.amount) || 0)}</span>
+                    <div className="rounded-lg bg-black p-2.5 flex items-center justify-between text-xs font-semibold text-[#00E5F0] border border-[#252525]">
+                      <span className="uppercase tracking-wider text-[11px] text-[#BDBDBD]">Total</span>
+                      <span className="text-sm">{formatCurrency(parseFloat(formData.outgoingAmount || formData.amount) || 0)}</span>
                     </div>
                   </div>
                 ) : (
-                  <div className="space-y-3">
+                  <div className="space-y-2.5">
                     <div>
-                      <label className="mb-1 block text-[var(--color-text-secondary)] uppercase tracking-wider">
+                      <label className="mb-1 block text-[#BDBDBD] font-medium">
                         Incoming Amount (₹) *
                       </label>
                       <input
@@ -1587,35 +1564,35 @@ export function MidFinanceView({
                         onChange={(e) => setFormData({ ...formData, incomingAmount: e.target.value, amount: e.target.value })}
                         placeholder="0.00"
                         required
-                        className="w-full rounded-xl neu-input px-3.5 py-2.5 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] font-bold"
+                        className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs font-semibold text-white placeholder:text-[#BDBDBD] focus:border-[#00E5F0] focus:outline-none"
                       />
                     </div>
-                    <div className="rounded-xl neu-pressed p-3 flex items-center justify-between text-xs font-black text-[var(--color-primary)] border border-[var(--color-primary)]/20">
-                      <span className="uppercase tracking-wider">Total</span>
-                      <span className="text-base">{formatCurrency(parseFloat(formData.incomingAmount || formData.amount) || 0)}</span>
+                    <div className="rounded-lg bg-black p-2.5 flex items-center justify-between text-xs font-semibold text-[#00E5F0] border border-[#252525]">
+                      <span className="uppercase tracking-wider text-[11px] text-[#BDBDBD]">Total</span>
+                      <span className="text-sm">{formatCurrency(parseFloat(formData.incomingAmount || formData.amount) || 0)}</span>
                     </div>
                   </div>
                 )}
 
                 {/* Buttons */}
-                <div className="flex gap-3 pt-2">
+                <div className="flex gap-2.5 pt-2">
                   <button
                     type="button"
                     onClick={() => {
                       setAddModalOpen(false);
                       setEditingEntry(null);
                     }}
-                    className="flex-1 rounded-xl neu-btn px-4 py-2.5 text-xs font-bold text-[var(--color-text-primary)] cursor-pointer"
+                    className="flex-1 rounded-lg bg-black border border-[#00E5F0] text-[#00E5F0] hover:bg-[#00E5F0]/10 px-3 py-2 text-xs font-medium cursor-pointer transition-colors"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={createMutation.isPending || updateMutation.isPending}
-                    className="flex-1 rounded-xl neu-btn-primary px-4 py-2.5 text-xs font-bold text-white shadow-md disabled:opacity-60 cursor-pointer"
+                    className="flex-1 rounded-lg bg-[#00E5F0] text-black hover:bg-[#00E5F0]/90 px-3 py-2 text-xs font-semibold disabled:opacity-60 cursor-pointer transition-colors"
                   >
                     {createMutation.isPending || updateMutation.isPending ? (
-                      <Loader2 className="h-4 w-4 animate-spin mx-auto" />
+                      <Loader2 className="h-3.5 w-3.5 animate-spin mx-auto" />
                     ) : editingEntry ? (
                       'Save Changes'
                     ) : (
@@ -1642,20 +1619,17 @@ export function MidFinanceView({
         {exportModalOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
             <div
-              className="absolute inset-0 bg-black/40 backdrop-blur-xs"
+              className="absolute inset-0 bg-black/75"
               onClick={() => !isExporting && setExportModalOpen(false)}
             />
-            <div className="relative w-full max-w-sm rounded-3xl neu-modal p-6 shadow-2xl space-y-5 animate-in fade-in zoom-in-95 duration-200">
+            <div className="relative w-full max-w-sm rounded-xl bg-[#0D0D0D] border border-[#252525] p-5 space-y-4">
               {/* Modal Header */}
-              <div className="flex items-center justify-between border-b border-[var(--color-border-light)]/40 pb-3">
-                <div className="flex items-center gap-2">
-                  <Download className="h-5 w-5 text-[var(--color-primary)]" />
-                  <h3 className="text-base font-extrabold text-[var(--color-text-primary)]">Export MID Finance Data</h3>
-                </div>
+              <div className="flex items-center justify-between border-b border-[#252525] pb-2.5">
+                <h3 className="text-sm font-semibold text-white">Export MID Finance Data</h3>
                 {!isExporting && (
                   <button
                     onClick={() => setExportModalOpen(false)}
-                    className="text-xs font-bold text-[var(--color-text-tertiary)] hover:text-[var(--color-text-primary)] cursor-pointer"
+                    className="text-xs font-medium text-[#BDBDBD] hover:text-white cursor-pointer"
                   >
                     Cancel
                   </button>
@@ -1663,20 +1637,20 @@ export function MidFinanceView({
               </div>
 
               {/* Selection Mode: Date Range vs All Data */}
-              <div className="space-y-3">
-                <label className="block text-xs font-extrabold text-[var(--color-text-primary)] uppercase tracking-wider">
+              <div className="space-y-2.5">
+                <label className="block text-[11px] font-medium text-[#BDBDBD] uppercase tracking-wider">
                   Select Export Range
                 </label>
 
-                <div className="grid grid-cols-2 gap-2 rounded-2xl neu-pressed p-1">
+                <div className="grid grid-cols-2 gap-1.5 rounded-lg bg-black border border-[#252525] p-1">
                   <button
                     type="button"
                     onClick={() => setExportMode('range')}
                     className={cn(
-                      'py-2 px-3 rounded-xl text-xs font-extrabold transition-all cursor-pointer text-center',
+                      'py-1.5 px-3 rounded-md text-xs font-semibold transition-colors cursor-pointer text-center',
                       exportMode === 'range'
-                        ? 'neu-active text-[var(--color-primary)] shadow-xs'
-                        : 'text-[var(--color-text-tertiary)] hover:text-[var(--color-text-primary)]'
+                        ? 'bg-[#00E5F0] text-black'
+                        : 'text-[#BDBDBD] hover:text-white'
                     )}
                   >
                     Select Date Range
@@ -1685,10 +1659,10 @@ export function MidFinanceView({
                     type="button"
                     onClick={() => setExportMode('all')}
                     className={cn(
-                      'py-2 px-3 rounded-xl text-xs font-extrabold transition-all cursor-pointer text-center',
+                      'py-1.5 px-3 rounded-md text-xs font-semibold transition-colors cursor-pointer text-center',
                       exportMode === 'all'
-                        ? 'neu-active text-[var(--color-primary)] shadow-xs'
-                        : 'text-[var(--color-text-tertiary)] hover:text-[var(--color-text-primary)]'
+                        ? 'bg-[#00E5F0] text-black'
+                        : 'text-[#BDBDBD] hover:text-white'
                     )}
                   >
                     All Data
@@ -1697,63 +1671,61 @@ export function MidFinanceView({
 
                 {/* Date Inputs when Date Range Mode selected */}
                 {exportMode === 'range' && (
-                  <div className="grid grid-cols-2 gap-3 pt-1 animate-in fade-in zoom-in-95 duration-150">
+                  <div className="grid grid-cols-2 gap-2.5 pt-1">
                     <div>
-                      <label className="mb-1 block text-[11px] font-bold text-[var(--color-text-secondary)]">
+                      <label className="mb-1 block text-[11px] text-[#BDBDBD]">
                         Start Date
                       </label>
                       <input
                         type="date"
                         value={exportStartDate}
                         onChange={(e) => setExportStartDate(e.target.value)}
-                        className="w-full rounded-xl neu-input px-3 py-2 text-xs font-semibold text-[var(--color-text-primary)] focus:outline-none"
+                        className="w-full rounded-lg bg-black border border-[#252525] px-2.5 py-1.5 text-xs text-white focus:border-[#00E5F0] focus:outline-none"
                       />
                     </div>
                     <div>
-                      <label className="mb-1 block text-[11px] font-bold text-[var(--color-text-secondary)]">
+                      <label className="mb-1 block text-[11px] text-[#BDBDBD]">
                         End Date
                       </label>
                       <input
                         type="date"
                         value={exportEndDate}
                         onChange={(e) => setExportEndDate(e.target.value)}
-                        className="w-full rounded-xl neu-input px-3 py-2 text-xs font-semibold text-[var(--color-text-primary)] focus:outline-none"
+                        className="w-full rounded-lg bg-black border border-[#252525] px-2.5 py-1.5 text-xs text-white focus:border-[#00E5F0] focus:outline-none"
                       />
                     </div>
                   </div>
                 )}
               </div>
 
-              <p className="text-xs font-medium text-[var(--color-text-secondary)] pt-1 border-t border-[var(--color-border-light)]/40">
+              <p className="text-xs text-[#BDBDBD] pt-1 border-t border-[#252525]">
                 Select export format:
               </p>
 
-              <div className="space-y-2.5">
+              <div className="space-y-2">
                 {/* PDF Option */}
                 <button
                   type="button"
                   disabled={isExporting !== null}
                   onClick={handleExportPdf}
                   className={cn(
-                    'w-full flex items-center justify-between p-3.5 rounded-2xl neu-btn text-left transition-all cursor-pointer border border-transparent hover:border-[var(--color-primary)]/30',
-                    isExporting === 'pdf' && 'neu-pressed opacity-80 cursor-wait'
+                    'w-full flex items-center justify-between p-3 rounded-lg bg-black border border-[#252525] text-left transition-colors cursor-pointer hover:border-[#00E5F0]',
+                    isExporting === 'pdf' && 'opacity-75 cursor-wait'
                   )}
                 >
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-xl neu-circle text-red-500 bg-red-500/10">
-                      <FileText className="h-5 w-5" />
-                    </div>
+                  <div className="flex items-center gap-2.5">
+                    <FileText className="h-4 w-4 text-red-400" />
                     <div>
-                      <h4 className="text-xs font-extrabold text-[var(--color-text-primary)]">PDF Document</h4>
-                      <p className="text-[10px] font-semibold text-[var(--color-text-tertiary)]">Print-ready formatted PDF report (.pdf)</p>
+                      <h4 className="text-xs font-semibold text-white">PDF Document</h4>
+                      <p className="text-[10px] text-[#BDBDBD]">Formatted PDF report (.pdf)</p>
                     </div>
                   </div>
                   {isExporting === 'pdf' ? (
-                    <span className="text-xs font-bold text-[var(--color-primary)] flex items-center gap-1">
-                      <Loader2 className="h-4 w-4 animate-spin" /> Generating...
+                    <span className="text-xs font-medium text-[#00E5F0] flex items-center gap-1">
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" /> Generating...
                     </span>
                   ) : (
-                    <Download className="h-4 w-4 text-[var(--color-text-tertiary)]" />
+                    <Download className="h-3.5 w-3.5 text-[#BDBDBD]" />
                   )}
                 </button>
 
@@ -1763,25 +1735,23 @@ export function MidFinanceView({
                   disabled={isExporting !== null}
                   onClick={handleExportJpg}
                   className={cn(
-                    'w-full flex items-center justify-between p-3.5 rounded-2xl neu-btn text-left transition-all cursor-pointer border border-transparent hover:border-[var(--color-primary)]/30',
-                    isExporting === 'jpg' && 'neu-pressed opacity-80 cursor-wait'
+                    'w-full flex items-center justify-between p-3 rounded-lg bg-black border border-[#252525] text-left transition-colors cursor-pointer hover:border-[#00E5F0]',
+                    isExporting === 'jpg' && 'opacity-75 cursor-wait'
                   )}
                 >
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-xl neu-circle text-blue-500 bg-blue-500/10">
-                      <ImageIcon className="h-5 w-5" />
-                    </div>
+                  <div className="flex items-center gap-2.5">
+                    <ImageIcon className="h-4 w-4 text-[#00E5F0]" />
                     <div>
-                      <h4 className="text-xs font-extrabold text-[var(--color-text-primary)]">JPG Image</h4>
-                      <p className="text-[10px] font-semibold text-[var(--color-text-tertiary)]">High-resolution export image (.jpg)</p>
+                      <h4 className="text-xs font-semibold text-white">JPG Image</h4>
+                      <p className="text-[10px] text-[#BDBDBD]">High-resolution image (.jpg)</p>
                     </div>
                   </div>
                   {isExporting === 'jpg' ? (
-                    <span className="text-xs font-bold text-[var(--color-primary)] flex items-center gap-1">
-                      <Loader2 className="h-4 w-4 animate-spin" /> Generating...
+                    <span className="text-xs font-medium text-[#00E5F0] flex items-center gap-1">
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" /> Generating...
                     </span>
                   ) : (
-                    <Download className="h-4 w-4 text-[var(--color-text-tertiary)]" />
+                    <Download className="h-3.5 w-3.5 text-[#BDBDBD]" />
                   )}
                 </button>
 
@@ -1791,25 +1761,23 @@ export function MidFinanceView({
                   disabled={isExporting !== null}
                   onClick={handleExportDocx}
                   className={cn(
-                    'w-full flex items-center justify-between p-3.5 rounded-2xl neu-btn text-left transition-all cursor-pointer border border-transparent hover:border-[var(--color-primary)]/30',
-                    isExporting === 'docx' && 'neu-pressed opacity-80 cursor-wait'
+                    'w-full flex items-center justify-between p-3 rounded-lg bg-black border border-[#252525] text-left transition-colors cursor-pointer hover:border-[#00E5F0]',
+                    isExporting === 'docx' && 'opacity-75 cursor-wait'
                   )}
                 >
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-xl neu-circle text-emerald-600 bg-emerald-500/10">
-                      <FileSpreadsheet className="h-5 w-5" />
-                    </div>
+                  <div className="flex items-center gap-2.5">
+                    <FileSpreadsheet className="h-4 w-4 text-emerald-400" />
                     <div>
-                      <h4 className="text-xs font-extrabold text-[var(--color-text-primary)]">Document (DOCX)</h4>
-                      <p className="text-[10px] font-semibold text-[var(--color-text-tertiary)]">Editable Word document (.docx)</p>
+                      <h4 className="text-xs font-semibold text-white">Document (DOCX)</h4>
+                      <p className="text-[10px] text-[#BDBDBD]">Editable Word document (.docx)</p>
                     </div>
                   </div>
                   {isExporting === 'docx' ? (
-                    <span className="text-xs font-bold text-[var(--color-primary)] flex items-center gap-1">
-                      <Loader2 className="h-4 w-4 animate-spin" /> Generating...
+                    <span className="text-xs font-medium text-[#00E5F0] flex items-center gap-1">
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" /> Generating...
                     </span>
                   ) : (
-                    <Download className="h-4 w-4 text-[var(--color-text-tertiary)]" />
+                    <Download className="h-3.5 w-3.5 text-[#BDBDBD]" />
                   )}
                 </button>
               </div>

@@ -151,42 +151,42 @@ export function CommercialEntryModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div
-        className="absolute inset-0 bg-black/40 backdrop-blur-xs"
+        className="absolute inset-0 bg-black/75"
         onClick={() => {
           if (!busy) onClose();
         }}
       />
-      <div className="relative w-full max-w-lg rounded-3xl neu-modal p-6 md:p-8 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
+      <div className="relative w-full max-w-lg rounded-xl neu-modal p-5 space-y-4 max-h-[90vh] overflow-y-auto">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[var(--color-border-light)]/40 pb-4">
-          <h2 className="text-base md:text-lg font-black text-[var(--color-text-primary)]">
+        <div className="flex items-center justify-between border-b border-[var(--color-border-light)] pb-3">
+          <h2 className="text-sm font-semibold text-[var(--color-text-primary)]">
             {isEditing ? 'Edit Commercial Entry' : 'New Commercial Entry'}
           </h2>
           <button
             type="button"
             onClick={onClose}
             disabled={busy}
-            className="h-9 w-9 neu-circle flex items-center justify-center text-[var(--color-text-tertiary)] hover:text-[var(--color-text-primary)] cursor-pointer disabled:opacity-50"
+            className="h-7 w-7 neu-circle flex items-center justify-center text-[var(--color-text-tertiary)] hover:text-[var(--color-text-primary)] cursor-pointer disabled:opacity-50"
             aria-label="Close"
           >
-            <X className="h-4 w-4" />
+            <X className="h-3.5 w-3.5" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} noValidate className="space-y-4">
+        <form onSubmit={handleSubmit} noValidate className="space-y-3.5">
           {errors.submit && (
-            <div className="rounded-xl bg-red-500/10 border border-red-500/30 px-4 py-2.5 text-xs font-bold text-red-500">
+            <div className="rounded-lg bg-red-500/10 border border-red-500/30 px-3 py-2 text-xs text-red-400">
               {errors.submit}
             </div>
           )}
 
           {/* 1. Company Name */}
-          <div className="space-y-1.5">
+          <div className="space-y-1">
             <label
               htmlFor="commercial-company-name"
-              className="text-xs font-extrabold text-[var(--color-text-primary)] uppercase tracking-wider flex items-center gap-2"
+              className="text-[11px] font-medium text-[var(--color-text-secondary)] uppercase tracking-wider flex items-center gap-1.5"
             >
-              <Building2 className="h-3.5 w-3.5 text-blue-500" />
+              <Building2 className="h-3.5 w-3.5 text-[var(--color-primary)]" />
               Company Name <span className="text-red-500">*</span>
             </label>
             <input
@@ -199,20 +199,20 @@ export function CommercialEntryModal({
                 clearFieldError('company_name');
               }}
               placeholder="Enter company name"
-              className="w-full rounded-xl neu-pressed px-4 py-3 text-xs font-bold text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+              className="w-full rounded-lg neu-input px-3 py-2 text-xs text-[var(--color-text-primary)] focus:outline-none"
             />
             {errors.company_name && (
-              <p className="text-[11px] font-bold text-red-500">{errors.company_name}</p>
+              <p className="text-[11px] text-red-400">{errors.company_name}</p>
             )}
           </div>
 
           {/* 2. Address */}
-          <div className="space-y-1.5">
+          <div className="space-y-1">
             <label
               htmlFor="commercial-address"
-              className="text-xs font-extrabold text-[var(--color-text-primary)] uppercase tracking-wider flex items-center gap-2"
+              className="text-[11px] font-medium text-[var(--color-text-secondary)] uppercase tracking-wider flex items-center gap-1.5"
             >
-              <MapPin className="h-3.5 w-3.5 text-amber-500" />
+              <MapPin className="h-3.5 w-3.5 text-[var(--color-primary)]" />
               Address <span className="text-red-500">*</span>
             </label>
             <textarea
@@ -225,20 +225,20 @@ export function CommercialEntryModal({
                 clearFieldError('address');
               }}
               placeholder="Enter full company address"
-              className="w-full rounded-xl neu-pressed px-4 py-3 text-xs font-bold text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-amber-500/40 resize-none"
+              className="w-full rounded-lg neu-input px-3 py-2 text-xs text-[var(--color-text-primary)] focus:outline-none resize-none"
             />
             {errors.address && (
-              <p className="text-[11px] font-bold text-red-500">{errors.address}</p>
+              <p className="text-[11px] text-red-400">{errors.address}</p>
             )}
           </div>
 
           {/* 3. District (Tamil Nadu) */}
-          <div className="space-y-1.5">
+          <div className="space-y-1">
             <label
               htmlFor="commercial-district"
-              className="text-xs font-extrabold text-[var(--color-text-primary)] uppercase tracking-wider flex items-center gap-2"
+              className="text-[11px] font-medium text-[var(--color-text-secondary)] uppercase tracking-wider flex items-center gap-1.5"
             >
-              <Map className="h-3.5 w-3.5 text-indigo-500" />
+              <Map className="h-3.5 w-3.5 text-[var(--color-primary)]" />
               District <span className="text-red-500">*</span>
             </label>
             <select
@@ -249,7 +249,7 @@ export function CommercialEntryModal({
                 setDistrict(e.target.value);
                 clearFieldError('district');
               }}
-              className="w-full rounded-xl neu-pressed px-4 py-3 text-xs font-bold text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-indigo-500/40 bg-transparent cursor-pointer"
+              className="w-full rounded-lg neu-input px-3 py-2 text-xs text-[var(--color-text-primary)] focus:outline-none cursor-pointer"
             >
               <option value="">Select District (Tamil Nadu)</option>
               {PROJECT_LEAD_TAMIL_NADU_DISTRICTS.map((d) => (
@@ -259,17 +259,17 @@ export function CommercialEntryModal({
               ))}
             </select>
             {errors.district && (
-              <p className="text-[11px] font-bold text-red-500">{errors.district}</p>
+              <p className="text-[11px] text-red-400">{errors.district}</p>
             )}
           </div>
 
           {/* 4. Mobile Number */}
-          <div className="space-y-1.5">
+          <div className="space-y-1">
             <label
               htmlFor="commercial-mobile"
-              className="text-xs font-extrabold text-[var(--color-text-primary)] uppercase tracking-wider flex items-center gap-2"
+              className="text-[11px] font-medium text-[var(--color-text-secondary)] uppercase tracking-wider flex items-center gap-1.5"
             >
-              <Phone className="h-3.5 w-3.5 text-emerald-500" />
+              <Phone className="h-3.5 w-3.5 text-[var(--color-primary)]" />
               Mobile Number <span className="text-red-500">*</span>
             </label>
             <input
@@ -283,20 +283,20 @@ export function CommercialEntryModal({
                 clearFieldError('mobile_number');
               }}
               placeholder="e.g. 9876543210 or +91 98765 43210"
-              className="w-full rounded-xl neu-pressed px-4 py-3 text-xs font-bold text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+              className="w-full rounded-lg neu-input px-3 py-2 text-xs text-[var(--color-text-primary)] focus:outline-none"
             />
             {errors.mobile_number && (
-              <p className="text-[11px] font-bold text-red-500">{errors.mobile_number}</p>
+              <p className="text-[11px] text-red-400">{errors.mobile_number}</p>
             )}
           </div>
 
           {/* 5. Service */}
-          <div className="space-y-1.5">
+          <div className="space-y-1">
             <label
               htmlFor="commercial-service"
-              className="text-xs font-extrabold text-[var(--color-text-primary)] uppercase tracking-wider flex items-center gap-2"
+              className="text-[11px] font-medium text-[var(--color-text-secondary)] uppercase tracking-wider flex items-center gap-1.5"
             >
-              <Briefcase className="h-3.5 w-3.5 text-purple-500" />
+              <Briefcase className="h-3.5 w-3.5 text-[var(--color-primary)]" />
               Service <span className="text-red-500">*</span>
             </label>
             <input
@@ -309,27 +309,27 @@ export function CommercialEntryModal({
                 clearFieldError('service');
               }}
               placeholder="Enter service provided (e.g. Web Development, CCTV, Solar)"
-              className="w-full rounded-xl neu-pressed px-4 py-3 text-xs font-bold text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-purple-500/40"
+              className="w-full rounded-lg neu-input px-3 py-2 text-xs text-[var(--color-text-primary)] focus:outline-none"
             />
             {errors.service && (
-              <p className="text-[11px] font-bold text-red-500">{errors.service}</p>
+              <p className="text-[11px] text-red-400">{errors.service}</p>
             )}
           </div>
 
           {/* Form Actions */}
-          <div className="flex items-center justify-end gap-3 pt-4 border-t border-[var(--color-border-light)]/40">
+          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[var(--color-border-light)]">
             <button
               type="button"
               onClick={onClose}
               disabled={busy}
-              className="px-5 py-2.5 rounded-xl neu-btn text-xs font-extrabold text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] cursor-pointer disabled:opacity-50"
+              className="px-4 py-2 rounded-lg neu-btn text-xs font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] cursor-pointer disabled:opacity-50"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={busy}
-              className="neu-btn-primary px-6 py-2.5 rounded-xl text-xs font-extrabold text-white shadow-md hover:scale-[1.02] cursor-pointer disabled:opacity-50"
+              className="neu-btn-primary px-4 py-2 rounded-lg text-xs font-semibold text-black cursor-pointer disabled:opacity-50"
             >
               {busy ? 'Saving...' : isEditing ? 'Save Changes' : 'Save'}
             </button>

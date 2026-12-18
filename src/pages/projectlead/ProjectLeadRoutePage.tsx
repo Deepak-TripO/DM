@@ -43,20 +43,18 @@ export default function ProjectLeadRoutePage() {
       <div className="flex flex-col min-h-screen">
         <Header onLogoClick={() => navigate('/tasks')} />
         <div className="flex-1 flex items-center justify-center p-6">
-          <div className="rounded-3xl neu-card p-10 text-center flex flex-col items-center justify-center max-w-md w-full space-y-4">
-            <div className="flex h-14 w-14 items-center justify-center rounded-full neu-circle text-[var(--color-danger)]">
-              <CheckSquare className="h-7 w-7 text-[var(--color-danger)]" />
-            </div>
-            <h2 className="text-lg font-extrabold text-[var(--color-text-primary)]">
+          <div className="rounded-xl neu-card p-6 text-center flex flex-col items-center justify-center max-w-md w-full space-y-3">
+            <CheckSquare className="h-7 w-7 text-[var(--color-danger)]" />
+            <h2 className="text-sm font-semibold text-[var(--color-text-primary)]">
               Project Lead Task Not Found
             </h2>
-            <p className="text-xs font-semibold text-[var(--color-text-secondary)]">
+            <p className="text-xs text-[var(--color-text-secondary)]">
               This task does not exist or you do not have permission to access it.
             </p>
             <button
               type="button"
               onClick={() => navigate('/tasks')}
-              className="neu-btn-primary rounded-xl px-5 py-2.5 text-xs font-extrabold text-white cursor-pointer"
+              className="neu-btn-primary rounded-lg px-4 py-2 text-xs font-semibold text-black cursor-pointer"
             >
               Back to Tasks
             </button>

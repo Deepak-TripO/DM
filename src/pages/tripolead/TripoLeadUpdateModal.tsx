@@ -52,33 +52,33 @@ export function TripoLeadUpdateModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/40 backdrop-blur-xs" onClick={onClose} />
-      <div className="relative w-full max-w-lg rounded-3xl neu-modal p-6 md:p-8 shadow-2xl space-y-6">
+      <div className="absolute inset-0 bg-black/75" onClick={onClose} />
+      <div className="relative w-full max-w-lg rounded-xl neu-modal p-5 space-y-4">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[var(--color-border-light)]/40 pb-4">
+        <div className="flex items-center justify-between border-b border-[var(--color-border-light)] pb-3">
           <div>
-            <h2 className="text-base md:text-lg font-black text-[var(--color-text-primary)]">
+            <h2 className="text-sm font-semibold text-[var(--color-text-primary)]">
               Update Entry Status
             </h2>
-            <p className="text-xs font-bold text-blue-500 mt-0.5">
+            <p className="text-xs text-[var(--color-primary)] mt-0.5">
               {entry.hotel_name} &middot; <span className="text-[var(--color-text-secondary)]">{entry.district}, {entry.area}</span>
             </p>
           </div>
           <button
             onClick={onClose}
-            className="h-9 w-9 neu-circle text-[var(--color-text-tertiary)] hover:text-[var(--color-text-primary)] cursor-pointer"
+            className="h-7 w-7 neu-circle text-[var(--color-text-tertiary)] hover:text-[var(--color-text-primary)] cursor-pointer"
             aria-label="Close"
           >
-            <X className="h-4 w-4" />
+            <X className="h-3.5 w-3.5" />
           </button>
         </div>
 
         {/* Update Form */}
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-3.5">
           {/* Mobile Number */}
-          <div className="space-y-1.5">
-            <label className="text-xs font-extrabold text-[var(--color-text-primary)] uppercase tracking-wider flex items-center gap-2">
-              <Phone className="h-3.5 w-3.5 text-teal-500" />
+          <div className="space-y-1">
+            <label className="text-[11px] font-medium text-[var(--color-text-secondary)] uppercase tracking-wider flex items-center gap-1.5">
+              <Phone className="h-3.5 w-3.5 text-[var(--color-primary)]" />
               Mobile Number
             </label>
             <input
@@ -86,14 +86,14 @@ export function TripoLeadUpdateModal({
               value={mobileNumber}
               onChange={(e) => setMobileNumber(e.target.value)}
               placeholder="e.g. +91 98765 43210"
-              className="w-full rounded-xl neu-pressed px-4 py-3 text-xs font-bold text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-teal-500/40"
+              className="w-full rounded-lg neu-input px-3 py-2 text-xs text-[var(--color-text-primary)] focus:outline-none"
             />
           </div>
 
           {/* 1. Status Dropdown */}
-          <div className="space-y-1.5">
-            <label className="text-xs font-extrabold text-[var(--color-text-primary)] uppercase tracking-wider flex items-center gap-2">
-              <Tag className="h-3.5 w-3.5 text-blue-500" />
+          <div className="space-y-1">
+            <label className="text-[11px] font-medium text-[var(--color-text-secondary)] uppercase tracking-wider flex items-center gap-1.5">
+              <Tag className="h-3.5 w-3.5 text-[var(--color-primary)]" />
               Status <span className="text-red-500">*</span>
             </label>
             <div className="relative">
@@ -101,36 +101,36 @@ export function TripoLeadUpdateModal({
                 required
                 value={status}
                 onChange={(e) => setStatus(e.target.value as TripoLeadStatus)}
-                className={`w-full rounded-xl neu-pressed px-4 py-3 text-xs font-extrabold focus:outline-none focus:ring-2 bg-[var(--neu-bg)] cursor-pointer ${
+                className={`w-full rounded-lg neu-input px-3 py-2 text-xs font-medium focus:outline-none cursor-pointer ${
                   status === 'No Response'
-                    ? 'text-amber-500 focus:ring-amber-500/40'
+                    ? 'text-amber-400'
                     : status === 'Pending'
-                    ? 'text-red-500 focus:ring-red-500/40'
+                    ? 'text-red-400'
                     : status === 'Complete'
-                    ? 'text-emerald-500 focus:ring-emerald-500/40'
+                    ? 'text-[#00E676]'
                     : status === 'Follow up' || status === 'Follow Up'
-                    ? 'text-pink-500 focus:ring-pink-500/40'
+                    ? 'text-[var(--color-primary)]'
                     : status === 'Interested'
-                    ? 'text-sky-500 focus:ring-sky-500/40'
-                    : 'text-[var(--color-text-tertiary)] focus:ring-gray-500/40'
+                    ? 'text-[var(--color-primary)]'
+                    : 'text-[var(--color-text-tertiary)]'
                 }`}
               >
-                <option value="No Status" className="text-gray-400 bg-[var(--neu-bg)] font-bold">
+                <option value="No Status" className="text-gray-400 font-medium">
                   No Status — Gray
                 </option>
-                <option value="Interested" className="text-sky-500 bg-[var(--neu-bg)] font-bold">
+                <option value="Interested" className="text-[#00E5F0] font-medium">
                   Interested — Sky Blue
                 </option>
-                <option value="Follow up" className="text-pink-500 bg-[var(--neu-bg)] font-bold">
+                <option value="Follow up" className="text-[#00E5F0] font-medium">
                   Follow up — Pink
                 </option>
-                <option value="No Response" className="text-amber-500 bg-[var(--neu-bg)] font-bold">
+                <option value="No Response" className="text-amber-400 font-medium">
                   No Response — Yellow
                 </option>
-                <option value="Pending" className="text-red-500 bg-[var(--neu-bg)] font-bold">
+                <option value="Pending" className="text-red-400 font-medium">
                   Pending — Red
                 </option>
-                <option value="Complete" className="text-emerald-500 bg-[var(--neu-bg)] font-bold">
+                <option value="Complete" className="text-[#00E676] font-medium">
                   Complete — Green
                 </option>
               </select>
@@ -138,33 +138,33 @@ export function TripoLeadUpdateModal({
             {/* Status Preview Badge */}
             <div className="pt-1">
               <span
-                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold border ${
+                className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[11px] font-medium border ${
                   status === 'No Response'
-                    ? 'bg-amber-500/10 text-amber-500 border-amber-500/30'
+                    ? 'bg-amber-500/10 text-amber-400 border-amber-500/30'
                     : status === 'Pending'
-                    ? 'bg-red-500/10 text-red-500 border-red-500/30'
+                    ? 'bg-red-500/10 text-red-400 border-red-500/30'
                     : status === 'Complete'
-                    ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/30'
+                    ? 'bg-[#00E676]/10 text-[#00E676] border-[#00E676]/30'
                     : status === 'Follow up' || status === 'Follow Up'
-                    ? 'bg-pink-500/10 text-pink-500 border-pink-500/30'
+                    ? 'bg-[var(--color-primary)]/10 text-[var(--color-primary)] border-[var(--color-primary)]/30'
                     : status === 'Interested'
-                    ? 'bg-sky-500/10 text-sky-500 border-sky-500/30'
-                    : 'bg-gray-500/10 text-[var(--color-text-tertiary)] border-gray-500/20'
+                    ? 'bg-[var(--color-primary)]/10 text-[var(--color-primary)] border-[var(--color-primary)]/30'
+                    : 'bg-[#141414] text-[#BDBDBD] border-[#252525]'
                 }`}
               >
                 <span
-                  className={`h-2 w-2 rounded-full ${
+                  className={`h-1.5 w-1.5 rounded-full ${
                     status === 'No Response'
-                      ? 'bg-amber-500'
+                      ? 'bg-amber-400'
                       : status === 'Pending'
-                      ? 'bg-red-500'
+                      ? 'bg-red-400'
                       : status === 'Complete'
-                      ? 'bg-emerald-500'
+                      ? 'bg-[#00E676]'
                       : status === 'Follow up' || status === 'Follow Up'
-                      ? 'bg-pink-500'
+                      ? 'bg-[var(--color-primary)]'
                       : status === 'Interested'
-                      ? 'bg-sky-500'
-                      : 'bg-gray-400'
+                      ? 'bg-[var(--color-primary)]'
+                      : 'bg-[#737373]'
                   }`}
                 />
                 {status || 'No Status'}
@@ -173,23 +173,23 @@ export function TripoLeadUpdateModal({
           </div>
 
           {/* 2. Approach Date */}
-          <div className="space-y-1.5">
-            <label className="text-xs font-extrabold text-[var(--color-text-primary)] uppercase tracking-wider flex items-center gap-2">
-              <Calendar className="h-3.5 w-3.5 text-purple-500" />
+          <div className="space-y-1">
+            <label className="text-[11px] font-medium text-[var(--color-text-secondary)] uppercase tracking-wider flex items-center gap-1.5">
+              <Calendar className="h-3.5 w-3.5 text-[var(--color-primary)]" />
               Approach Date
             </label>
             <input
               type="date"
               value={approachDate}
               onChange={(e) => setApproachDate(e.target.value)}
-              className="w-full rounded-xl neu-pressed px-4 py-3 text-xs font-bold text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-purple-500/40"
+              className="w-full rounded-lg neu-input px-3 py-2 text-xs text-[var(--color-text-primary)] focus:outline-none"
             />
           </div>
 
           {/* 3. Short Notes */}
-          <div className="space-y-1.5">
-            <label className="text-xs font-extrabold text-[var(--color-text-primary)] uppercase tracking-wider flex items-center gap-2">
-              <FileText className="h-3.5 w-3.5 text-amber-500" />
+          <div className="space-y-1">
+            <label className="text-[11px] font-medium text-[var(--color-text-secondary)] uppercase tracking-wider flex items-center gap-1.5">
+              <FileText className="h-3.5 w-3.5 text-[var(--color-primary)]" />
               Short Notes
             </label>
             <textarea
@@ -197,31 +197,31 @@ export function TripoLeadUpdateModal({
               value={shortNotes}
               onChange={(e) => setShortNotes(e.target.value)}
               placeholder="Enter brief note about this lead approach..."
-              className="w-full rounded-xl neu-pressed px-4 py-3 text-xs font-bold text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-amber-500/40 resize-none"
+              className="w-full rounded-lg neu-input p-2.5 text-xs text-[var(--color-text-primary)] focus:outline-none resize-none"
             />
           </div>
 
           {/* Error Message Display */}
           {errorMsg && (
-            <div className="p-3.5 rounded-xl bg-red-500/10 border border-red-500/30 flex items-center gap-2.5 text-xs font-bold text-red-500 animate-in fade-in slide-in-from-top-1">
+            <div className="p-2.5 rounded-lg bg-red-500/10 border border-red-500/30 flex items-center gap-2 text-xs text-red-400">
               <AlertCircle className="h-4 w-4 shrink-0" />
               <span>{errorMsg}</span>
             </div>
           )}
 
           {/* Form Actions */}
-          <div className="flex items-center justify-end gap-3 pt-4 border-t border-[var(--color-border-light)]/40">
+          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[var(--color-border-light)]">
             <button
               type="button"
               onClick={onClose}
-              className="px-5 py-2.5 rounded-xl neu-btn text-xs font-extrabold text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] cursor-pointer"
+              className="px-4 py-2 rounded-lg neu-btn text-xs font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="neu-btn-primary px-6 py-2.5 rounded-xl text-xs font-extrabold text-white shadow-md hover:scale-[1.02] cursor-pointer disabled:opacity-50"
+              className="neu-btn-primary px-4 py-2 rounded-lg text-xs font-semibold text-black cursor-pointer disabled:opacity-50"
             >
               {isSubmitting ? 'Saving...' : 'Save Update'}
             </button>

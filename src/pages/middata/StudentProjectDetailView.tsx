@@ -353,33 +353,33 @@ export function StudentProjectDetailView({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Top Breadcrumb & Folder Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[var(--color-border-light)]/40">
-        <div className="flex items-center gap-3 min-w-0">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-[#252525]">
+        <div className="flex items-center gap-2.5 min-w-0">
           <button
             type="button"
             onClick={onBack}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl neu-btn text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] cursor-pointer"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#0D0D0D] border border-[#252525] text-[#BDBDBD] hover:text-white hover:border-[#00E5F0] cursor-pointer transition-colors"
             title="Back to Student Projects"
           >
             <ArrowLeft className="h-4 w-4" />
           </button>
 
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-2xl neu-circle bg-[#E0F2FE] text-[#0EA5E9] font-black text-sm">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#00E5F0]/15 text-[#00E5F0] border border-[#00E5F0]/30 font-semibold text-xs">
               {(entry.student_name || 'SP').slice(0, 2).toUpperCase()}
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-[10px] sm:text-[11px] font-bold text-[#0EA5E9] uppercase tracking-wider">
+                <span className="text-[11px] font-medium text-[#00E5F0] uppercase tracking-wider">
                   {entry.project_domain}
                 </span>
-                <span className="text-[9px] sm:text-[10px] font-semibold text-[var(--color-text-tertiary)]">
+                <span className="text-[10px] text-[#BDBDBD]">
                   &middot; Created {entry.created_at ? formatDate(entry.created_at) : '—'}
                 </span>
               </div>
-              <h1 className="text-lg sm:text-xl font-black text-[var(--color-text-primary)] tracking-tight truncate">
+              <h1 className="text-base sm:text-lg font-semibold text-white tracking-tight truncate">
                 {entry.project_title}
               </h1>
             </div>
@@ -390,73 +390,69 @@ export function StudentProjectDetailView({
           <button
             type="button"
             onClick={() => setEditEntryModalOpen(true)}
-            className="flex items-center gap-1.5 rounded-xl neu-btn px-3 py-1.5 text-xs font-bold text-[var(--color-text-primary)] hover:text-[#0EA5E9] cursor-pointer"
+            className="flex items-center gap-1.5 rounded-lg bg-black border border-[#00E5F0] text-[#00E5F0] hover:bg-[#00E5F0]/10 px-3 py-1.5 text-xs font-medium cursor-pointer transition-colors"
           >
-            <Pencil className="h-3.5 w-3.5 text-[#0EA5E9]" />
+            <Pencil className="h-3.5 w-3.5" />
             <span>Edit Entry</span>
           </button>
-          <div className="flex items-center gap-2 rounded-xl neu-card px-3 py-1.5 text-xs font-bold border border-[#0EA5E9]/30 bg-[#E0F2FE]/20 text-[#0EA5E9]">
-            <Sparkles className="h-3.5 w-3.5 text-[#0EA5E9]" />
-            <span className="text-[11px]">Student Project Active</span>
-          </div>
         </div>
       </div>
 
       {/* Single Main Section Box: A. Student Details + B. Project Requirements */}
-      <div className="rounded-3xl neu-card p-5 space-y-5 border border-[#0EA5E9]/20">
+      <div className="rounded-xl bg-[#0D0D0D] p-4 space-y-4 border border-[#252525]">
         {/* A. Student Details */}
-        <div className="space-y-3">
-          <h2 className="text-xs font-black uppercase tracking-wider text-[#0EA5E9] border-b border-[var(--color-border-light)]/40 pb-2">
+        <div className="space-y-2.5">
+          <h2 className="text-[11px] font-semibold uppercase tracking-wider text-[#00E5F0] border-b border-[#252525] pb-1.5">
             Student Details
           </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-            <div className="rounded-2xl neu-pressed p-3 space-y-1">
-              <p className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--color-text-tertiary)]">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+            <div className="rounded-lg bg-black border border-[#252525] p-2.5 space-y-0.5">
+              <p className="text-[10px] font-medium uppercase tracking-wider text-[#BDBDBD]">
                 Name
               </p>
-              <p className="text-xs font-black text-[var(--color-text-primary)] break-words">
+              <p className="text-xs font-semibold text-white break-words">
                 {entry.student_name}
               </p>
             </div>
 
-            <div className="rounded-2xl neu-pressed p-3 space-y-1">
-              <p className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--color-text-tertiary)]">
+            <div className="rounded-lg bg-black border border-[#252525] p-2.5 space-y-0.5">
+              <p className="text-[10px] font-medium uppercase tracking-wider text-[#BDBDBD]">
                 Mobile Number
               </p>
               <a
                 href={`tel:${entry.mobile_number}`}
-                className="inline-flex items-center gap-1 text-xs font-black text-emerald-500 hover:underline break-all"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-400 hover:underline break-all"
               >
-                <Phone className="h-3.5 w-3.5 shrink-0" />
+                <Phone className="h-3 w-3 shrink-0" />
                 <span>{entry.mobile_number}</span>
               </a>
             </div>
 
-            <div className="rounded-2xl neu-pressed p-3 space-y-1">
-              <p className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--color-text-tertiary)]">
+            <div className="rounded-lg bg-black border border-[#252525] p-2.5 space-y-0.5">
+              <p className="text-[10px] font-medium uppercase tracking-wider text-[#BDBDBD]">
                 College Name
               </p>
-              <p className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--color-text-primary)] break-words">
-                <GraduationCap className="h-3.5 w-3.5 text-indigo-500 shrink-0" />
+              <p className="inline-flex items-center gap-1.5 text-xs font-medium text-white break-words">
+                <GraduationCap className="h-3.5 w-3.5 text-[#00E5F0] shrink-0" />
                 <span>{entry.college_name}</span>
               </p>
             </div>
 
-            <div className="rounded-2xl neu-pressed p-3 space-y-1">
-              <p className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--color-text-tertiary)]">
+            <div className="rounded-lg bg-black border border-[#252525] p-2.5 space-y-0.5">
+              <p className="text-[10px] font-medium uppercase tracking-wider text-[#BDBDBD]">
                 Studying Year
               </p>
-              <p className="text-xs font-bold text-[var(--color-text-primary)]">
+              <p className="text-xs font-medium text-white">
                 {entry.studying_year}
               </p>
             </div>
 
-            <div className="rounded-2xl neu-pressed p-3 space-y-1">
-              <p className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--color-text-tertiary)]">
+            <div className="rounded-lg bg-black border border-[#252525] p-2.5 space-y-0.5">
+              <p className="text-[10px] font-medium uppercase tracking-wider text-[#BDBDBD]">
                 Location
               </p>
-              <p className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--color-text-primary)] break-words">
-                <MapPin className="h-3.5 w-3.5 text-amber-500 shrink-0" />
+              <p className="inline-flex items-center gap-1.5 text-xs font-medium text-white break-words">
+                <MapPin className="h-3.5 w-3.5 text-amber-400 shrink-0" />
                 <span>{entry.location}</span>
               </p>
             </div>
@@ -464,34 +460,34 @@ export function StudentProjectDetailView({
         </div>
 
         {/* B. Project Requirements */}
-        <div className="space-y-3 pt-1 border-t border-[var(--color-border-light)]/40">
-          <h2 className="text-xs font-black uppercase tracking-wider text-[#8B5CF6] border-b border-[var(--color-border-light)]/40 pb-2">
+        <div className="space-y-2.5 pt-2 border-t border-[#252525]">
+          <h2 className="text-[11px] font-semibold uppercase tracking-wider text-[#00E5F0] border-b border-[#252525] pb-1.5">
             Project Requirements
           </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="rounded-2xl neu-pressed p-3 space-y-1">
-              <p className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--color-text-tertiary)]">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div className="rounded-lg bg-black border border-[#252525] p-2.5 space-y-0.5">
+              <p className="text-[10px] font-medium uppercase tracking-wider text-[#BDBDBD]">
                 Project Domain
               </p>
-              <p className="text-xs font-black text-[#0EA5E9] break-words">
+              <p className="text-xs font-semibold text-[#00E5F0] break-words">
                 {entry.project_domain}
               </p>
             </div>
 
-            <div className="rounded-2xl neu-pressed p-3 space-y-1">
-              <p className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--color-text-tertiary)]">
+            <div className="rounded-lg bg-black border border-[#252525] p-2.5 space-y-0.5">
+              <p className="text-[10px] font-medium uppercase tracking-wider text-[#BDBDBD]">
                 Project Title
               </p>
-              <p className="text-xs font-black text-[var(--color-text-primary)] break-words">
+              <p className="text-xs font-semibold text-white break-words">
                 {entry.project_title}
               </p>
             </div>
 
-            <div className="rounded-2xl neu-pressed p-3 space-y-1">
-              <p className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--color-text-tertiary)]">
+            <div className="rounded-lg bg-black border border-[#252525] p-2.5 space-y-0.5">
+              <p className="text-[10px] font-medium uppercase tracking-wider text-[#BDBDBD]">
                 Budget
               </p>
-              <p className="text-xs font-black text-emerald-600">
+              <p className="text-xs font-semibold text-emerald-400">
                 {formatCurrency(parseFloat(budgetAmount) || entry.budget)}
               </p>
             </div>
@@ -500,46 +496,46 @@ export function StudentProjectDetailView({
       </div>
 
       {/* Financial Summary Dashboard (4 KPI Cards) */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3.5">
-        <div className="rounded-xl sm:rounded-2xl neu-card p-2.5 sm:p-4 space-y-0.5 sm:space-y-1 border border-[#8B5CF6]/20">
-          <div className="flex items-center justify-between text-[10px] sm:text-[11px] font-extrabold text-[var(--color-text-secondary)] uppercase tracking-tight sm:tracking-wider">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+        <div className="rounded-xl bg-[#0D0D0D] p-3 space-y-0.5 border border-[#252525]">
+          <div className="flex items-center justify-between text-[10px] font-medium text-[#BDBDBD] uppercase tracking-wider">
             <span className="truncate">Project Budget</span>
             <button
               type="button"
               onClick={() => setIsEditingBudget(true)}
-              className="text-[#8B5CF6] hover:underline text-[9px] sm:text-[10px] font-bold cursor-pointer shrink-0 ml-1"
+              className="text-[#00E5F0] hover:underline text-[10px] font-medium cursor-pointer shrink-0 ml-1"
             >
               Edit
             </button>
           </div>
-          <p className="text-xs sm:text-base lg:text-lg font-black text-[#8B5CF6] truncate">
+          <p className="text-sm sm:text-base font-semibold text-[#00E5F0] truncate">
             {formatCurrency(parseFloat(budgetAmount) || entry.budget)}
           </p>
         </div>
 
-        <div className="rounded-xl sm:rounded-2xl neu-card p-2.5 sm:p-4 space-y-0.5 sm:space-y-1">
-          <p className="text-[10px] sm:text-[11px] font-extrabold text-[var(--color-text-secondary)] uppercase tracking-tight sm:tracking-wider truncate">
+        <div className="rounded-xl bg-[#0D0D0D] p-3 space-y-0.5 border border-[#252525]">
+          <p className="text-[10px] font-medium text-[#BDBDBD] uppercase tracking-wider truncate">
             Total Scheduled
           </p>
-          <p className="text-xs sm:text-base lg:text-lg font-black text-[var(--color-text-primary)] truncate">
+          <p className="text-sm sm:text-base font-semibold text-white truncate">
             {formatCurrency(totalScheduledAmount)}
           </p>
         </div>
 
-        <div className="rounded-xl sm:rounded-2xl neu-card p-2.5 sm:p-4 space-y-0.5 sm:space-y-1 border border-emerald-500/20">
-          <p className="text-[10px] sm:text-[11px] font-extrabold text-emerald-600 uppercase tracking-tight sm:tracking-wider truncate">
+        <div className="rounded-xl bg-[#0D0D0D] p-3 space-y-0.5 border border-[#252525]">
+          <p className="text-[10px] font-medium text-emerald-400 uppercase tracking-wider truncate">
             Total Paid
           </p>
-          <p className="text-xs sm:text-base lg:text-lg font-black text-emerald-600 truncate">
+          <p className="text-sm sm:text-base font-semibold text-emerald-400 truncate">
             {formatCurrency(totalPaidAmount)}
           </p>
         </div>
 
-        <div className="rounded-xl sm:rounded-2xl neu-card p-2.5 sm:p-4 space-y-0.5 sm:space-y-1 border border-amber-500/20">
-          <p className="text-[10px] sm:text-[11px] font-extrabold text-amber-600 uppercase tracking-tight sm:tracking-wider truncate">
+        <div className="rounded-xl bg-[#0D0D0D] p-3 space-y-0.5 border border-[#252525]">
+          <p className="text-[10px] font-medium text-amber-400 uppercase tracking-wider truncate">
             Remaining
           </p>
-          <p className="text-xs sm:text-base lg:text-lg font-black text-amber-600 truncate">
+          <p className="text-sm sm:text-base font-semibold text-amber-400 truncate">
             {formatCurrency(remainingAmount)}
           </p>
         </div>
@@ -549,10 +545,10 @@ export function StudentProjectDetailView({
       {isEditingBudget && (
         <form
           onSubmit={handleSaveBudget}
-          className="rounded-2xl neu-card p-4 flex flex-col sm:flex-row items-center gap-3 border border-[#8B5CF6]/40 bg-[#F3E8FF]/10 animate-in fade-in duration-150"
+          className="rounded-xl bg-[#0D0D0D] p-3.5 flex flex-col sm:flex-row items-center gap-2.5 border border-[#00E5F0]/50"
         >
           <div className="flex-1 w-full">
-            <label className="block text-[11px] font-extrabold text-[var(--color-text-secondary)] uppercase tracking-wider mb-1">
+            <label className="block text-[11px] font-medium text-[#BDBDBD] uppercase tracking-wider mb-1">
               Update Student Project Budget (₹)
             </label>
             <input
@@ -564,14 +560,14 @@ export function StudentProjectDetailView({
               placeholder="0.00"
               required
               autoFocus
-              className="w-full rounded-xl neu-input px-3 py-2 text-sm font-black text-[var(--color-text-primary)]"
+              className="w-full rounded-lg bg-black border border-[#252525] px-3 py-1.5 text-xs font-semibold text-white focus:border-[#00E5F0] focus:outline-none"
             />
           </div>
           <div className="flex items-center gap-2 w-full sm:w-auto self-end">
             <button
               type="submit"
               disabled={updateBudgetMutation.isPending}
-              className="flex-1 sm:flex-initial rounded-xl neu-btn-primary px-4 py-2 text-xs font-bold text-white shadow-md disabled:opacity-60 cursor-pointer"
+              className="flex-1 sm:flex-initial rounded-lg bg-[#00E5F0] text-black hover:bg-[#00E5F0]/90 px-3.5 py-1.5 text-xs font-semibold disabled:opacity-60 cursor-pointer transition-colors"
             >
               {updateBudgetMutation.isPending ? 'Saving...' : 'Save Budget'}
             </button>
@@ -581,7 +577,7 @@ export function StudentProjectDetailView({
                 setBudgetAmount(String(entry.budget));
                 setIsEditingBudget(false);
               }}
-              className="flex-1 sm:flex-initial rounded-xl neu-btn px-3 py-2 text-xs font-bold text-[var(--color-text-primary)] cursor-pointer"
+              className="flex-1 sm:flex-initial rounded-lg bg-black border border-[#00E5F0] text-[#00E5F0] hover:bg-[#00E5F0]/10 px-3 py-1.5 text-xs font-medium cursor-pointer transition-colors"
             >
               Cancel
             </button>
@@ -595,13 +591,13 @@ export function StudentProjectDetailView({
           type="button"
           onClick={() => setActiveTab('overview')}
           className={cn(
-            'flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-all whitespace-nowrap cursor-pointer',
+            'flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap cursor-pointer border',
             activeTab === 'overview'
-              ? 'neu-pressed text-[#8B5CF6] font-extrabold border border-[#8B5CF6]/30 bg-[#F3E8FF]/20 shadow-xs'
-              : 'neu-btn text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'
+              ? 'bg-[#00E5F0] text-black border-[#00E5F0] font-semibold'
+              : 'bg-[#0D0D0D] border-[#252525] text-[#BDBDBD] hover:text-white hover:border-[#00E5F0]/50'
           )}
         >
-          <Layers className="h-4 w-4" />
+          <Layers className="h-3.5 w-3.5" />
           <span>Financial Entry Overview</span>
         </button>
 
@@ -609,13 +605,13 @@ export function StudentProjectDetailView({
           type="button"
           onClick={() => setActiveTab('payments')}
           className={cn(
-            'flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-all whitespace-nowrap cursor-pointer',
+            'flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap cursor-pointer border',
             activeTab === 'payments'
-              ? 'neu-pressed text-[#8B5CF6] font-extrabold border border-[#8B5CF6]/30 bg-[#F3E8FF]/20 shadow-xs'
-              : 'neu-btn text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'
+              ? 'bg-[#00E5F0] text-black border-[#00E5F0] font-semibold'
+              : 'bg-[#0D0D0D] border-[#252525] text-[#BDBDBD] hover:text-white hover:border-[#00E5F0]/50'
           )}
         >
-          <CreditCard className="h-4 w-4" />
+          <CreditCard className="h-3.5 w-3.5" />
           <span>Payment Schedule ({payments.length})</span>
         </button>
 
@@ -623,13 +619,13 @@ export function StudentProjectDetailView({
           type="button"
           onClick={() => setActiveTab('documents')}
           className={cn(
-            'flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-all whitespace-nowrap cursor-pointer',
+            'flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap cursor-pointer border',
             activeTab === 'documents'
-              ? 'neu-pressed text-[#8B5CF6] font-extrabold border border-[#8B5CF6]/30 bg-[#F3E8FF]/20 shadow-xs'
-              : 'neu-btn text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'
+              ? 'bg-[#00E5F0] text-black border-[#00E5F0] font-semibold'
+              : 'bg-[#0D0D0D] border-[#252525] text-[#BDBDBD] hover:text-white hover:border-[#00E5F0]/50'
           )}
         >
-          <FileText className="h-4 w-4" />
+          <FileText className="h-3.5 w-3.5" />
           <span>Documents ({documents.length})</span>
         </button>
 
@@ -637,39 +633,29 @@ export function StudentProjectDetailView({
           type="button"
           onClick={() => setActiveTab('invoices')}
           className={cn(
-            'flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-all whitespace-nowrap cursor-pointer',
+            'flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap cursor-pointer border',
             activeTab === 'invoices'
-              ? 'neu-pressed text-[#8B5CF6] font-extrabold border border-[#8B5CF6]/30 bg-[#F3E8FF]/20 shadow-xs'
-              : 'neu-btn text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'
+              ? 'bg-[#00E5F0] text-black border-[#00E5F0] font-semibold'
+              : 'bg-[#0D0D0D] border-[#252525] text-[#BDBDBD] hover:text-white hover:border-[#00E5F0]/50'
           )}
         >
-          <FileSpreadsheet className="h-4 w-4" />
+          <FileSpreadsheet className="h-3.5 w-3.5" />
           <span>Invoices ({invoices.length + generatedInvoices.length})</span>
         </button>
       </div>
 
       {/* PAYMENT SCHEDULE */}
       {(activeTab === 'overview' || activeTab === 'payments') && (
-        <div className="rounded-3xl neu-card p-5 space-y-4">
-          <div className="flex items-center justify-between border-b border-[var(--color-border-light)]/40 pb-3">
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-8 w-8 items-center justify-center rounded-xl neu-circle text-[#8B5CF6]">
-                <CreditCard className="h-4 w-4" />
-              </div>
-              <div>
-                <h3 className="text-sm font-extrabold text-[var(--color-text-primary)]">
-                  Payment Schedule
-                </h3>
-                <p className="hidden sm:block text-[11px] font-semibold text-[var(--color-text-secondary)]">
-                  Scheduled milestones, due dates &amp; collection statuses
-                </p>
-              </div>
-            </div>
+        <div className="rounded-xl bg-[#0D0D0D] border border-[#252525] p-4 space-y-3">
+          <div className="flex items-center justify-between border-b border-[#252525] pb-2.5">
+            <h3 className="text-sm font-semibold text-white">
+              Payment Schedule
+            </h3>
 
             <button
               type="button"
               onClick={handleOpenAddSchedule}
-              className="hidden sm:flex items-center gap-1.5 rounded-xl neu-btn-primary px-3 py-1.5 text-xs font-bold text-white shadow-md hover:scale-[1.02] cursor-pointer"
+              className="hidden sm:flex items-center gap-1.5 rounded-lg bg-[#00E5F0] text-black hover:bg-[#00E5F0]/90 px-3 py-1.5 text-xs font-semibold cursor-pointer transition-colors"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>Add Schedule</span>
@@ -677,45 +663,45 @@ export function StudentProjectDetailView({
           </div>
 
           {loadingPayments ? (
-            <div className="flex h-32 items-center justify-center">
-              <Loader2 className="h-6 w-6 animate-spin text-[var(--color-primary)]" />
+            <div className="flex h-28 items-center justify-center">
+              <Loader2 className="h-5 w-5 animate-spin text-[#00E5F0]" />
             </div>
           ) : payments.length === 0 ? (
-            <div className="rounded-2xl neu-pressed p-8 text-center text-xs font-semibold text-[var(--color-text-secondary)]">
+            <div className="rounded-lg bg-black border border-[#252525] p-6 text-center text-xs text-[#BDBDBD]">
               No payment schedule milestones added yet. Click &ldquo;Add Schedule&rdquo; to plan project payments.
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-2xl border border-[var(--color-border-light)]/40">
-              <table className="w-full text-left text-xs font-medium border-collapse min-w-[650px]">
+            <div className="overflow-x-auto rounded-lg border border-[#252525]">
+              <table className="w-full text-left text-xs border-collapse min-w-[650px]">
                 <thead>
-                  <tr className="bg-[var(--color-surface-secondary)]/50 text-[var(--color-text-tertiary)] uppercase tracking-wider font-extrabold text-[11px] border-b border-[var(--color-border-light)]/60">
-                    <th className="py-3 px-4">Title / Milestone</th>
-                    <th className="py-3 px-4">Scheduled Date</th>
-                    <th className="py-3 px-4">Status</th>
-                    <th className="py-3 px-4">Payment Method</th>
-                    <th className="py-3 px-4">Notes</th>
-                    <th className="py-3 px-4 text-right">Amount</th>
-                    <th className="py-3 px-4 text-center w-20">Actions</th>
+                  <tr className="bg-black text-[#BDBDBD] uppercase tracking-wider font-semibold text-[11px] border-b border-[#252525]">
+                    <th className="py-2.5 px-3">Title / Milestone</th>
+                    <th className="py-2.5 px-3">Scheduled Date</th>
+                    <th className="py-2.5 px-3">Status</th>
+                    <th className="py-2.5 px-3">Payment Method</th>
+                    <th className="py-2.5 px-3">Notes</th>
+                    <th className="py-2.5 px-3 text-right">Amount</th>
+                    <th className="py-2.5 px-3 text-center w-20">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[var(--color-border-light)]/30 text-[var(--color-text-primary)]">
+                <tbody className="divide-y divide-[#252525] text-white">
                   {payments.map((p) => (
-                    <tr key={p.id} className="transition-colors hover:bg-[#8B5CF6]/5">
-                      <td className="py-3 px-4 font-bold text-sm text-[var(--color-text-primary)]">
+                    <tr key={p.id} className="transition-colors hover:bg-black/60">
+                      <td className="py-2.5 px-3 font-medium text-xs text-white">
                         {p.title}
                       </td>
-                      <td className="py-3 px-4 whitespace-nowrap text-[var(--color-text-secondary)] font-semibold">
+                      <td className="py-2.5 px-3 whitespace-nowrap text-[#BDBDBD]">
                         {formatDate(p.date)}
                       </td>
-                      <td className="py-3 px-4 whitespace-nowrap">
+                      <td className="py-2.5 px-3 whitespace-nowrap">
                         <span
                           className={cn(
-                            'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider',
+                            'inline-flex items-center gap-1 rounded px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider',
                             p.status === 'Paid'
-                              ? 'bg-emerald-500/10 text-emerald-600'
+                              ? 'bg-emerald-500/15 text-emerald-400'
                               : p.status === 'Overdue'
-                              ? 'bg-red-500/10 text-red-600'
-                              : 'bg-amber-500/10 text-amber-600'
+                              ? 'bg-red-500/15 text-red-400'
+                              : 'bg-amber-500/15 text-amber-400'
                           )}
                         >
                           {p.status === 'Paid' && <CheckCircle2 className="h-3 w-3" />}
@@ -724,24 +710,24 @@ export function StudentProjectDetailView({
                           <span>{p.status}</span>
                         </span>
                       </td>
-                      <td className="py-3 px-4 whitespace-nowrap">
+                      <td className="py-2.5 px-3 whitespace-nowrap">
                         {p.status === 'Paid' && (p.payment_method || p.payment_method_custom) ? (
-                          <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider bg-[#8B5CF6]/10 text-[#8B5CF6]">
+                          <span className="inline-flex items-center rounded px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider bg-[#00E5F0]/15 text-[#00E5F0]">
                             {p.payment_method === 'Other' && p.payment_method_custom
                               ? p.payment_method_custom
                               : p.payment_method || 'Paid'}
                           </span>
                         ) : (
-                          <span className="text-[var(--color-text-tertiary)] font-bold">—</span>
+                          <span className="text-[#BDBDBD]">—</span>
                         )}
                       </td>
-                      <td className="py-3 px-4 text-[var(--color-text-secondary)] max-w-xs truncate">
+                      <td className="py-2.5 px-3 text-[#BDBDBD] max-w-xs truncate">
                         {p.notes || '—'}
                       </td>
-                      <td className="py-3 px-4 text-right font-black text-sm text-[var(--color-text-primary)] whitespace-nowrap">
+                      <td className="py-2.5 px-3 text-right font-semibold text-xs text-white whitespace-nowrap">
                         {formatCurrency(p.amount)}
                       </td>
-                      <td className="py-2.5 px-3.5 text-center whitespace-nowrap">
+                      <td className="py-2 px-3 text-center whitespace-nowrap">
                         <div className="flex items-center justify-center gap-1">
                           <button
                             type="button"
@@ -758,7 +744,7 @@ export function StudentProjectDetailView({
                               });
                               setPaymentModalOpen(true);
                             }}
-                            className="rounded-lg p-1.5 neu-btn text-green-600 hover:bg-green-500/10 transition-colors cursor-pointer"
+                            className="rounded p-1 bg-black border border-[#252525] text-[#00E5F0] hover:border-[#00E5F0] transition-colors cursor-pointer"
                             title="Edit schedule"
                           >
                             <Pencil className="h-3.5 w-3.5" />
@@ -766,7 +752,7 @@ export function StudentProjectDetailView({
                           <button
                             type="button"
                             onClick={() => setDeletingPayment(p)}
-                            className="rounded-lg p-1.5 neu-btn text-red-500 hover:bg-red-500/10 transition-colors cursor-pointer"
+                            className="rounded p-1 bg-black border border-[#252525] text-red-400 hover:border-red-500/40 transition-colors cursor-pointer"
                             title="Delete schedule"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
@@ -783,25 +769,15 @@ export function StudentProjectDetailView({
       )}
 
       {/* DOCUMENTS & INVOICES */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {(activeTab === 'overview' || activeTab === 'documents') && (
-          <div className="rounded-3xl neu-card p-5 space-y-4">
-            <div className="flex items-center justify-between border-b border-[var(--color-border-light)]/40 pb-3">
-              <div className="flex items-center gap-2.5">
-                <div className="flex h-8 w-8 items-center justify-center rounded-xl neu-circle text-blue-500">
-                  <FileText className="h-4 w-4" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-extrabold text-[var(--color-text-primary)]">
-                    Project Documents
-                  </h3>
-                  <p className="hidden sm:block text-[11px] font-semibold text-[var(--color-text-secondary)]">
-                    Abstracts, project briefs &amp; files
-                  </p>
-                </div>
-              </div>
+          <div className="rounded-xl bg-[#0D0D0D] border border-[#252525] p-4 space-y-3">
+            <div className="flex items-center justify-between border-b border-[#252525] pb-2.5">
+              <h3 className="text-sm font-semibold text-white">
+                Project Documents
+              </h3>
 
-              <label className="flex items-center gap-1.5 rounded-xl neu-btn px-3 py-1.5 text-xs font-bold text-[#8B5CF6] hover:bg-[#8B5CF6]/10 transition-all cursor-pointer shadow-sm">
+              <label className="flex items-center gap-1.5 rounded-lg bg-black border border-[#00E5F0] text-[#00E5F0] hover:bg-[#00E5F0]/10 px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer">
                 {isUploadingDoc ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 ) : (
@@ -818,11 +794,11 @@ export function StudentProjectDetailView({
             </div>
 
             {loadingDocs ? (
-              <div className="flex h-28 items-center justify-center">
-                <Loader2 className="h-6 w-6 animate-spin text-[var(--color-primary)]" />
+              <div className="flex h-24 items-center justify-center">
+                <Loader2 className="h-5 w-5 animate-spin text-[#00E5F0]" />
               </div>
             ) : documents.length === 0 ? (
-              <div className="rounded-2xl neu-pressed p-6 text-center text-xs font-semibold text-[var(--color-text-secondary)]">
+              <div className="rounded-lg bg-black border border-[#252525] p-5 text-center text-xs text-[#BDBDBD]">
                 No documents uploaded yet. Click Upload to attach abstracts or briefs.
               </div>
             ) : (
@@ -830,15 +806,15 @@ export function StudentProjectDetailView({
                 {documents.map((doc) => (
                   <div
                     key={doc.id}
-                    className="flex items-center justify-between p-3 rounded-2xl neu-card hover:neu-pressed transition-all text-xs"
+                    className="flex items-center justify-between p-2.5 rounded-lg bg-black border border-[#252525] text-xs"
                   >
-                    <div className="min-w-0 flex-1 flex items-center gap-2.5">
-                      <FileText className="h-4 w-4 text-[#8B5CF6] shrink-0" />
+                    <div className="min-w-0 flex-1 flex items-center gap-2">
+                      <FileText className="h-4 w-4 text-[#00E5F0] shrink-0" />
                       <div className="min-w-0 flex-1">
-                        <p className="truncate font-extrabold text-[var(--color-text-primary)]">
+                        <p className="truncate font-medium text-white">
                           {doc.name}
                         </p>
-                        <p className="text-[10px] font-semibold text-[var(--color-text-tertiary)]">
+                        <p className="text-[10px] text-[#BDBDBD]">
                           {doc.file_size ? formatBytes(doc.file_size) : ''} &middot;{' '}
                           {formatDate(doc.created_at)}
                         </p>
@@ -850,7 +826,7 @@ export function StudentProjectDetailView({
                         <button
                           type="button"
                           onClick={() => downloadDataUrl(doc.file_data!, doc.name)}
-                          className="p-1.5 rounded-lg neu-btn text-blue-500 hover:bg-blue-500/10 cursor-pointer"
+                          className="p-1.5 rounded bg-[#0D0D0D] border border-[#252525] text-[#00E5F0] hover:border-[#00E5F0] cursor-pointer"
                           title="Download document"
                         >
                           <Download className="h-3.5 w-3.5" />
@@ -859,7 +835,7 @@ export function StudentProjectDetailView({
                       <button
                         type="button"
                         onClick={() => setDeletingDoc(doc)}
-                        className="p-1.5 rounded-lg neu-btn text-red-500 hover:bg-red-500/10 cursor-pointer"
+                        className="p-1.5 rounded bg-[#0D0D0D] border border-[#252525] text-red-400 hover:border-red-500/40 cursor-pointer"
                         title="Delete document"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -873,26 +849,16 @@ export function StudentProjectDetailView({
         )}
 
         {(activeTab === 'overview' || activeTab === 'invoices') && (
-          <div className="rounded-3xl neu-card p-5 space-y-4">
-            <div className="flex items-center justify-between border-b border-[var(--color-border-light)]/40 pb-3">
-              <div className="flex items-center gap-2.5">
-                <div className="flex h-8 w-8 items-center justify-center rounded-xl neu-circle text-emerald-600">
-                  <FileSpreadsheet className="h-4 w-4" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-extrabold text-[var(--color-text-primary)]">
-                    Invoices
-                  </h3>
-                  <p className="hidden sm:block text-[11px] font-semibold text-[var(--color-text-secondary)]">
-                    Student billing invoices &amp; receipts
-                  </p>
-                </div>
-              </div>
+          <div className="rounded-xl bg-[#0D0D0D] border border-[#252525] p-4 space-y-3">
+            <div className="flex items-center justify-between border-b border-[#252525] pb-2.5">
+              <h3 className="text-sm font-semibold text-white">
+                Invoices
+              </h3>
 
               <button
                 type="button"
                 onClick={() => setInvoiceModalOpen(true)}
-                className="flex items-center gap-1.5 rounded-xl neu-btn px-3 py-1.5 text-xs font-bold text-emerald-600 hover:bg-emerald-500/10 transition-all cursor-pointer shadow-sm"
+                className="flex items-center gap-1.5 rounded-lg bg-[#00E5F0] text-black hover:bg-[#00E5F0]/90 px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>Add Invoice</span>
@@ -909,11 +875,11 @@ export function StudentProjectDetailView({
             )}
 
             {loadingInvoices || loadingGeneratedInvoices ? (
-              <div className="flex h-28 items-center justify-center">
-                <Loader2 className="h-6 w-6 animate-spin text-[var(--color-primary)]" />
+              <div className="flex h-24 items-center justify-center">
+                <Loader2 className="h-5 w-5 animate-spin text-[#00E5F0]" />
               </div>
             ) : invoices.length === 0 && generatedInvoices.length === 0 ? (
-              <div className="rounded-2xl neu-pressed p-6 text-center text-xs font-semibold text-[var(--color-text-secondary)]">
+              <div className="rounded-lg bg-black border border-[#252525] p-5 text-center text-xs text-[#BDBDBD]">
                 No invoices recorded yet. Save an invoice in Admin → Invoice or click Add Invoice.
               </div>
             ) : invoices.length > 0 ? (
@@ -921,22 +887,22 @@ export function StudentProjectDetailView({
                 {invoices.map((inv) => (
                   <div
                     key={inv.id}
-                    className="flex items-center justify-between p-3 rounded-2xl neu-card hover:neu-pressed transition-all text-xs"
+                    className="flex items-center justify-between p-2.5 rounded-lg bg-black border border-[#252525] text-xs"
                   >
-                    <div className="min-w-0 flex-1 flex items-center gap-2.5">
-                      <FileSpreadsheet className="h-4 w-4 text-emerald-600 shrink-0" />
+                    <div className="min-w-0 flex-1 flex items-center gap-2">
+                      <FileSpreadsheet className="h-4 w-4 text-emerald-400 shrink-0" />
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
-                          <span className="font-extrabold text-[var(--color-text-primary)] truncate">
+                          <span className="font-medium text-white truncate">
                             {inv.invoice_number || inv.name}
                           </span>
                           {inv.amount ? (
-                            <span className="text-[11px] font-black text-emerald-600">
+                            <span className="text-[11px] font-semibold text-emerald-400">
                               {formatCurrency(inv.amount)}
                             </span>
                           ) : null}
                         </div>
-                        <p className="text-[10px] font-semibold text-[var(--color-text-tertiary)] truncate">
+                        <p className="text-[10px] text-[#BDBDBD] truncate">
                           {inv.name} &middot; {formatDate(inv.invoice_date || inv.created_at)}
                         </p>
                       </div>
@@ -947,7 +913,7 @@ export function StudentProjectDetailView({
                         <button
                           type="button"
                           onClick={() => downloadDataUrl(inv.file_data!, inv.name)}
-                          className="p-1.5 rounded-lg neu-btn text-emerald-600 hover:bg-emerald-500/10 cursor-pointer"
+                          className="p-1.5 rounded bg-[#0D0D0D] border border-[#252525] text-emerald-400 hover:border-emerald-500/40 cursor-pointer"
                           title="Download invoice"
                         >
                           <Download className="h-3.5 w-3.5" />
@@ -956,7 +922,7 @@ export function StudentProjectDetailView({
                       <button
                         type="button"
                         onClick={() => setDeletingInvoice(inv)}
-                        className="p-1.5 rounded-lg neu-btn text-red-500 hover:bg-red-500/10 cursor-pointer"
+                        className="p-1.5 rounded bg-[#0D0D0D] border border-[#252525] text-red-400 hover:border-red-500/40 cursor-pointer"
                         title="Delete invoice"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -983,18 +949,18 @@ export function StudentProjectDetailView({
       {paymentModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div
-            className="absolute inset-0 bg-black/40 backdrop-blur-xs"
+            className="absolute inset-0 bg-black/75"
             onClick={() => !paymentMutation.isPending && setPaymentModalOpen(false)}
           />
-          <div className="relative w-full max-w-md rounded-3xl neu-modal p-6 shadow-2xl space-y-4 animate-in fade-in zoom-in-95 duration-150">
-            <div className="flex items-center justify-between border-b border-[var(--color-border-light)]/40 pb-3">
-              <h3 className="text-base font-extrabold text-[var(--color-text-primary)]">
+          <div className="relative w-full max-w-md rounded-xl bg-[#0D0D0D] border border-[#252525] p-5 space-y-4">
+            <div className="flex items-center justify-between border-b border-[#252525] pb-2.5">
+              <h3 className="text-sm font-semibold text-white">
                 {editingPayment ? 'Edit Payment Schedule' : 'Add Payment Schedule'}
               </h3>
               <button
                 type="button"
                 onClick={() => setPaymentModalOpen(false)}
-                className="p-1 rounded-full text-[var(--color-text-tertiary)] hover:text-[var(--color-text-primary)]"
+                className="p-1 rounded-lg text-[#BDBDBD] hover:text-white cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -1005,10 +971,10 @@ export function StudentProjectDetailView({
                 e.preventDefault();
                 paymentMutation.mutate();
               }}
-              className="space-y-3.5 text-xs font-bold"
+              className="space-y-3 text-xs"
             >
               <div>
-                <label className="mb-1 block text-[var(--color-text-secondary)] uppercase tracking-wider">
+                <label className="mb-1 block text-[#BDBDBD] font-medium">
                   Payment Title / Milestone *
                 </label>
                 <input
@@ -1018,13 +984,13 @@ export function StudentProjectDetailView({
                   placeholder="e.g. Advance Payment"
                   required
                   autoFocus
-                  className="w-full rounded-xl neu-input px-3.5 py-2.5 text-sm text-[var(--color-text-primary)]"
+                  className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs text-white placeholder:text-[#BDBDBD] focus:border-[#00E5F0] focus:outline-none"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="mb-1 block text-[var(--color-text-secondary)] uppercase tracking-wider">
+                  <label className="mb-1 block text-[#BDBDBD] font-medium">
                     Scheduled Date *
                   </label>
                   <input
@@ -1032,11 +998,11 @@ export function StudentProjectDetailView({
                     value={paymentForm.date}
                     onChange={(e) => setPaymentForm({ ...paymentForm, date: e.target.value })}
                     required
-                    className="w-full rounded-xl neu-input px-3.5 py-2.5 text-sm text-[var(--color-text-primary)]"
+                    className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs text-white focus:border-[#00E5F0] focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-[var(--color-text-secondary)] uppercase tracking-wider">
+                  <label className="mb-1 block text-[#BDBDBD] font-medium">
                     Amount (₹) *
                   </label>
                   <input
@@ -1047,13 +1013,13 @@ export function StudentProjectDetailView({
                     onChange={(e) => setPaymentForm({ ...paymentForm, amount: e.target.value })}
                     placeholder="0.00"
                     required
-                    className="w-full rounded-xl neu-input px-3.5 py-2.5 text-sm font-black text-[var(--color-text-primary)]"
+                    className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs font-semibold text-white placeholder:text-[#BDBDBD] focus:border-[#00E5F0] focus:outline-none"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="mb-1 block text-[var(--color-text-secondary)] uppercase tracking-wider">
+                <label className="mb-1 block text-[#BDBDBD] font-medium">
                   Payment Status *
                 </label>
                 <select
@@ -1068,7 +1034,7 @@ export function StudentProjectDetailView({
                         newStatus === 'Paid' ? paymentForm.payment_method_custom : '',
                     });
                   }}
-                  className="w-full rounded-xl neu-input px-3 py-2.5 text-sm text-[var(--color-text-primary)] font-bold"
+                  className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs text-white font-medium focus:border-[#00E5F0] focus:outline-none"
                 >
                   <option value="Pending">Pending</option>
                   <option value="Paid">Paid</option>
@@ -1077,9 +1043,9 @@ export function StudentProjectDetailView({
               </div>
 
               {paymentForm.status === 'Paid' && (
-                <div className="space-y-3 p-3.5 rounded-2xl bg-emerald-500/5 border border-emerald-500/20 animate-in fade-in duration-150">
+                <div className="space-y-2.5 p-3 rounded-lg bg-black border border-emerald-500/30">
                   <div>
-                    <label className="mb-1 block text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">
+                    <label className="mb-1 block text-emerald-400 font-medium">
                       Payment Method *
                     </label>
                     <select
@@ -1094,7 +1060,7 @@ export function StudentProjectDetailView({
                         });
                       }}
                       required
-                      className="w-full rounded-xl neu-input px-3 py-2.5 text-sm text-[var(--color-text-primary)] font-bold"
+                      className="w-full rounded-lg bg-[#0D0D0D] border border-[#252525] px-3 py-2 text-xs text-white font-medium focus:border-[#00E5F0] focus:outline-none"
                     >
                       <option value="">Select Payment Method...</option>
                       {PAYMENT_METHODS.map((method) => (
@@ -1106,8 +1072,8 @@ export function StudentProjectDetailView({
                   </div>
 
                   {paymentForm.payment_method === 'Other' && (
-                    <div className="animate-in fade-in duration-150">
-                      <label className="mb-1 block text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">
+                    <div>
+                      <label className="mb-1 block text-emerald-400 font-medium">
                         Specify Payment Method *
                       </label>
                       <input
@@ -1118,7 +1084,7 @@ export function StudentProjectDetailView({
                         }
                         placeholder="e.g. Demand Draft, Wire"
                         required
-                        className="w-full rounded-xl neu-input px-3.5 py-2.5 text-sm text-[var(--color-text-primary)]"
+                        className="w-full rounded-lg bg-[#0D0D0D] border border-[#252525] px-3 py-2 text-xs text-white placeholder:text-[#BDBDBD] focus:border-[#00E5F0] focus:outline-none"
                       />
                     </div>
                   )}
@@ -1126,7 +1092,7 @@ export function StudentProjectDetailView({
               )}
 
               <div>
-                <label className="mb-1 block text-[var(--color-text-secondary)] uppercase tracking-wider">
+                <label className="mb-1 block text-[#BDBDBD] font-medium">
                   Notes
                 </label>
                 <input
@@ -1134,15 +1100,15 @@ export function StudentProjectDetailView({
                   value={paymentForm.notes}
                   onChange={(e) => setPaymentForm({ ...paymentForm, notes: e.target.value })}
                   placeholder="Optional notes or remarks"
-                  className="w-full rounded-xl neu-input px-3.5 py-2.5 text-sm text-[var(--color-text-primary)]"
+                  className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs text-white placeholder:text-[#BDBDBD] focus:border-[#00E5F0] focus:outline-none"
                 />
               </div>
 
-              <div className="flex gap-3 pt-2">
+              <div className="flex gap-2.5 pt-2">
                 <button
                   type="button"
                   onClick={() => setPaymentModalOpen(false)}
-                  className="flex-1 rounded-xl neu-btn px-4 py-2 text-xs font-bold text-[var(--color-text-primary)]"
+                  className="flex-1 rounded-lg bg-black border border-[#00E5F0] text-[#00E5F0] hover:bg-[#00E5F0]/10 px-3 py-2 text-xs font-medium cursor-pointer transition-colors"
                 >
                   Cancel
                 </button>
@@ -1151,10 +1117,10 @@ export function StudentProjectDetailView({
                   disabled={
                     paymentMutation.isPending || !paymentForm.title.trim() || !paymentForm.amount
                   }
-                  className="flex-1 rounded-xl neu-btn-primary px-4 py-2 text-xs font-bold text-white shadow-md disabled:opacity-60 flex items-center justify-center gap-1"
+                  className="flex-1 rounded-lg bg-[#00E5F0] text-black hover:bg-[#00E5F0]/90 px-3 py-2 text-xs font-semibold disabled:opacity-60 flex items-center justify-center gap-1 cursor-pointer transition-colors"
                 >
                   {paymentMutation.isPending ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   ) : (
                     'Save Schedule'
                   )}
@@ -1169,18 +1135,18 @@ export function StudentProjectDetailView({
       {invoiceModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div
-            className="absolute inset-0 bg-black/40 backdrop-blur-xs"
+            className="absolute inset-0 bg-black/75"
             onClick={() => !invoiceMutation.isPending && setInvoiceModalOpen(false)}
           />
-          <div className="relative w-full max-w-md rounded-3xl neu-modal p-6 shadow-2xl space-y-4 animate-in fade-in zoom-in-95 duration-150">
-            <div className="flex items-center justify-between border-b border-[var(--color-border-light)]/40 pb-3">
-              <h3 className="text-base font-extrabold text-[var(--color-text-primary)]">
+          <div className="relative w-full max-w-md rounded-xl bg-[#0D0D0D] border border-[#252525] p-5 space-y-4">
+            <div className="flex items-center justify-between border-b border-[#252525] pb-2.5">
+              <h3 className="text-sm font-semibold text-white">
                 Upload Student Invoice
               </h3>
               <button
                 type="button"
                 onClick={() => setInvoiceModalOpen(false)}
-                className="p-1 rounded-full text-[var(--color-text-tertiary)] hover:text-[var(--color-text-primary)]"
+                className="p-1 rounded-lg text-[#BDBDBD] hover:text-white cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -1191,11 +1157,11 @@ export function StudentProjectDetailView({
                 e.preventDefault();
                 invoiceMutation.mutate();
               }}
-              className="space-y-3.5 text-xs font-bold"
+              className="space-y-3 text-xs"
             >
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="mb-1 block text-[var(--color-text-secondary)] uppercase tracking-wider">
+                  <label className="mb-1 block text-[#BDBDBD] font-medium">
                     Invoice Date
                   </label>
                   <input
@@ -1204,11 +1170,11 @@ export function StudentProjectDetailView({
                     onChange={(e) =>
                       setInvoiceForm({ ...invoiceForm, invoice_date: e.target.value })
                     }
-                    className="w-full rounded-xl neu-input px-3.5 py-2.5 text-sm text-[var(--color-text-primary)]"
+                    className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs text-white focus:border-[#00E5F0] focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-[var(--color-text-secondary)] uppercase tracking-wider">
+                  <label className="mb-1 block text-[#BDBDBD] font-medium">
                     Amount (₹)
                   </label>
                   <input
@@ -1218,38 +1184,38 @@ export function StudentProjectDetailView({
                     value={invoiceForm.amount}
                     onChange={(e) => setInvoiceForm({ ...invoiceForm, amount: e.target.value })}
                     placeholder="0.00"
-                    className="w-full rounded-xl neu-input px-3.5 py-2.5 text-sm font-black text-[var(--color-text-primary)]"
+                    className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs font-semibold text-white placeholder:text-[#BDBDBD] focus:border-[#00E5F0] focus:outline-none"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="mb-1 block text-[var(--color-text-secondary)] uppercase tracking-wider">
+                <label className="mb-1 block text-[#BDBDBD] font-medium">
                   Select Invoice File (PDF, Image, Doc) *
                 </label>
                 <input
                   type="file"
                   required
                   onChange={(e) => setInvoiceFile(e.target.files?.[0] || null)}
-                  className="w-full rounded-xl neu-input p-2 text-xs text-[var(--color-text-primary)] file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-[#8B5CF6]/10 file:text-[#8B5CF6]"
+                  className="w-full rounded-lg bg-black border border-[#252525] p-1.5 text-xs text-white file:mr-2 file:py-1 file:px-2.5 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-[#00E5F0]/15 file:text-[#00E5F0]"
                 />
               </div>
 
-              <div className="flex gap-3 pt-2">
+              <div className="flex gap-2.5 pt-2">
                 <button
                   type="button"
                   onClick={() => setInvoiceModalOpen(false)}
-                  className="flex-1 rounded-xl neu-btn px-4 py-2 text-xs font-bold text-[var(--color-text-primary)]"
+                  className="flex-1 rounded-lg bg-black border border-[#00E5F0] text-[#00E5F0] hover:bg-[#00E5F0]/10 px-3 py-2 text-xs font-medium cursor-pointer transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={invoiceMutation.isPending || !invoiceFile}
-                  className="flex-1 rounded-xl neu-btn-primary px-4 py-2 text-xs font-bold text-white shadow-md disabled:opacity-60 flex items-center justify-center gap-1"
+                  className="flex-1 rounded-lg bg-[#00E5F0] text-black hover:bg-[#00E5F0]/90 px-3 py-2 text-xs font-semibold disabled:opacity-60 flex items-center justify-center gap-1 cursor-pointer transition-colors"
                 >
                   {invoiceMutation.isPending ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   ) : (
                     'Upload Invoice'
                   )}
@@ -1296,11 +1262,11 @@ export function StudentProjectDetailView({
         <button
           type="button"
           onClick={handleOpenAddSchedule}
-          className="flex h-12 w-12 items-center justify-center rounded-2xl neu-btn-primary text-white shadow-2xl hover:scale-105 active:scale-95 transition-all cursor-pointer"
+          className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#00E5F0] text-black hover:bg-[#00E5F0]/90 transition-colors cursor-pointer"
           aria-label="Add Schedule"
           title="Add Schedule"
         >
-          <Plus className="h-6 w-6" />
+          <Plus className="h-5 w-5" />
         </button>
       </div>
     </div>

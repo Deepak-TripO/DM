@@ -900,6 +900,7 @@ CREATE POLICY "Authenticated users can delete mid_finance_projects"
     TO authenticated
     USING (public.is_admin(auth.uid()) OR created_by = auth.uid() OR created_by IS NULL);
 
+GRANT ALL ON TABLE public.project_lead_entries TO authenticated;
 ALTER TABLE IF EXISTS public.project_lead_entries ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "Users can select project_lead_entries" ON public.project_lead_entries;
 CREATE POLICY "Users can select project_lead_entries"

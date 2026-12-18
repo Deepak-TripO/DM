@@ -9,7 +9,6 @@ import {
 import { formatDate } from '@/utils';
 import type { CategoryItem, FileCategory } from '@/types';
 import {
-  FolderTree,
   Plus,
   Search,
   Edit2,
@@ -165,40 +164,30 @@ export default function AdminCategories() {
   });
 
   return (
-    <div className="p-4 md:p-8 space-y-6">
+    <div className="p-3.5 md:p-5 space-y-4">
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl neu-circle text-[#18AFAF]">
-              <FolderTree className="h-5 w-5 text-[#18AFAF]" />
-            </div>
-            <h1 className="text-2xl font-extrabold text-[var(--color-text-primary)]">Category Management</h1>
-          </div>
-          <p className="hidden md:block mt-1 text-xs font-semibold text-[var(--color-text-secondary)]">
-            Manage file classification categories and application taxonomy
-          </p>
-        </div>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <h1 className="text-lg font-semibold text-[var(--color-text-primary)]">Category Management</h1>
 
         <button
           onClick={openAddModal}
-          className="flex items-center justify-center gap-2 rounded-xl neu-btn-primary px-4 py-2.5 text-sm font-bold text-white transition-all shadow-md shrink-0"
+          className="flex items-center justify-center gap-1.5 rounded-lg neu-btn-primary px-3.5 py-2 text-xs font-semibold text-black shrink-0 cursor-pointer"
         >
-          <Plus className="h-4 w-4" />
+          <Plus className="h-3.5 w-3.5" />
           <span>Add Category</span>
         </button>
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="flex flex-col sm:flex-row gap-3">
+      <div className="flex flex-col sm:flex-row gap-2.5">
         <div className="relative flex-1">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-text-tertiary)]" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--color-text-tertiary)]" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search categories by name or type..."
-            className="w-full rounded-xl neu-input py-2.5 pl-10 pr-4 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)]"
+            className="w-full rounded-lg neu-input py-2 pl-9 pr-3 text-xs text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)]"
           />
         </div>
 
@@ -207,9 +196,9 @@ export default function AdminCategories() {
             <button
               key={st}
               onClick={() => setStatusFilter(st)}
-              className={`rounded-xl px-3.5 py-2 text-xs font-bold transition-all ${
+              className={`rounded-lg px-3 py-2 text-xs font-medium transition-colors cursor-pointer ${
                 statusFilter === st
-                  ? 'neu-pressed text-[var(--color-primary)] font-bold'
+                  ? 'neu-pressed text-[var(--color-primary)] border-[var(--color-primary)]'
                   : 'neu-btn text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'
               }`}
             >
@@ -222,75 +211,73 @@ export default function AdminCategories() {
       {/* Categories Table */}
       <div className="neu-table-container">
         {isLoading ? (
-          <div className="p-8 text-center text-xs font-semibold text-[var(--color-text-tertiary)] flex items-center justify-center gap-2">
+          <div className="p-6 text-center text-xs text-[var(--color-text-tertiary)] flex items-center justify-center gap-2">
             <Loader2 className="h-4 w-4 animate-spin text-[var(--color-primary)]" />
             Loading categories...
           </div>
         ) : filteredCategories.length === 0 ? (
-          <div className="p-8 text-center text-xs font-semibold text-[var(--color-text-tertiary)]">
+          <div className="p-6 text-center text-xs text-[var(--color-text-tertiary)]">
             No categories found.
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm neu-table">
+            <table className="w-full text-left text-xs neu-table">
               <thead>
-                <tr className="border-b border-[var(--color-border-light)] text-xs font-extrabold text-[var(--color-text-tertiary)] uppercase tracking-wider">
-                  <th className="px-6 py-4">Category Name</th>
-                  <th className="px-6 py-4">Type</th>
-                  <th className="px-6 py-4">Status</th>
-                  <th className="px-6 py-4">Created Date</th>
-                  <th className="px-6 py-4 text-right">Actions</th>
+                <tr className="border-b border-[var(--color-border-light)] text-[11px] font-semibold text-[var(--color-text-tertiary)] uppercase tracking-wider">
+                  <th className="px-4 py-2.5">Category Name</th>
+                  <th className="px-4 py-2.5">Type</th>
+                  <th className="px-4 py-2.5">Status</th>
+                  <th className="px-4 py-2.5">Created Date</th>
+                  <th className="px-4 py-2.5 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[var(--color-border-light)]/40">
+              <tbody className="divide-y divide-[var(--color-border-light)]">
                 {filteredCategories.map((cat) => {
                   const typeOpt = categoryTypeOptions.find((t) => t.value === cat.type);
                   const Icon = typeOpt?.icon || File;
 
                   return (
                     <tr key={cat.id} className="transition-colors">
-                      <td className="px-6 py-4 font-bold text-[var(--color-text-primary)]">
-                        <div className="flex items-center gap-3">
-                          <div className="flex h-8 w-8 items-center justify-center rounded-xl neu-circle text-[var(--color-primary)]">
-                            <Icon className="h-4 w-4 text-[var(--color-primary)]" />
-                          </div>
+                      <td className="px-4 py-2.5 font-medium text-[var(--color-text-primary)]">
+                        <div className="flex items-center gap-2.5">
+                          <Icon className="h-3.5 w-3.5 text-[var(--color-primary)] shrink-0" />
                           <span>{cat.name}</span>
                         </div>
                       </td>
-                      <td className="px-6 py-4">
-                        <span className="rounded-lg neu-badge text-xs font-semibold text-[var(--color-text-secondary)] capitalize">
+                      <td className="px-4 py-2.5">
+                        <span className="rounded-md neu-badge text-[11px] text-[var(--color-text-secondary)] capitalize">
                           {cat.type}
                         </span>
                       </td>
-                      <td className="px-6 py-4">
+                      <td className="px-4 py-2.5">
                         <button
                           onClick={() => toggleStatus(cat)}
-                          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold transition-all ${
+                          className={`inline-flex items-center gap-1 rounded-md px-2.5 py-0.5 text-[11px] font-medium border transition-colors cursor-pointer ${
                             cat.status === 'Active'
-                              ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400'
-                              : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
+                              ? 'bg-[#00E676]/10 text-[#00E676] border-[#00E676]/30'
+                              : 'bg-[#141414] text-[#BDBDBD] border-[#252525]'
                           }`}
                           title="Click to toggle status"
                         >
                           {cat.status === 'Active' ? (
-                            <CheckCircle className="h-3.5 w-3.5" />
+                            <CheckCircle className="h-3 w-3" />
                           ) : (
-                            <XCircle className="h-3.5 w-3.5" />
+                            <XCircle className="h-3 w-3" />
                           )}
                           <span>{cat.status}</span>
                         </button>
                       </td>
-                      <td className="px-6 py-4 text-xs font-medium text-[var(--color-text-tertiary)]">
+                      <td className="px-4 py-2.5 text-xs text-[var(--color-text-tertiary)]">
                         {formatDate(cat.created_at)}
                       </td>
-                      <td className="px-6 py-4 text-right">
-                        <div className="flex items-center justify-end gap-2">
+                      <td className="px-4 py-2.5 text-right">
+                        <div className="flex items-center justify-end gap-1.5">
                           <button
                             onClick={() => openEditModal(cat)}
-                            className="flex h-8 w-8 items-center justify-center rounded-lg neu-circle text-[var(--color-text-secondary)] hover:text-[var(--color-primary)] transition-all"
+                            className="flex h-7 w-7 items-center justify-center rounded-lg neu-circle text-[var(--color-text-secondary)] hover:text-[var(--color-primary)] transition-colors cursor-pointer"
                             title="Edit Category"
                           >
-                            <Edit2 className="h-4 w-4" />
+                            <Edit2 className="h-3.5 w-3.5" />
                           </button>
                           <button
                             onClick={() => {
@@ -298,10 +285,10 @@ export default function AdminCategories() {
                                 deleteMutation.mutate(cat.id);
                               }
                             }}
-                            className="flex h-8 w-8 items-center justify-center rounded-lg neu-circle text-[var(--color-danger)] hover:text-red-700 transition-all"
+                            className="flex h-7 w-7 items-center justify-center rounded-lg neu-circle text-[var(--color-danger)] hover:text-red-400 transition-colors cursor-pointer"
                             title="Delete Category"
                           >
-                            <Trash2 className="h-4 w-4" />
+                            <Trash2 className="h-3.5 w-3.5" />
                           </button>
                         </div>
                       </td>
@@ -316,28 +303,23 @@ export default function AdminCategories() {
 
       {/* Add / Edit Category Dialog Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
-          <div className="w-full max-w-md rounded-3xl neu-modal p-6 shadow-2xl animate-in fade-in zoom-in-95 duration-150">
-            <div className="flex items-center justify-between pb-4 border-b border-[var(--color-border-light)] mb-5">
-              <div className="flex items-center gap-2.5">
-                <div className="flex h-8 w-8 items-center justify-center rounded-xl neu-circle text-[var(--color-primary)]">
-                  <FolderTree className="h-4 w-4 text-[var(--color-primary)]" />
-                </div>
-                <h2 className="text-lg font-bold text-[var(--color-text-primary)]">
-                  {editingCategory ? 'Edit Category' : 'Add Category'}
-                </h2>
-              </div>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
+          <div className="w-full max-w-md rounded-xl neu-modal p-5">
+            <div className="flex items-center justify-between pb-3 border-b border-[var(--color-border-light)] mb-4">
+              <h2 className="text-sm font-semibold text-[var(--color-text-primary)]">
+                {editingCategory ? 'Edit Category' : 'Add Category'}
+              </h2>
               <button
                 onClick={closeModal}
-                className="flex h-8 w-8 items-center justify-center rounded-full neu-circle text-[var(--color-text-tertiary)] hover:text-[var(--color-text-primary)]"
+                className="flex h-7 w-7 items-center justify-center rounded-lg neu-circle text-[var(--color-text-tertiary)] hover:text-[var(--color-text-primary)] cursor-pointer"
               >
-                <X className="h-4 w-4" />
+                <X className="h-3.5 w-3.5" />
               </button>
             </div>
 
-            <form onSubmit={handleSave} className="space-y-4">
+            <form onSubmit={handleSave} className="space-y-3.5">
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-[var(--color-text-primary)] mb-1.5">
+                <label className="block text-[11px] font-medium uppercase tracking-wider text-[var(--color-text-secondary)] mb-1">
                   Category Name <span className="text-red-500">*</span>
                 </label>
                 <input
@@ -348,22 +330,22 @@ export default function AdminCategories() {
                     if (nameError) setNameError('');
                   }}
                   placeholder="e.g. Legal Documents"
-                  className="w-full rounded-xl neu-input py-2.5 px-3.5 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)]"
+                  className="w-full rounded-lg neu-input py-2 px-3 text-xs text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)]"
                   autoFocus
                 />
                 {nameError && (
-                  <p className="mt-1 text-xs font-semibold text-red-500">{nameError}</p>
+                  <p className="mt-1 text-xs text-red-500">{nameError}</p>
                 )}
               </div>
 
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-[var(--color-text-primary)] mb-1.5">
+                <label className="block text-[11px] font-medium uppercase tracking-wider text-[var(--color-text-secondary)] mb-1">
                   Category Type
                 </label>
                 <select
                   value={type}
                   onChange={(e) => setType(e.target.value as FileCategory)}
-                  className="w-full rounded-xl neu-input py-2.5 px-3.5 text-sm text-[var(--color-text-primary)] bg-[var(--neu-bg)]"
+                  className="w-full rounded-lg neu-input py-2 px-3 text-xs text-[var(--color-text-primary)]"
                 >
                   {categoryTypeOptions.map((opt) => (
                     <option key={opt.value} value={opt.value}>
@@ -374,31 +356,31 @@ export default function AdminCategories() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-[var(--color-text-primary)] mb-1.5">
+                <label className="block text-[11px] font-medium uppercase tracking-wider text-[var(--color-text-secondary)] mb-1">
                   Status
                 </label>
                 <select
                   value={status}
                   onChange={(e) => setStatus(e.target.value as 'Active' | 'Inactive')}
-                  className="w-full rounded-xl neu-input py-2.5 px-3.5 text-sm text-[var(--color-text-primary)] bg-[var(--neu-bg)]"
+                  className="w-full rounded-lg neu-input py-2 px-3 text-xs text-[var(--color-text-primary)]"
                 >
                   <option value="Active">Active</option>
                   <option value="Inactive">Inactive</option>
                 </select>
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-4 border-t border-[var(--color-border-light)] mt-6">
+              <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[var(--color-border-light)] mt-4">
                 <button
                   type="button"
                   onClick={closeModal}
-                  className="rounded-xl neu-btn px-4 py-2.5 text-xs font-bold text-[var(--color-text-secondary)]"
+                  className="rounded-lg neu-btn px-3.5 py-2 text-xs font-medium text-[var(--color-text-secondary)] cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={createMutation.isPending || updateMutation.isPending}
-                  className="flex items-center gap-2 rounded-xl neu-btn-primary px-5 py-2.5 text-xs font-bold text-white shadow-md disabled:opacity-60"
+                  className="flex items-center gap-1.5 rounded-lg neu-btn-primary px-4 py-2 text-xs font-semibold text-black disabled:opacity-60 cursor-pointer"
                 >
                   {(createMutation.isPending || updateMutation.isPending) && (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
