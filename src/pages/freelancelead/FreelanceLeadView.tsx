@@ -95,7 +95,7 @@ export function FreelanceLeadView({ task }: FreelanceLeadViewProps) {
       const next = prev.includes(entryId) ? prev.filter((id) => id !== entryId) : [...prev, entryId];
       try {
         localStorage.setItem('dm_freelancelead_starred_entries', JSON.stringify(next));
-      } catch {}
+      } catch { }
       return next;
     });
     toast.success('Starred status updated');
@@ -530,30 +530,28 @@ export function FreelanceLeadView({ task }: FreelanceLeadViewProps) {
                               </h4>
                               {entry.status && (
                                 <span
-                                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium border ${
-                                    entry.status === 'Pending'
-                                      ? 'bg-red-500/10 text-red-400 border-red-500/30'
-                                      : entry.status === 'No Response'
+                                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium border ${entry.status === 'Pending'
+                                    ? 'bg-red-500/10 text-red-400 border-red-500/30'
+                                    : entry.status === 'No Response'
                                       ? 'bg-amber-500/10 text-amber-400 border-amber-500/30'
                                       : entry.status === 'Complete'
-                                      ? 'bg-[#00E676]/10 text-[#00E676] border-[#00E676]/30'
-                                      : entry.status === 'Follow up'
-                                      ? 'bg-[var(--color-primary)]/10 text-[var(--color-primary)] border-[var(--color-primary)]/30'
-                                      : 'bg-[#141414] text-[#BDBDBD] border-[#252525]'
-                                  }`}
+                                        ? 'bg-[#00E676]/10 text-[#00E676] border-[#00E676]/30'
+                                        : entry.status === 'Follow up'
+                                          ? 'bg-[var(--color-primary)]/10 text-[var(--color-primary)] border-[var(--color-primary)]/30'
+                                          : 'bg-[#141414] text-[#BDBDBD] border-[#252525]'
+                                    }`}
                                 >
                                   <span
-                                    className={`h-1.5 w-1.5 rounded-full ${
-                                      entry.status === 'Pending'
-                                        ? 'bg-red-400'
-                                        : entry.status === 'No Response'
+                                    className={`h-1.5 w-1.5 rounded-full ${entry.status === 'Pending'
+                                      ? 'bg-red-400'
+                                      : entry.status === 'No Response'
                                         ? 'bg-amber-400'
                                         : entry.status === 'Complete'
-                                        ? 'bg-[#00E676]'
-                                        : entry.status === 'Follow up'
-                                        ? 'bg-[var(--color-primary)]'
-                                        : 'bg-[#737373]'
-                                    }`}
+                                          ? 'bg-[#00E676]'
+                                          : entry.status === 'Follow up'
+                                            ? 'bg-[var(--color-primary)]'
+                                            : 'bg-[#737373]'
+                                      }`}
                                   />
                                   {entry.status}
                                 </span>
@@ -597,9 +595,8 @@ export function FreelanceLeadView({ task }: FreelanceLeadViewProps) {
                           <div className="hidden md:flex items-center gap-1.5 shrink-0 self-center">
                             <button
                               onClick={() => toggleStarEntry(entry.id)}
-                              className={`h-7 w-7 neu-circle flex items-center justify-center cursor-pointer ${
-                                isStarred ? 'text-amber-400' : 'text-[var(--color-text-tertiary)]'
-                              }`}
+                              className={`h-7 w-7 neu-circle flex items-center justify-center cursor-pointer ${isStarred ? 'text-amber-400' : 'text-[var(--color-text-tertiary)]'
+                                }`}
                               title={isStarred ? 'Unstar Entry' : 'Star Entry'}
                             >
                               <Star className={`h-3.5 w-3.5 ${isStarred ? 'fill-amber-400 text-amber-400' : ''}`} />
@@ -642,9 +639,8 @@ export function FreelanceLeadView({ task }: FreelanceLeadViewProps) {
                           <div className="flex md:hidden items-center gap-1.5 shrink-0 relative">
                             <button
                               onClick={() => toggleStarEntry(entry.id)}
-                              className={`h-7 w-7 neu-circle flex items-center justify-center cursor-pointer ${
-                                isStarred ? 'text-amber-400' : 'text-[var(--color-text-tertiary)]'
-                              }`}
+                              className={`h-7 w-7 neu-circle flex items-center justify-center cursor-pointer ${isStarred ? 'text-amber-400' : 'text-[var(--color-text-tertiary)]'
+                                }`}
                               title={isStarred ? 'Unstar Entry' : 'Star Entry'}
                             >
                               <Star className={`h-3.5 w-3.5 ${isStarred ? 'fill-amber-400 text-amber-400' : ''}`} />
@@ -763,11 +759,10 @@ export function FreelanceLeadView({ task }: FreelanceLeadViewProps) {
                   <div className="flex rounded-lg neu-pressed p-0.5 gap-0.5">
                     <button
                       onClick={() => setFilesViewMode('grid')}
-                      className={`rounded-md p-1.5 transition-colors cursor-pointer ${
-                        filesViewMode === 'grid'
-                          ? 'neu-active text-[var(--color-primary)]'
-                          : 'text-[var(--color-text-tertiary)] hover:text-[var(--color-text-primary)]'
-                      }`}
+                      className={`rounded-md p-1.5 transition-colors cursor-pointer ${filesViewMode === 'grid'
+                        ? 'neu-active text-[var(--color-primary)]'
+                        : 'text-[var(--color-text-tertiary)] hover:text-[var(--color-text-primary)]'
+                        }`}
                       title="Grid View"
                       aria-label="Grid view"
                     >
@@ -775,11 +770,10 @@ export function FreelanceLeadView({ task }: FreelanceLeadViewProps) {
                     </button>
                     <button
                       onClick={() => setFilesViewMode('list')}
-                      className={`rounded-md p-1.5 transition-colors cursor-pointer ${
-                        filesViewMode === 'list'
-                          ? 'neu-active text-[var(--color-primary)]'
-                          : 'text-[var(--color-text-tertiary)] hover:text-[var(--color-text-primary)]'
-                      }`}
+                      className={`rounded-md p-1.5 transition-colors cursor-pointer ${filesViewMode === 'list'
+                        ? 'neu-active text-[var(--color-primary)]'
+                        : 'text-[var(--color-text-tertiary)] hover:text-[var(--color-text-primary)]'
+                        }`}
                       title="List View"
                       aria-label="List view"
                     >
@@ -808,9 +802,8 @@ export function FreelanceLeadView({ task }: FreelanceLeadViewProps) {
                       <div className="absolute top-2.5 right-2.5 z-10 flex items-center gap-1.5">
                         <button
                           onClick={() => toggleStarFileMutation.mutate({ fileId: file.id, starred: !file.is_starred })}
-                          className={`cursor-pointer ${
-                            file.is_starred ? 'text-amber-400' : 'text-[var(--color-text-tertiary)] hover:text-amber-400'
-                          }`}
+                          className={`cursor-pointer ${file.is_starred ? 'text-amber-400' : 'text-[var(--color-text-tertiary)] hover:text-amber-400'
+                            }`}
                           title={file.is_starred ? 'Unstar File' : 'Star File'}
                         >
                           <Star className={`h-3.5 w-3.5 ${file.is_starred ? 'fill-amber-400 text-amber-400' : ''}`} />
@@ -860,9 +853,8 @@ export function FreelanceLeadView({ task }: FreelanceLeadViewProps) {
                       <div className="flex items-center gap-1.5 shrink-0">
                         <button
                           onClick={() => toggleStarFileMutation.mutate({ fileId: file.id, starred: !file.is_starred })}
-                          className={`cursor-pointer ${
-                            file.is_starred ? 'text-amber-400' : 'text-[var(--color-text-tertiary)] hover:text-amber-400'
-                          }`}
+                          className={`cursor-pointer ${file.is_starred ? 'text-amber-400' : 'text-[var(--color-text-tertiary)] hover:text-amber-400'
+                            }`}
                           title={file.is_starred ? 'Unstar File' : 'Star File'}
                         >
                           <Star className={`h-3.5 w-3.5 ${file.is_starred ? 'fill-amber-400 text-amber-400' : ''}`} />
@@ -908,30 +900,28 @@ export function FreelanceLeadView({ task }: FreelanceLeadViewProps) {
                                 </h4>
                                 {entry.status && (
                                   <span
-                                    className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-medium border ${
-                                      entry.status === 'Pending'
-                                        ? 'bg-red-500/10 text-red-400 border-red-500/30'
-                                        : entry.status === 'No Response'
+                                    className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-medium border ${entry.status === 'Pending'
+                                      ? 'bg-red-500/10 text-red-400 border-red-500/30'
+                                      : entry.status === 'No Response'
                                         ? 'bg-amber-500/10 text-amber-400 border-amber-500/30'
                                         : entry.status === 'Complete'
-                                        ? 'bg-[#00E676]/10 text-[#00E676] border-[#00E676]/30'
-                                        : entry.status === 'Follow up'
-                                        ? 'bg-[var(--color-primary)]/10 text-[var(--color-primary)] border-[var(--color-primary)]/30'
-                                        : 'bg-[#141414] text-[#BDBDBD] border-[#252525]'
-                                    }`}
+                                          ? 'bg-[#00E676]/10 text-[#00E676] border-[#00E676]/30'
+                                          : entry.status === 'Follow up'
+                                            ? 'bg-[var(--color-primary)]/10 text-[var(--color-primary)] border-[var(--color-primary)]/30'
+                                            : 'bg-[#141414] text-[#BDBDBD] border-[#252525]'
+                                      }`}
                                   >
                                     <span
-                                      className={`h-1.5 w-1.5 rounded-full ${
-                                        entry.status === 'Pending'
-                                          ? 'bg-red-400'
-                                          : entry.status === 'No Response'
+                                      className={`h-1.5 w-1.5 rounded-full ${entry.status === 'Pending'
+                                        ? 'bg-red-400'
+                                        : entry.status === 'No Response'
                                           ? 'bg-amber-400'
                                           : entry.status === 'Complete'
-                                          ? 'bg-[#00E676]'
-                                          : entry.status === 'Follow up'
-                                          ? 'bg-[var(--color-primary)]'
-                                          : 'bg-[#737373]'
-                                      }`}
+                                            ? 'bg-[#00E676]'
+                                            : entry.status === 'Follow up'
+                                              ? 'bg-[var(--color-primary)]'
+                                              : 'bg-[#737373]'
+                                        }`}
                                     />
                                     {entry.status}
                                   </span>

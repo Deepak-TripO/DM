@@ -124,8 +124,8 @@ export function MidDataProjectsSection({ taskId, resetSignal }: MidDataProjectsS
 
   const listMatchedProject = openedProjectId
     ? allProjects.find((p) => p.id === openedProjectId) ||
-      projects.find((p) => p.id === openedProjectId) ||
-      (fallbackProject?.id === openedProjectId ? fallbackProject : null)
+    projects.find((p) => p.id === openedProjectId) ||
+    (fallbackProject?.id === openedProjectId ? fallbackProject : null)
     : null;
 
   const activeOpenedProject = openedProjectId

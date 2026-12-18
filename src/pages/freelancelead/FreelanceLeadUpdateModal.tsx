@@ -81,17 +81,16 @@ export function FreelanceLeadUpdateModal({
                     key={s}
                     type="button"
                     onClick={() => setStatus(s)}
-                    className={`py-2 px-1.5 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer border text-center ${
-                      isSelected
-                        ? s === 'Pending'
-                          ? 'bg-red-500 text-white border-red-500'
-                          : s === 'No Response'
+                    className={`py-2 px-1.5 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer border text-center ${isSelected
+                      ? s === 'Pending'
+                        ? 'bg-red-500 text-white border-red-500'
+                        : s === 'No Response'
                           ? 'bg-amber-400 text-black border-amber-400'
                           : s === 'Complete'
-                          ? 'bg-[#00E676] text-black border-[#00E676]'
-                          : 'bg-[var(--color-primary)] text-black border-[var(--color-primary)]'
-                        : 'neu-btn text-[var(--color-text-secondary)]'
-                    }`}
+                            ? 'bg-[#00E676] text-black border-[#00E676]'
+                            : 'bg-[var(--color-primary)] text-black border-[var(--color-primary)]'
+                      : 'neu-btn text-[var(--color-text-secondary)]'
+                      }`}
                   >
                     {s}
                   </button>
