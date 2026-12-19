@@ -33,7 +33,6 @@ const MID_DATA_SECTIONS: MidDataSection[] = [
   'finance',
   'project',
   'student-project',
-  'files',
   'trash',
   'admin',
 ];

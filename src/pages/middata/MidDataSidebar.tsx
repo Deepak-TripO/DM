@@ -1,14 +1,13 @@
 import { cn } from '@/lib/utils';
 import {
   Trash2,
-  FolderOpen,
   Receipt,
   FolderKanban,
   GraduationCap,
   ShieldCheck,
 } from 'lucide-react';
 
-export type MidDataSection = 'finance' | 'project' | 'student-project' | 'files' | 'trash' | 'admin';
+export type MidDataSection = 'finance' | 'project' | 'student-project' | 'trash' | 'admin';
 
 interface MidDataSidebarProps {
   isOpen: boolean;
@@ -25,7 +24,6 @@ const navItems: {
     { id: 'finance', label: 'Finance', icon: Receipt },
     { id: 'project', label: 'Project', icon: FolderKanban },
     { id: 'student-project', label: 'Student Project', icon: GraduationCap },
-    { id: 'files', label: 'My Files', icon: FolderOpen },
     { id: 'trash', label: 'Trash', icon: Trash2 },
     { id: 'admin', label: 'Admin', icon: ShieldCheck },
   ];
