@@ -1048,7 +1048,13 @@ async function checkCanModifyTripoLead(userId?: string): Promise<boolean> {
     return false;
   }
 
-  // 2. Check Supabase admin_users table
+  // 2. Check RPC is_admin first
+  try {
+    const { data: isAdminRpc, error: rpcErr } = await supabase.rpc('is_admin', { uid: userId });
+    if (!rpcErr && typeof isAdminRpc === 'boolean') return isAdminRpc;
+  } catch {}
+
+  // 3. Fallback to admin_users table if RPC failed
   try {
     const { data } = await supabase
       .from('admin_users')
@@ -1057,12 +1063,6 @@ async function checkCanModifyTripoLead(userId?: string): Promise<boolean> {
       .maybeSingle();
 
     if (data) return true;
-  } catch {}
-
-  // 3. Check RPC is_admin
-  try {
-    const { data: isAdminRpc } = await supabase.rpc('is_admin', { uid: userId });
-    if (isAdminRpc === true) return true;
   } catch {}
 
   return false;

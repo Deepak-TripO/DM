@@ -22,13 +22,13 @@ const navItems: {
   label: string;
   icon: typeof Receipt;
 }[] = [
-  { id: 'finance', label: 'Finance', icon: Receipt },
-  { id: 'project', label: 'Project', icon: FolderKanban },
-  { id: 'student-project', label: 'Student Project', icon: GraduationCap },
-  { id: 'files', label: 'My Files', icon: FolderOpen },
-  { id: 'trash', label: 'Trash', icon: Trash2 },
-  { id: 'admin', label: 'Admin', icon: ShieldCheck },
-];
+    { id: 'finance', label: 'Finance', icon: Receipt },
+    { id: 'project', label: 'Project', icon: FolderKanban },
+    { id: 'student-project', label: 'Student Project', icon: GraduationCap },
+    { id: 'files', label: 'My Files', icon: FolderOpen },
+    { id: 'trash', label: 'Trash', icon: Trash2 },
+    { id: 'admin', label: 'Admin', icon: ShieldCheck },
+  ];
 
 /**
  * Dedicated MID DATA sidebar with Student Project added and Recent removed.

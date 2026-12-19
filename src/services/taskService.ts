@@ -33,22 +33,26 @@ export async function setupTaskPermissionsForUser(
       }
     });
 
-    // Remove task_access entries that are NOT in allowedTaskIds for this user
-    const { data: existingAccess } = await supabase
+    // Compare against existing task_access entries before mutating
+    const { data: existingAccess, error: existingErr } = await supabase
       .from('task_access')
       .select('id, task_id')
       .eq('user_id', userId);
 
-    if (existingAccess) {
-      for (const acc of existingAccess) {
-        if (!allowedTaskIds.includes(acc.task_id)) {
-          await supabase.from('task_access').delete().eq('id', acc.id);
-        }
+    if (existingErr) return;
+
+    const existingRows = existingAccess || [];
+    const existingTaskIds = new Set(existingRows.map((acc: { task_id: string }) => acc.task_id));
+
+    for (const acc of existingRows) {
+      if (!allowedTaskIds.includes(acc.task_id)) {
+        await supabase.from('task_access').delete().eq('id', acc.id);
       }
     }
 
-    // Insert task_access entries for allowed tasks
-    for (const taskId of allowedTaskIds) {
+    // Insert only missing task_access entries so existing rows never trigger redundant writes
+    const missingTaskIds = allowedTaskIds.filter((taskId) => !existingTaskIds.has(taskId));
+    for (const taskId of missingTaskIds) {
       await supabase.from('task_access').upsert(
         { task_id: taskId, user_id: userId },
         { onConflict: 'task_id,user_id' }
@@ -64,8 +68,8 @@ export async function checkIsAdminUser(userId: string, email?: string): Promise<
     return true;
   }
   try {
-    const { data: rpcAdmin } = await supabase.rpc('is_admin', { uid: userId });
-    if (rpcAdmin === true) return true;
+    const { data: rpcAdmin, error: rpcError } = await supabase.rpc('is_admin', { uid: userId });
+    if (!rpcError && typeof rpcAdmin === 'boolean') return rpcAdmin;
   } catch {
     // Ignore RPC error
   }

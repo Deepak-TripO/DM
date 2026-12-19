@@ -9,8 +9,8 @@ async function resolveAdminStatus(userId: string, email?: string): Promise<boole
 
   try {
     const { data: rpcAdmin, error: rpcError } = await supabase.rpc('is_admin', { uid: userId });
-    if (!rpcError && rpcAdmin === true) {
-      return true;
+    if (!rpcError && typeof rpcAdmin === 'boolean') {
+      return rpcAdmin;
     }
 
     const [{ data: adminRow, error: adminErr }, { data: profileRow, error: profileErr }] =

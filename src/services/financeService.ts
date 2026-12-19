@@ -520,38 +520,42 @@ export async function createFinanceEntry(
   if (user) {
     const isDefaultAdmin = user.email?.toLowerCase() === 'admin@dm.com';
     if (!isDefaultAdmin) {
-      const { data: rpcAdmin } = await supabase.rpc('is_admin', { uid: user.id });
-      if (rpcAdmin === false) {
+      const { data: rpcAdmin, error: rpcErr } = await supabase.rpc('is_admin', { uid: user.id });
+      const isRpcNonAdmin = !rpcErr && rpcAdmin === false;
+      let isAdmin = !rpcErr && rpcAdmin === true;
+
+      if (rpcErr) {
         const { data: adminData } = await supabase
           .from('admin_users')
           .select('user_id')
           .eq('user_id', user.id)
           .maybeSingle();
+        isAdmin = Boolean(adminData);
+      }
 
-        if (!adminData) {
-          // Check if user finance_entry_access is locked (Supabase DB or local storage)
-          let isLocked = false;
-          try {
-            const { data: permData, error: permError } = await supabase
-              .from('user_permissions')
-              .select('finance_entry_access')
-              .eq('user_id', user.id)
-              .maybeSingle();
+      if (isRpcNonAdmin || !isAdmin) {
+        // Check if user finance_entry_access is locked (Supabase DB or local storage)
+        let isLocked = false;
+        try {
+          const { data: permData, error: permError } = await supabase
+            .from('user_permissions')
+            .select('finance_entry_access')
+            .eq('user_id', user.id)
+            .maybeSingle();
 
-            if (!permError && permData) {
-              isLocked = permData.finance_entry_access === 'locked';
-            } else {
-              const localMap = getLocalUserFinanceAccessMap();
-              isLocked = localMap[user.id] === 'locked';
-            }
-          } catch {
+          if (!permError && permData) {
+            isLocked = permData.finance_entry_access === 'locked';
+          } else {
             const localMap = getLocalUserFinanceAccessMap();
             isLocked = localMap[user.id] === 'locked';
           }
+        } catch {
+          const localMap = getLocalUserFinanceAccessMap();
+          isLocked = localMap[user.id] === 'locked';
+        }
 
-          if (isLocked) {
-            throw new Error('Finance entry access is locked by administrator.');
-          }
+        if (isLocked) {
+          throw new Error('Finance entry access is locked by administrator.');
         }
       }
     }

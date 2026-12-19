@@ -6,11 +6,14 @@
 --   3. Dynamically drop any leftover/restrictive policies on project_lead_entries.
 --   4. Evaluate Project Lead access safely via SECURITY DEFINER helper without leaking to unauthorized users.
 
--- 1. Restore required table and sequence grants
+-- 1. Restore required schema, table, and sequence grants
+GRANT USAGE ON SCHEMA public TO authenticated;
 GRANT ALL ON TABLE public.project_lead_entries TO authenticated;
 GRANT ALL ON TABLE public.task_access TO authenticated;
 GRANT ALL ON TABLE public.user_permissions TO authenticated;
 GRANT ALL ON TABLE public.tripolead_entries TO authenticated;
+GRANT SELECT ON TABLE public.admin_users TO authenticated;
+GRANT SELECT ON TABLE public.folders TO authenticated;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO authenticated;
 
 -- 2. Ensure is_admin exists without dropping dependent policies
@@ -43,7 +46,7 @@ BEGIN
 
     RETURN FALSE;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER STABLE;
+$$ LANGUAGE plpgsql SECURITY DEFINER STABLE SET search_path = public, auth;
 
 GRANT EXECUTE ON FUNCTION public.is_admin(UUID) TO authenticated;
 
@@ -90,9 +93,32 @@ BEGIN
 
     RETURN FALSE;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER STABLE;
+$$ LANGUAGE plpgsql SECURITY DEFINER STABLE SET search_path = public, auth;
 
 GRANT EXECUTE ON FUNCTION public.can_access_project_lead(UUID, UUID) TO authenticated;
+
+-- 3b. Ensure task_access and admin_users RLS policies do not block legitimate checks/provisioning
+ALTER TABLE public.admin_users ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Admins can view admin_users table." ON public.admin_users;
+CREATE POLICY "Admins can view admin_users table."
+    ON public.admin_users FOR SELECT
+    TO authenticated
+    USING (auth.uid() = user_id OR public.is_admin(auth.uid()));
+
+ALTER TABLE public.task_access ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Authenticated users can manage task_access" ON public.task_access;
+DROP POLICY IF EXISTS "Users can view own task_access" ON public.task_access;
+CREATE POLICY "Users can view own task_access"
+    ON public.task_access FOR SELECT
+    TO authenticated
+    USING (user_id = auth.uid() OR public.is_admin(auth.uid()));
+
+DROP POLICY IF EXISTS "Admins can manage task_access" ON public.task_access;
+CREATE POLICY "Admins can manage task_access"
+    ON public.task_access FOR ALL
+    TO authenticated
+    USING (public.is_admin(auth.uid()))
+    WITH CHECK (public.is_admin(auth.uid()));
 
 -- 4. Reset all RLS policies on project_lead_entries cleanly (removes any conflicting/restrictive policies)
 ALTER TABLE public.project_lead_entries ENABLE ROW LEVEL SECURITY;
@@ -159,6 +185,18 @@ DECLARE
 BEGIN
     SELECT id INTO vishal_uid FROM auth.users WHERE LOWER(email) = 'vishal@gmail.com' LIMIT 1;
     IF vishal_uid IS NOT NULL THEN
+        DELETE FROM public.task_access
+        WHERE user_id = vishal_uid
+          AND task_id NOT IN (
+              SELECT id FROM public.folders
+              WHERE parent_id IS NULL
+                AND deleted_at IS NULL
+                AND (
+                    REPLACE(LOWER(TRIM(name)), ' ', '') LIKE '%projectlead%'
+                    OR REPLACE(LOWER(TRIM(name)), ' ', '') LIKE '%tripo%'
+                )
+          );
+
         FOR tid IN
             SELECT id FROM public.folders
             WHERE parent_id IS NULL
@@ -176,6 +214,15 @@ BEGIN
 
     SELECT id INTO dibhakar_uid FROM auth.users WHERE LOWER(email) = 'dibhakarsales@gmail.com' LIMIT 1;
     IF dibhakar_uid IS NOT NULL THEN
+        DELETE FROM public.task_access
+        WHERE user_id = dibhakar_uid
+          AND task_id NOT IN (
+              SELECT id FROM public.folders
+              WHERE parent_id IS NULL
+                AND deleted_at IS NULL
+                AND REPLACE(LOWER(TRIM(name)), ' ', '') LIKE '%projectlead%'
+          );
+
         FOR tid IN
             SELECT id FROM public.folders
             WHERE parent_id IS NULL

@@ -218,20 +218,18 @@ export function StudentProjectModal({
         {/* Two-Step Progress Indicator */}
         <div className="grid grid-cols-2 gap-2">
           <div
-            className={`rounded-lg px-3 py-1.5 text-xs font-medium border ${
-              step === 1
-                ? 'bg-[#00E5F0]/15 border-[#00E5F0] text-[#00E5F0]'
-                : 'bg-black border-emerald-500/40 text-emerald-400'
-            }`}
+            className={`rounded-lg px-3 py-1.5 text-xs font-medium border ${step === 1
+              ? 'bg-[#00E5F0]/15 border-[#00E5F0] text-[#00E5F0]'
+              : 'bg-black border-emerald-500/40 text-emerald-400'
+              }`}
           >
             1. Student Details
           </div>
           <div
-            className={`rounded-lg px-3 py-1.5 text-xs font-medium border ${
-              step === 2
-                ? 'bg-[#00E5F0]/15 border-[#00E5F0] text-[#00E5F0]'
-                : 'bg-black border-[#252525] text-[#BDBDBD]'
-            }`}
+            className={`rounded-lg px-3 py-1.5 text-xs font-medium border ${step === 2
+              ? 'bg-[#00E5F0]/15 border-[#00E5F0] text-[#00E5F0]'
+              : 'bg-black border-[#252525] text-[#BDBDBD]'
+              }`}
           >
             2. Project Requirements
           </div>

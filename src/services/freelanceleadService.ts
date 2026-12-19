@@ -238,6 +238,11 @@ async function checkCanModifyFreelanceLead(userId?: string): Promise<boolean> {
   if (!userId) return false;
 
   try {
+    const { data: isAdminRpc, error: rpcErr } = await supabase.rpc('is_admin', { uid: userId });
+    if (!rpcErr && typeof isAdminRpc === 'boolean') return isAdminRpc;
+  } catch {}
+
+  try {
     const { data } = await supabase
       .from('admin_users')
       .select('role')
@@ -245,11 +250,6 @@ async function checkCanModifyFreelanceLead(userId?: string): Promise<boolean> {
       .maybeSingle();
 
     if (data) return true;
-  } catch {}
-
-  try {
-    const { data: isAdminRpc } = await supabase.rpc('is_admin', { uid: userId });
-    if (isAdminRpc === true) return true;
   } catch {}
 
   return false;

@@ -11,12 +11,12 @@ const navItems: {
   label: string;
   icon: any;
 }[] = [
-  { id: 'finance', label: 'Finance', icon: Receipt },
-  { id: 'project', label: 'Project', icon: FolderKanban },
-  { id: 'files', label: 'My Files', icon: FolderOpen },
-  { id: 'recent', label: 'Recent', icon: Clock },
-  { id: 'trash', label: 'Trash', icon: Trash2 },
-];
+    { id: 'finance', label: 'Finance', icon: Receipt },
+    { id: 'project', label: 'Project', icon: FolderKanban },
+    { id: 'files', label: 'My Files', icon: FolderOpen },
+    { id: 'recent', label: 'Recent', icon: Clock },
+    { id: 'trash', label: 'Trash', icon: Trash2 },
+  ];
 
 export function MidFinanceMobileBottomNav({
   activeSection,
@@ -35,11 +35,10 @@ export function MidFinanceMobileBottomNav({
             key={item.id}
             type="button"
             onClick={() => onSectionChange(item.id)}
-            className={`flex flex-col items-center justify-center gap-0.5 rounded-lg px-2 py-1 text-[10px] font-medium transition-colors duration-150 flex-1 min-w-0 cursor-pointer ${
-              active
-                ? 'bg-[#00E5F0]/12 text-[#00E5F0] font-semibold'
-                : 'text-[#BDBDBD] hover:text-white'
-            }`}
+            className={`flex flex-col items-center justify-center gap-0.5 rounded-lg px-2 py-1 text-[10px] font-medium transition-colors duration-150 flex-1 min-w-0 cursor-pointer ${active
+              ? 'bg-[#00E5F0]/12 text-[#00E5F0] font-semibold'
+              : 'text-[#BDBDBD] hover:text-white'
+              }`}
           >
             <Icon className="h-4 w-4 shrink-0" />
             <span className="truncate max-w-[64px] text-[10px] tracking-tight">{item.label}</span>
