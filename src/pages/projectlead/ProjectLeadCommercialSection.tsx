@@ -284,25 +284,26 @@ export function ProjectLeadCommercialSection({
 
   return (
     <>
-      {/* Commercial Search Bar, Inline Filters (District, Service, Status), and Entry Button */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
+      {/* Commercial Toolbar: Clean 2-Row Layout on Mobile (< sm); Inline Row on Tablet/Desktop (>= sm) */}
+      <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-2.5 sm:gap-2">
+        {/* ROW 1 on Mobile: Search & Inline Filters (District, Service, Status) */}
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 w-full sm:w-auto sm:flex-1 min-w-0">
           {/* Compact Search Bar */}
-          <div className="relative w-full sm:w-[210px] md:w-[220px] xl:w-[250px] shrink-0">
-            <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[var(--color-text-tertiary)]" />
+          <div className="relative flex-[1.4_1_140px] min-w-[130px] sm:flex-none sm:w-[210px] md:w-[220px] xl:w-[250px] shrink-0">
+            <Search className="pointer-events-none absolute left-2.5 sm:left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[var(--color-text-tertiary)]" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search company, mobile..."
               aria-label="Search Commercial entries"
-              className="w-full rounded-lg neu-input pl-9 pr-7 py-2 text-xs text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] focus:outline-none"
+              className="w-full rounded-lg neu-input pl-8 sm:pl-9 pr-7 py-2 text-xs text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] focus:outline-none"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--color-text-tertiary)] hover:text-[var(--color-text-primary)] cursor-pointer"
+                className="absolute right-2 sm:right-2.5 top-1/2 -translate-y-1/2 text-[var(--color-text-tertiary)] hover:text-[var(--color-text-primary)] cursor-pointer"
                 aria-label="Clear search"
                 title="Clear search"
               >
@@ -317,7 +318,7 @@ export function ProjectLeadCommercialSection({
             value={selectedDistrict}
             onChange={(e) => setSelectedDistrict(e.target.value)}
             aria-label="Filter by District"
-            className="w-full sm:w-auto sm:min-w-[130px] sm:max-w-[165px] truncate rounded-lg neu-input px-3 py-2 text-xs font-medium text-[var(--color-text-primary)] focus:outline-none cursor-pointer shrink-0"
+            className="flex-1 min-w-[105px] max-w-full sm:flex-none sm:w-auto sm:min-w-[130px] sm:max-w-[165px] truncate rounded-lg neu-input px-2.5 sm:px-3 py-2 text-xs font-medium text-[var(--color-text-primary)] focus:outline-none cursor-pointer shrink-0"
           >
             <option value="All">District: All</option>
             {districtFilterOptions.map((d) => (
@@ -333,7 +334,7 @@ export function ProjectLeadCommercialSection({
             value={selectedService}
             onChange={(e) => setSelectedService(e.target.value)}
             aria-label="Filter by Service"
-            className="w-full sm:w-auto sm:min-w-[130px] sm:max-w-[165px] truncate rounded-lg neu-input px-3 py-2 text-xs font-medium text-[var(--color-text-primary)] focus:outline-none cursor-pointer shrink-0"
+            className="flex-1 min-w-[105px] max-w-full sm:flex-none sm:w-auto sm:min-w-[130px] sm:max-w-[165px] truncate rounded-lg neu-input px-2.5 sm:px-3 py-2 text-xs font-medium text-[var(--color-text-primary)] focus:outline-none cursor-pointer shrink-0"
           >
             <option value="All">Service: All</option>
             {serviceFilterOptions.map((s) => (
@@ -349,7 +350,7 @@ export function ProjectLeadCommercialSection({
             value={selectedStatus}
             onChange={(e) => setSelectedStatus(e.target.value)}
             aria-label="Filter by Status"
-            className="w-full sm:w-auto sm:min-w-[120px] sm:max-w-[150px] truncate rounded-lg neu-input px-3 py-2 text-xs font-medium text-[var(--color-text-primary)] focus:outline-none cursor-pointer shrink-0"
+            className="flex-1 min-w-[100px] max-w-full sm:flex-none sm:w-auto sm:min-w-[120px] sm:max-w-[150px] truncate rounded-lg neu-input px-2.5 sm:px-3 py-2 text-xs font-medium text-[var(--color-text-primary)] focus:outline-none cursor-pointer shrink-0"
           >
             <option value="All">Status: All</option>
             {COMMERCIAL_PROJECT_LEAD_STATUS_OPTIONS.map((st) => (
@@ -364,7 +365,7 @@ export function ProjectLeadCommercialSection({
             <button
               type="button"
               onClick={clearAllSearchAndFilters}
-              className="px-2.5 py-2 rounded-lg text-xs font-medium text-red-400 hover:bg-red-500/10 flex items-center gap-1 shrink-0 cursor-pointer"
+              className="px-2.5 py-2 rounded-lg text-xs font-medium text-red-400 hover:bg-red-500/10 flex items-center justify-center gap-1 shrink-0 cursor-pointer"
               title="Clear search and filters"
             >
               <RotateCcw className="h-3.5 w-3.5" />
@@ -373,14 +374,14 @@ export function ProjectLeadCommercialSection({
           )}
         </div>
 
-        {/* Upload & Entry Buttons */}
-        <div className="flex items-center gap-2 shrink-0 ml-auto">
+        {/* ROW 2 on Mobile: Upload & Entry Buttons */}
+        <div className="grid grid-cols-2 gap-2 w-full sm:w-auto sm:flex sm:items-center sm:gap-2 sm:shrink-0 sm:ml-auto">
           <button
             type="button"
             onClick={() => setUploadModalOpen(true)}
             aria-label="Upload"
             title="Upload Excel or CSV"
-            className="neu-btn px-3.5 py-2 rounded-lg text-xs font-medium text-[var(--color-primary)] flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+            className="w-full sm:w-auto neu-btn px-3.5 py-2.5 sm:py-2 rounded-lg text-xs font-medium text-[var(--color-primary)] flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
           >
             <Upload className="h-3.5 w-3.5" />
             <span>Upload</span>
@@ -391,7 +392,7 @@ export function ProjectLeadCommercialSection({
             onClick={openCreateModal}
             aria-label="Entry"
             title="Entry"
-            className="neu-btn-primary px-4 py-2 rounded-lg text-xs font-semibold text-black flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+            className="w-full sm:w-auto neu-btn-primary px-4 py-2.5 sm:py-2 rounded-lg text-xs font-semibold text-black flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>Entry</span>
@@ -593,6 +594,7 @@ export function ProjectLeadCommercialSection({
         }}
         onSave={handleSaveEntry}
         initialData={editingEntry}
+        existingEntries={entries}
         isSubmitting={saveEntryMutation.isPending}
       />
 

@@ -498,17 +498,19 @@ export function MidDataProjectsSection({ taskId, resetSignal }: MidDataProjectsS
               <div
                 key={project.id}
                 onClick={() => handleOpenProject(project)}
-                className="group relative flex flex-col justify-between rounded-xl bg-[#0D0D0D] p-4 text-left transition-colors cursor-pointer border border-[#252525] hover:border-[#00E5F0]"
+                className="group relative flex flex-col justify-between rounded-xl bg-[#0D0D0D] p-4 text-left transition-colors cursor-pointer border border-[#252525] hover:border-[#00E5F0] overflow-hidden"
               >
                 {/* Card Top: Logo & Delete Action */}
                 <div className="flex items-start justify-between gap-2.5 mb-3">
-                  <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="flex items-start sm:items-center gap-2.5 min-w-0 flex-1">
                     {project.company_logo ? (
-                      <img
-                        src={project.company_logo}
-                        alt={project.company_name}
-                        className="h-10 w-10 rounded-lg object-contain border border-[#252525] p-0.5 bg-white shrink-0"
-                      />
+                      <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-[#252525] p-1 bg-white shrink-0 overflow-hidden">
+                        <img
+                          src={project.company_logo}
+                          alt={project.company_name}
+                          className="h-full w-full object-contain"
+                        />
+                      </div>
                     ) : (
                       <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#00E5F0]/15 text-[#00E5F0] border border-[#00E5F0]/30 font-semibold text-xs shrink-0">
                         {project.company_name.slice(0, 2).toUpperCase()}

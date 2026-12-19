@@ -103,6 +103,19 @@ function isPermissionDeniedError(error: { message?: string; code?: string; statu
   );
 }
 
+function isDuplicateKeyError(
+  error: { message?: string; code?: string; status?: number } | null
+): boolean {
+  if (!error) return false;
+  const msg = (error.message || '').toLowerCase();
+  return (
+    error.code === '23505' ||
+    error.status === 409 ||
+    msg.includes('already exists with the same company name') ||
+    msg.includes('duplicate key')
+  );
+}
+
 function isMissingColumnError(error: { message?: string; code?: string } | null): boolean {
   if (!error) return false;
   const msg = (error.message || '').toLowerCase();
@@ -478,6 +491,106 @@ export const COMMERCIAL_AREA_MARKER = '__COMMERCIAL__';
 const COMMERCIAL_LOCAL_STORAGE_PREFIX = 'dm_projectlead_commercial_entries_';
 const COMMERCIAL_NOTES_PREFIX = '__COMMERCIAL_JSON__:';
 
+export const DUPLICATE_COMMERCIAL_LEAD_MESSAGE =
+  'This Commercial lead already exists with the same company name, address, mobile number, and service.';
+
+/** Normalizes text fields (Company Name, Address, Service) by trimming, collapsing spaces, and lowercasing. */
+export function normalizeCommercialText(value?: string | null): string {
+  return String(value ?? '')
+    .trim()
+    .replace(/\s+/g, ' ')
+    .toLowerCase();
+}
+
+/** Normalizes mobile numbers for duplicate comparison while keeping saved display format untouched. */
+export function normalizeCommercialMobile(value?: string | null): string {
+  const digits = String(value ?? '').replace(/\D/g, '');
+  if (digits.length === 12 && digits.startsWith('91')) {
+    return digits.slice(2);
+  }
+  if (digits.length === 11 && digits.startsWith('0')) {
+    return digits.slice(1);
+  }
+  return digits;
+}
+
+/** Builds a normalized 4-field duplicate key across Company Name, Address, Mobile Number, and Service. */
+export function buildCommercialLeadDuplicateKey(lead: {
+  company_name?: string | null;
+  address?: string | null;
+  mobile_number?: string | null;
+  service?: string | null;
+}): string {
+  return [
+    normalizeCommercialText(lead.company_name),
+    normalizeCommercialText(lead.address),
+    normalizeCommercialMobile(lead.mobile_number),
+    normalizeCommercialText(lead.service),
+  ].join('|');
+}
+
+/** Returns any existing Commercial lead matching all 4 normalized fields (excluding excludeId on edits). */
+export function findDuplicateCommercialLead(
+  candidates: CommercialProjectLeadEntry[],
+  target: {
+    company_name?: string | null;
+    address?: string | null;
+    mobile_number?: string | null;
+    service?: string | null;
+  },
+  excludeId?: string
+): CommercialProjectLeadEntry | undefined {
+  const targetKey = buildCommercialLeadDuplicateKey(target);
+  return candidates.find(
+    (item) =>
+      !item.deleted_at &&
+      (!excludeId || item.id !== excludeId) &&
+      buildCommercialLeadDuplicateKey(item) === targetKey
+  );
+}
+
+async function ensureNoDuplicateCommercialLead(
+  taskId: string,
+  candidate: {
+    company_name?: string | null;
+    address?: string | null;
+    mobile_number?: string | null;
+    service?: string | null;
+  },
+  excludeId?: string
+): Promise<void> {
+  let activeEntries: CommercialProjectLeadEntry[] = [];
+
+  try {
+    const { data, error } = await supabase
+      .from('project_lead_entries')
+      .select('*')
+      .eq('task_id', taskId)
+      .is('deleted_at', null);
+
+    if (error) {
+      if (isPermissionDeniedError(error)) {
+        throw new Error('Access Denied: You do not have permission to verify Commercial leads.');
+      }
+      activeEntries = getLocalCommercialEntries(taskId).filter((e) => !e.deleted_at);
+    } else if (data) {
+      activeEntries = (data as ProjectLeadEntry[])
+        .filter((row) => isCommercialProjectLeadRow(row))
+        .map(decodeCommercialProjectLeadRow)
+        .filter((entry) => !entry.deleted_at);
+    }
+  } catch (err) {
+    if (err instanceof Error && err.message.startsWith('Access Denied:')) {
+      throw err;
+    }
+    activeEntries = getLocalCommercialEntries(taskId).filter((e) => !e.deleted_at);
+  }
+
+  if (findDuplicateCommercialLead(activeEntries, candidate, excludeId)) {
+    throw new Error(DUPLICATE_COMMERCIAL_LEAD_MESSAGE);
+  }
+}
+
 /** Identifies database rows belonging to the Commercial section of Project Lead. */
 export function isCommercialProjectLeadRow(
   row: Pick<ProjectLeadEntry, 'area' | 'short_notes'>
@@ -652,7 +765,7 @@ export async function getCommercialProjectLeadEntries(
   return [];
 }
 
-/** Creates and persists a new Commercial Project Lead entry. */
+/** Creates and persists a new Commercial Project Lead entry (blocking normalized 4-field duplicates). */
 export async function addCommercialProjectLeadEntry(
   taskId: string,
   entry: {
@@ -664,6 +777,8 @@ export async function addCommercialProjectLeadEntry(
   },
   userId?: string
 ): Promise<CommercialProjectLeadEntry> {
+  await ensureNoDuplicateCommercialLead(taskId, entry);
+
   const effectiveUserId =
     userId ||
     (await getSessionUser().catch(() => null))?.id ||
@@ -748,6 +863,9 @@ export async function addCommercialProjectLeadEntry(
   }
 
   if (dbError) {
+    if (isDuplicateKeyError(dbError)) {
+      throw new Error(DUPLICATE_COMMERCIAL_LEAD_MESSAGE);
+    }
     if (isPermissionDeniedError(dbError)) {
       throw new Error('Access Denied: You do not have permission to add Commercial entries.');
     }
@@ -781,11 +899,15 @@ export async function updateCommercialProjectLeadEntry(
   const local = getLocalCommercialEntries(taskId);
   let existingLocal = local.find((item) => item.id === entryId);
 
+  const isEditingLeadIdentityFields =
+    updates.company_name !== undefined ||
+    updates.address !== undefined ||
+    updates.mobile_number !== undefined ||
+    updates.service !== undefined;
+
   if (
     !existingLocal &&
-    (updates.address !== undefined ||
-      updates.service !== undefined ||
-      updates.district !== undefined)
+    (isEditingLeadIdentityFields || updates.district !== undefined)
   ) {
     try {
       const { data: currentRow } = await supabase
@@ -799,6 +921,23 @@ export async function updateCommercialProjectLeadEntry(
     } catch {
       // Ignore if offline or unsupported
     }
+  }
+
+  if (isEditingLeadIdentityFields) {
+    await ensureNoDuplicateCommercialLead(
+      taskId,
+      {
+        company_name:
+          updates.company_name !== undefined ? updates.company_name : existingLocal?.company_name,
+        address: updates.address !== undefined ? updates.address : existingLocal?.address,
+        mobile_number:
+          updates.mobile_number !== undefined
+            ? updates.mobile_number
+            : existingLocal?.mobile_number,
+        service: updates.service !== undefined ? updates.service : existingLocal?.service,
+      },
+      entryId
+    );
   }
 
   const dbPayload: Record<string, unknown> = {
@@ -874,6 +1013,9 @@ export async function updateCommercialProjectLeadEntry(
   }
 
   if (dbError) {
+    if (isDuplicateKeyError(dbError)) {
+      throw new Error(DUPLICATE_COMMERCIAL_LEAD_MESSAGE);
+    }
     if (isPermissionDeniedError(dbError)) {
       throw new Error('Access Denied: You do not have permission to update Commercial entries.');
     }
@@ -916,7 +1058,7 @@ export async function updateCommercialProjectLeadEntry(
   }
 }
 
-/** Soft-deletes a selected Commercial Project Lead entry for any authenticated account. */
+/** Deletes a selected Commercial Project Lead entry for any authenticated account. */
 export async function deleteCommercialProjectLeadEntry(
   taskId: string,
   entryId: string
@@ -926,17 +1068,29 @@ export async function deleteCommercialProjectLeadEntry(
     throw new Error('Access Denied: Please sign in to delete Commercial entries.');
   }
 
-  const now = new Date().toISOString();
   let dbError: { message?: string; code?: string; status?: number } | null = null;
 
   try {
-    const { error } = await supabase
+    // Use DELETE directly so PostgreSQL evaluates the FOR DELETE USING policy instead of UPDATE WITH CHECK / SELECT policies.
+    const { error: deleteError } = await supabase
       .from('project_lead_entries')
-      .update({ deleted_at: now, updated_at: now })
+      .delete()
       .eq('id', entryId);
 
-    if (error) {
-      dbError = error;
+    if (deleteError) {
+      if (isPermissionDeniedError(deleteError)) {
+        const now = new Date().toISOString();
+        const { error: softDeleteError } = await supabase
+          .from('project_lead_entries')
+          .update({ deleted_at: now, updated_at: now })
+          .eq('id', entryId);
+
+        if (softDeleteError) {
+          dbError = softDeleteError;
+        }
+      } else {
+        dbError = deleteError;
+      }
     }
   } catch {
     // Offline fallback only if authenticated user hit transport exception
@@ -1001,6 +1155,32 @@ export async function bulkImportCommercialProjectLeadEntries(
   const importedEntries: CommercialProjectLeadEntry[] = [];
   const failedRows: CommercialImportRowFailure[] = [];
 
+  // Re-verify against latest backend records + intra-batch rows before inserting
+  let existingActiveEntries: CommercialProjectLeadEntry[] = [];
+  try {
+    existingActiveEntries = await getCommercialProjectLeadEntries(taskId);
+  } catch {
+    existingActiveEntries = getLocalCommercialEntries(taskId).filter((e) => !e.deleted_at);
+  }
+  const seenKeys = new Set<string>(
+    existingActiveEntries.map((entry) => buildCommercialLeadDuplicateKey(entry))
+  );
+  const nonDuplicateRows: CommercialImportInputRow[] = [];
+  for (const row of rows) {
+    const dupKey = buildCommercialLeadDuplicateKey(row);
+    if (seenKeys.has(dupKey)) {
+      failedRows.push({
+        rowNumber: row.rowNumber,
+        company_name: row.company_name,
+        mobile_number: row.mobile_number,
+        reason: DUPLICATE_COMMERCIAL_LEAD_MESSAGE,
+      });
+    } else {
+      seenKeys.add(dupKey);
+      nonDuplicateRows.push(row);
+    }
+  }
+
   const buildRecord = (row: CommercialImportInputRow) => {
     const id = crypto.randomUUID();
     const now = new Date().toISOString();
@@ -1054,8 +1234,8 @@ export async function bulkImportCommercialProjectLeadEntries(
     };
   };
 
-  for (let start = 0; start < rows.length; start += BATCH_SIZE) {
-    const slice = rows.slice(start, start + BATCH_SIZE).map(buildRecord);
+  for (let start = 0; start < nonDuplicateRows.length; start += BATCH_SIZE) {
+    const slice = nonDuplicateRows.slice(start, start + BATCH_SIZE).map(buildRecord);
 
     try {
       const { data, error } = await supabase
@@ -1115,7 +1295,9 @@ export async function bulkImportCommercialProjectLeadEntries(
             rowNumber: item.sourceRow.rowNumber,
             company_name: item.sourceRow.company_name,
             mobile_number: item.sourceRow.mobile_number,
-            reason: isPermissionDeniedError(fbSingleErr)
+            reason: isDuplicateKeyError(fbSingleErr)
+              ? DUPLICATE_COMMERCIAL_LEAD_MESSAGE
+              : isPermissionDeniedError(fbSingleErr)
               ? 'Access Denied: You do not have permission to import Commercial entries.'
               : fbSingleErr?.message || 'Failed to save row to database.',
           });
@@ -1126,7 +1308,9 @@ export async function bulkImportCommercialProjectLeadEntries(
           rowNumber: item.sourceRow.rowNumber,
           company_name: item.sourceRow.company_name,
           mobile_number: item.sourceRow.mobile_number,
-          reason: isPermissionDeniedError(singleErr)
+          reason: isDuplicateKeyError(singleErr)
+            ? DUPLICATE_COMMERCIAL_LEAD_MESSAGE
+            : isPermissionDeniedError(singleErr)
             ? 'Access Denied: You do not have permission to import Commercial entries.'
             : singleErr?.message || 'Failed to save row to database.',
         });

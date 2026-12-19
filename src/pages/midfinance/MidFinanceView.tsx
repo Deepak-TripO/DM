@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   getMidFinanceEntries,
@@ -68,6 +68,7 @@ interface MidFinanceViewProps {
   task?: TaskItem;
   allowedSections?: string[];
   enableOutgoingCompanyName?: boolean;
+  disableMobileSidebar?: boolean;
   renderSidebar?: (props: {
     isOpen: boolean;
     onClose: () => void;
@@ -94,6 +95,7 @@ export function MidFinanceView({
   task,
   allowedSections,
   enableOutgoingCompanyName = false,
+  disableMobileSidebar = false,
   renderSidebar,
   renderMobileNav,
   renderExtraSection,
@@ -101,6 +103,7 @@ export function MidFinanceView({
   const { user } = useAuth();
   const { isAdmin } = useAdmin();
   const { canAddEntry } = useMidFinanceAccess();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
 
   const [searchParams, setSearchParams] = useSearchParams();
@@ -127,6 +130,17 @@ export function MidFinanceView({
   const [openedProject, setOpenedProject] = useState<MidFinanceProject | null>(null);
   const [localSidebarOpen, setLocalSidebarOpen] = useState(true);
   const toggleLocalSidebar = () => setLocalSidebarOpen((prev) => !prev);
+  const handleHeaderLogoClick = () => {
+    if (
+      disableMobileSidebar &&
+      typeof window !== 'undefined' &&
+      window.innerWidth < 768
+    ) {
+      navigate('/home');
+      return;
+    }
+    toggleLocalSidebar();
+  };
 
   const [searchQuery, setSearchQuery] = useState('');
   const [addModalOpen, setAddModalOpen] = useState(false);
@@ -618,8 +632,8 @@ export function MidFinanceView({
           localSidebarOpen ? 'lg:ml-56' : 'ml-0'
         )}
       >
-        <Header onLogoClick={toggleLocalSidebar} sidebarOpen={localSidebarOpen} />
-        <main className="flex-1 space-y-4 p-4 md:p-5 max-w-7xl mx-auto w-full pb-20 lg:pb-6">
+        <Header onLogoClick={handleHeaderLogoClick} sidebarOpen={localSidebarOpen} />
+        <main className="flex-1 min-w-0 space-y-4 p-4 md:p-5 max-w-7xl mx-auto w-full pb-20 lg:pb-6">
           {extraSection ? (
             extraSection
           ) : activeSection === 'project' ? (

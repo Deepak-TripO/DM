@@ -2,6 +2,8 @@ import { useState, useEffect, useRef } from 'react';
 import { X, Building2, MapPin, Map, Phone, Briefcase } from 'lucide-react';
 import {
   PROJECT_LEAD_TAMIL_NADU_DISTRICTS,
+  findDuplicateCommercialLead,
+  DUPLICATE_COMMERCIAL_LEAD_MESSAGE,
   type CommercialProjectLeadEntry,
 } from '@/services/projectLeadService';
 
@@ -18,6 +20,7 @@ interface CommercialEntryModalProps {
   onClose: () => void;
   onSave: (data: CommercialProjectLeadFormValues) => Promise<void> | void;
   initialData?: CommercialProjectLeadEntry | null;
+  existingEntries?: CommercialProjectLeadEntry[];
   isSubmitting?: boolean;
 }
 
@@ -55,6 +58,7 @@ export function CommercialEntryModal({
   onClose,
   onSave,
   initialData,
+  existingEntries = [],
   isSubmitting = false,
 }: CommercialEntryModalProps) {
   const [companyName, setCompanyName] = useState('');
@@ -119,6 +123,21 @@ export function CommercialEntryModal({
     const validationErrors = validateAll();
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
+      return;
+    }
+
+    const duplicateMatch = findDuplicateCommercialLead(
+      existingEntries,
+      {
+        company_name: companyName,
+        address,
+        mobile_number: mobileNumber,
+        service,
+      },
+      initialData?.id
+    );
+    if (duplicateMatch) {
+      setErrors({ submit: DUPLICATE_COMMERCIAL_LEAD_MESSAGE });
       return;
     }
 

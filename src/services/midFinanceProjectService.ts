@@ -77,6 +77,7 @@ function isUUID(val?: string | null): boolean {
 const STORAGE_KEY_PROJECTS = 'dm_mid_finance_projects';
 const STORAGE_KEY_PROJECT_STATUSES = 'dm_mid_data_project_statuses';
 const USER_SETTINGS_PROJECT_STATUS_KEY = 'mid_data_project_statuses';
+const USER_SETTINGS_PROJECT_DETAILS_KEY = 'mid_data_project_details';
 const STORAGE_KEY_PAYMENTS = 'dm_mid_finance_payments';
 const STORAGE_KEY_DOCS = 'dm_mid_finance_documents';
 const STORAGE_KEY_INVOICES = 'dm_mid_finance_invoices';
@@ -85,6 +86,25 @@ const STORAGE_KEY_EXPENSES = 'dm_mid_finance_expenses';
 interface StoredProjectStatusEntry {
   status: MidFinanceProjectStatus;
   updated_at: string;
+}
+
+interface StoredProjectDetailsEntry {
+  address?: string;
+  mobile_number?: string;
+  updated_at: string;
+}
+
+export interface UpdateMidFinanceProjectDetailsInput {
+  company_name: string;
+  project_name: string;
+  address?: string;
+  mobile_number?: string;
+  company_logo?: string | null;
+}
+
+export function isValidMidProjectMobileNumber(value: string): boolean {
+  const digitsOnly = value.replace(/\D/g, '');
+  return digitsOnly.length >= 10 && digitsOnly.length <= 15;
 }
 
 export function normalizeProjectStatus(value?: unknown): MidFinanceProjectStatus {
@@ -108,11 +128,14 @@ function setLocalStatusMap(map: Record<string, StoredProjectStatusEntry>): void 
   } catch {}
 }
 
-async function getRemoteStatusMap(): Promise<Record<string, StoredProjectStatusEntry>> {
+async function getRemoteProjectMetadata(): Promise<{
+  statusMap: Record<string, StoredProjectStatusEntry>;
+  detailsMap: Record<string, StoredProjectDetailsEntry>;
+}> {
   try {
     const user = await getSessionUser();
     const uid = user?.id;
-    if (!uid) return {};
+    if (!uid) return { statusMap: {}, detailsMap: {} };
 
     const { data: settingsRow, error } = await supabase
       .from('user_settings')
@@ -120,14 +143,47 @@ async function getRemoteStatusMap(): Promise<Record<string, StoredProjectStatusE
       .eq('user_id', uid)
       .maybeSingle();
 
-    if (error || !settingsRow) return {};
+    if (error || !settingsRow) return { statusMap: {}, detailsMap: {} };
     const prefs = (settingsRow.preferences || {}) as Record<string, unknown>;
-    const rawMap = prefs[USER_SETTINGS_PROJECT_STATUS_KEY];
-    if (!rawMap || typeof rawMap !== 'object') return {};
-    return rawMap as Record<string, StoredProjectStatusEntry>;
+    const rawStatusMap = prefs[USER_SETTINGS_PROJECT_STATUS_KEY];
+    const rawDetailsMap = prefs[USER_SETTINGS_PROJECT_DETAILS_KEY];
+    return {
+      statusMap:
+        rawStatusMap && typeof rawStatusMap === 'object'
+          ? (rawStatusMap as Record<string, StoredProjectStatusEntry>)
+          : {},
+      detailsMap:
+        rawDetailsMap && typeof rawDetailsMap === 'object'
+          ? (rawDetailsMap as Record<string, StoredProjectDetailsEntry>)
+          : {},
+    };
   } catch {
-    return {};
+    return { statusMap: {}, detailsMap: {} };
   }
+}
+
+function pickProjectDetails(
+  row: any,
+  localProject: MidFinanceProject | undefined,
+  remoteDetails: StoredProjectDetailsEntry | undefined
+): { address?: string; mobile_number?: string } {
+  let address = row?.address ?? localProject?.address;
+  let mobileNumber = row?.mobile_number ?? localProject?.mobile_number;
+
+  if (remoteDetails) {
+    const localUpdatedAt = localProject?.updated_at || '';
+    const remoteUpdatedAt = remoteDetails.updated_at || '';
+    if (!localProject || remoteUpdatedAt >= localUpdatedAt) {
+      address = row?.address ?? remoteDetails.address ?? localProject?.address;
+      mobileNumber =
+        row?.mobile_number ?? remoteDetails.mobile_number ?? localProject?.mobile_number;
+    }
+  }
+
+  return {
+    address,
+    mobile_number: mobileNumber,
+  };
 }
 
 function pickProjectStatus(
@@ -201,12 +257,14 @@ export async function getMidFinanceProjects(
       query = query.or(`company_name.ilike.%${q}%,project_name.ilike.%${q}%`);
     }
 
-    const [{ data, error }, remoteStatusMap] = await Promise.all([
+    const [{ data, error }, remoteMeta] = await Promise.all([
       query,
-      getRemoteStatusMap(),
+      getRemoteProjectMetadata(),
     ]);
+    const remoteStatusMap = remoteMeta.statusMap;
+    const remoteDetailsMap = remoteMeta.detailsMap;
     if (error || !data) {
-      return filterLocalProjects(search, localStatusMap, remoteStatusMap);
+      return filterLocalProjects(search, localStatusMap, remoteStatusMap, remoteDetailsMap);
     }
 
     // Sync any newer remote statuses down to local cache
@@ -222,6 +280,11 @@ export async function getMidFinanceProjects(
         localStatusMap,
         remoteStatusMap
       );
+      const resolvedDetails = pickProjectDetails(
+        row,
+        localProj,
+        remoteDetailsMap[row.id]
+      );
 
       const remoteEntry = remoteStatusMap[row.id];
       const localEntry = localStatusMap[row.id];
@@ -235,8 +298,8 @@ export async function getMidFinanceProjects(
 
       return {
         ...row,
-        address: row.address ?? localProj?.address,
-        mobile_number: row.mobile_number ?? localProj?.mobile_number,
+        address: resolvedDetails.address,
+        mobile_number: resolvedDetails.mobile_number,
         status: resolvedStatus,
         total_amount: Number(row.total_amount || 0),
       };
@@ -248,19 +311,25 @@ export async function getMidFinanceProjects(
 
     return merged;
   } catch {
-    return filterLocalProjects(search, localStatusMap, {});
+    return filterLocalProjects(search, localStatusMap, {}, {});
   }
 }
 
 function filterLocalProjects(
   search?: string,
   localStatusMap: Record<string, StoredProjectStatusEntry> = getLocalStatusMap(),
-  remoteStatusMap: Record<string, StoredProjectStatusEntry> = {}
+  remoteStatusMap: Record<string, StoredProjectStatusEntry> = {},
+  remoteDetailsMap: Record<string, StoredProjectDetailsEntry> = {}
 ): MidFinanceProject[] {
-  let list = getLocal<MidFinanceProject>(STORAGE_KEY_PROJECTS).map((p) => ({
-    ...p,
-    status: pickProjectStatus(p.id, p.status, p, localStatusMap, remoteStatusMap),
-  }));
+  let list = getLocal<MidFinanceProject>(STORAGE_KEY_PROJECTS).map((p) => {
+    const resolvedDetails = pickProjectDetails(p, p, remoteDetailsMap[p.id]);
+    return {
+      ...p,
+      address: resolvedDetails.address,
+      mobile_number: resolvedDetails.mobile_number,
+      status: pickProjectStatus(p.id, p.status, p, localStatusMap, remoteStatusMap),
+    };
+  });
   if (search && search.trim()) {
     const q = search.trim().toLowerCase();
     list = list.filter(
@@ -281,16 +350,18 @@ export async function getMidFinanceProjectById(
 
   if (isUUID(id)) {
     try {
-      const [{ data, error }, remoteStatusMap] = await Promise.all([
+      const [{ data, error }, remoteMeta] = await Promise.all([
         supabase.from('mid_finance_projects').select('*').eq('id', id).maybeSingle(),
-        getRemoteStatusMap(),
+        getRemoteProjectMetadata(),
       ]);
+      const remoteStatusMap = remoteMeta.statusMap;
+      const resolvedDetails = pickProjectDetails(data, localProj, remoteMeta.detailsMap[id]);
 
       if (!error && data) {
         return {
           ...data,
-          address: (data as any).address ?? localProj?.address,
-          mobile_number: (data as any).mobile_number ?? localProj?.mobile_number,
+          address: resolvedDetails.address,
+          mobile_number: resolvedDetails.mobile_number,
           status: pickProjectStatus(
             data.id,
             (data as any).status,
@@ -305,16 +376,21 @@ export async function getMidFinanceProjectById(
       if (!localProj) return null;
       return {
         ...localProj,
+        address: resolvedDetails.address,
+        mobile_number: resolvedDetails.mobile_number,
         status: pickProjectStatus(localProj.id, localProj.status, localProj, localStatusMap, remoteStatusMap),
       };
     } catch {}
   }
 
   if (!localProj) return null;
-  const remoteStatusMap = await getRemoteStatusMap();
+  const remoteMeta = await getRemoteProjectMetadata();
+  const resolvedDetails = pickProjectDetails(localProj, localProj, remoteMeta.detailsMap[id]);
   return {
     ...localProj,
-    status: pickProjectStatus(localProj.id, localProj.status, localProj, localStatusMap, remoteStatusMap),
+    address: resolvedDetails.address,
+    mobile_number: resolvedDetails.mobile_number,
+    status: pickProjectStatus(localProj.id, localProj.status, localProj, localStatusMap, remoteMeta.statusMap),
   };
 }
 
@@ -486,6 +562,149 @@ export async function updateMidFinanceProjectTotalAmount(
       : p
   );
   setLocal(STORAGE_KEY_PROJECTS, updated);
+}
+
+/**
+ * Updates an existing MID DATA project folder's editable metadata in-place by its unique
+ * Project ID while preserving total_amount, status, and all linked child records.
+ */
+export async function updateMidFinanceProjectDetails(
+  projectId: string,
+  input: UpdateMidFinanceProjectDetailsInput
+): Promise<MidFinanceProject> {
+  const trimmedCompany = input.company_name.trim();
+  const trimmedProject = input.project_name.trim();
+  const trimmedAddress = input.address?.trim() || undefined;
+  const trimmedMobile = input.mobile_number?.trim() || undefined;
+
+  if (!trimmedCompany || !trimmedProject) {
+    throw new Error('Company Name and Project Name are required.');
+  }
+
+  if (trimmedMobile && !isValidMidProjectMobileNumber(trimmedMobile)) {
+    throw new Error('Please enter a valid 10–15 digit mobile number.');
+  }
+
+  const now = new Date().toISOString();
+  const localList = getLocal<MidFinanceProject>(STORAGE_KEY_PROJECTS);
+  const existingLocal = localList.find((p) => p.id === projectId);
+  let remoteRow: Record<string, any> | null = null;
+
+  if (isUUID(projectId)) {
+    const dbPayload: Record<string, unknown> = {
+      company_name: trimmedCompany,
+      project_name: trimmedProject,
+      updated_at: now,
+    };
+    if (input.company_logo !== undefined) {
+      dbPayload.company_logo = input.company_logo;
+    }
+
+    const { data: res, error } = await supabase
+      .from('mid_finance_projects')
+      .update(dbPayload)
+      .eq('id', projectId)
+      .select('*')
+      .maybeSingle();
+
+    if (error) {
+      throw new Error(error.message || 'Failed to update project details.');
+    }
+
+    if (!res) {
+      const { data: existingRemote, error: checkError } = await supabase
+        .from('mid_finance_projects')
+        .select('id')
+        .eq('id', projectId)
+        .maybeSingle();
+
+      if (checkError) {
+        throw new Error(checkError.message || 'Failed to verify project record.');
+      }
+
+      if (existingRemote) {
+        throw new Error(
+          'Permission denied: you do not have access to update this project record.'
+        );
+      }
+
+      if (!existingLocal) {
+        throw new Error('Project record not found.');
+      }
+    } else {
+      remoteRow = res;
+    }
+  } else if (!existingLocal) {
+    throw new Error('Project record not found.');
+  }
+
+  // Persist optional contact details in user_settings alongside local cache (no schema changes needed)
+  try {
+    const sessionUser = await getSessionUser();
+    const uid = sessionUser?.id;
+    if (uid) {
+      const { data: settingsRow } = await supabase
+        .from('user_settings')
+        .select('preferences')
+        .eq('user_id', uid)
+        .maybeSingle();
+
+      const existingPrefs = (settingsRow?.preferences as Record<string, any>) || {};
+      const existingDetailsMap = (existingPrefs[USER_SETTINGS_PROJECT_DETAILS_KEY] ||
+        {}) as Record<string, StoredProjectDetailsEntry>;
+
+      await supabase.from('user_settings').upsert(
+        {
+          user_id: uid,
+          preferences: {
+            ...existingPrefs,
+            [USER_SETTINGS_PROJECT_DETAILS_KEY]: {
+              ...existingDetailsMap,
+              [projectId]: {
+                address: trimmedAddress,
+                mobile_number: trimmedMobile,
+                updated_at: now,
+              },
+            },
+          },
+          updated_at: now,
+        },
+        { onConflict: 'user_id' }
+      );
+    }
+  } catch {
+    // Local project cache below still preserves edited contact fields
+  }
+
+  const localStatusMap = getLocalStatusMap();
+  const savedProject: MidFinanceProject = {
+    ...(existingLocal || {}),
+    ...(remoteRow || {}),
+    id: projectId,
+    task_id: remoteRow?.task_id ?? existingLocal?.task_id,
+    company_name: remoteRow?.company_name ?? trimmedCompany,
+    project_name: remoteRow?.project_name ?? trimmedProject,
+    address: trimmedAddress,
+    mobile_number: trimmedMobile,
+    status: pickProjectStatus(
+      projectId,
+      (remoteRow as any)?.status,
+      existingLocal,
+      localStatusMap,
+      {}
+    ),
+    company_logo:
+      input.company_logo === null
+        ? undefined
+        : (remoteRow?.company_logo ?? input.company_logo ?? existingLocal?.company_logo),
+    total_amount: Number(remoteRow?.total_amount ?? existingLocal?.total_amount ?? 0),
+    created_by: remoteRow?.created_by ?? existingLocal?.created_by,
+    created_at: remoteRow?.created_at ?? existingLocal?.created_at ?? now,
+    updated_at: remoteRow?.updated_at ?? now,
+  };
+
+  saveLocalProject(savedProject);
+  return savedProject;
 }
 
 export async function deleteMidFinanceProject(projectId: string): Promise<void> {

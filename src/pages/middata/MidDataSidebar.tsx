@@ -73,8 +73,8 @@ export function MidDataSidebar({
 
   return (
     <>
-      {/* Mobile Overlay Drawer (screens < lg) */}
-      <div className="lg:hidden fixed inset-0 z-50 flex">
+      {/* Tablet Overlay Drawer (md to < lg; completely hidden on mobile < md) */}
+      <div className="hidden md:flex lg:hidden fixed inset-0 z-50">
         <div
           className="fixed inset-0 bg-black/70 transition-opacity duration-200"
           onClick={onClose}

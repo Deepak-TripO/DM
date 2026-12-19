@@ -3,6 +3,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   type MidFinanceProject,
   updateMidFinanceProjectTotalAmount,
+  updateMidFinanceProjectDetails,
+  isValidMidProjectMobileNumber,
   getMidFinancePaymentSchedules,
   createMidFinancePaymentSchedule,
   updateMidFinancePaymentSchedule,
@@ -56,6 +58,7 @@ import {
   Layers,
   MapPin,
   Phone,
+  ImagePlus,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -101,6 +104,141 @@ export function MidDataProjectDetailView({
   } | null>(null);
   const [projectTotalAmount, setProjectTotalAmount] = useState(String(project.total_amount ?? ''));
   const [isEditingTotal, setIsEditingTotal] = useState(false);
+
+  // Edit Project Details Modal State & Mutation
+  const [editProjectModalOpen, setEditProjectModalOpen] = useState(false);
+  const [editProjectForm, setEditProjectForm] = useState({
+    company_name: project.company_name || '',
+    project_name: project.project_name || '',
+    address: project.address || '',
+    mobile_number: project.mobile_number || '',
+  });
+  const [editLogoValue, setEditLogoValue] = useState<string | null | undefined>(
+    project.company_logo
+  );
+  const [editLogoPreview, setEditLogoPreview] = useState<string | null>(
+    project.company_logo || null
+  );
+  const [editFormErrors, setEditFormErrors] = useState<{
+    company_name?: string;
+    project_name?: string;
+    address?: string;
+    mobile_number?: string;
+  }>({});
+  const editProjectLockRef = useRef(false);
+
+  const handleOpenEditProjectModal = () => {
+    setEditProjectForm({
+      company_name: project.company_name || '',
+      project_name: project.project_name || '',
+      address: project.address || '',
+      mobile_number: project.mobile_number || '',
+    });
+    setEditLogoValue(project.company_logo);
+    setEditLogoPreview(project.company_logo || null);
+    setEditFormErrors({});
+    setEditProjectModalOpen(true);
+  };
+
+  const handleCloseEditProjectModal = () => {
+    if (updateProjectDetailsMutation.isPending) return;
+    setEditProjectModalOpen(false);
+    setEditFormErrors({});
+  };
+
+  const handleEditLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      toast.error('Please upload a valid image file (PNG, JPG, SVG, WebP)');
+      e.target.value = '';
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error('Image size must be less than 5MB');
+      e.target.value = '';
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = reader.result as string;
+      setEditLogoValue(result);
+      setEditLogoPreview(result);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const updateProjectDetailsMutation = useMutation({
+    mutationFn: () =>
+      updateMidFinanceProjectDetails(project.id, {
+        company_name: editProjectForm.company_name,
+        project_name: editProjectForm.project_name,
+        address: editProjectForm.address,
+        mobile_number: editProjectForm.mobile_number,
+        company_logo: editLogoValue,
+      }),
+    onSuccess: (updatedProject) => {
+      queryClient.setQueryData(['midFinanceProject', project.id], updatedProject);
+      queryClient.setQueriesData<MidFinanceProject[]>(
+        { queryKey: ['midFinanceProjects'] },
+        (old) =>
+          Array.isArray(old)
+            ? old.map((p) => (p.id === updatedProject.id ? updatedProject : p))
+            : old
+      );
+      queryClient.invalidateQueries({ queryKey: ['midFinanceProject', project.id] });
+      queryClient.invalidateQueries({ queryKey: ['midFinanceProjects'] });
+      setEditProjectModalOpen(false);
+      setEditFormErrors({});
+      toast.success('Project details updated');
+    },
+    onError: (err: unknown) => {
+      toast.error(err instanceof Error ? err.message : 'Failed to update project details');
+    },
+    onSettled: () => {
+      editProjectLockRef.current = false;
+    },
+  });
+
+  const handleEditProjectSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (editProjectLockRef.current || updateProjectDetailsMutation.isPending) return;
+
+    const nextErrors: {
+      company_name?: string;
+      project_name?: string;
+      address?: string;
+      mobile_number?: string;
+    } = {};
+
+    if (!editProjectForm.company_name.trim()) {
+      nextErrors.company_name = 'Company Name is required.';
+    }
+    if (!editProjectForm.project_name.trim()) {
+      nextErrors.project_name = 'Project Name is required.';
+    }
+    if (!editProjectForm.address.trim()) {
+      nextErrors.address = 'Address is required.';
+    }
+    if (!editProjectForm.mobile_number.trim()) {
+      nextErrors.mobile_number = 'Mobile Number is required.';
+    } else if (!isValidMidProjectMobileNumber(editProjectForm.mobile_number)) {
+      nextErrors.mobile_number = 'Please enter a valid 10–15 digit mobile number.';
+    }
+
+    if (Object.keys(nextErrors).length > 0) {
+      setEditFormErrors(nextErrors);
+      toast.error('Please fill in all required project fields');
+      return;
+    }
+
+    setEditFormErrors({});
+    editProjectLockRef.current = true;
+    updateProjectDetailsMutation.mutate();
+  };
 
   const effectiveProjectTotal = Math.max(
     0,
@@ -503,29 +641,31 @@ export function MidDataProjectDetailView({
     <div className="space-y-4">
       {/* Top Breadcrumb, Project Info & Opened-Folder Status Control */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-[#252525]">
-        <div className="flex items-center gap-2.5 min-w-0">
+        <div className="flex items-start sm:items-center gap-2.5 min-w-0">
           <button
             type="button"
             onClick={onBack}
-            className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#0D0D0D] border border-[#252525] text-[#BDBDBD] hover:text-white hover:border-[#00E5F0] cursor-pointer shrink-0 transition-colors"
+            className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#0D0D0D] border border-[#252525] text-[#BDBDBD] hover:text-white hover:border-[#00E5F0] cursor-pointer shrink-0 transition-colors mt-0.5 sm:mt-0"
             title="Back to Projects"
           >
             <ArrowLeft className="h-4 w-4" />
           </button>
 
-          <div className="flex items-center gap-2.5 min-w-0">
+          <div className="flex items-start sm:items-center gap-2.5 min-w-0 flex-1">
             {project.company_logo ? (
-              <img
-                src={project.company_logo}
-                alt={project.company_name}
-                className="h-9 w-9 rounded-lg object-contain bg-white p-0.5 border border-[#252525] shrink-0"
-              />
+              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-white p-1 border border-[#252525] shrink-0 overflow-hidden">
+                <img
+                  src={project.company_logo}
+                  alt={project.company_name}
+                  className="h-full w-full object-contain"
+                />
+              </div>
             ) : (
               <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#00E5F0]/15 text-[#00E5F0] border border-[#00E5F0]/30 font-semibold text-xs shrink-0">
                 {project.company_name.slice(0, 2).toUpperCase()}
               </div>
             )}
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-[11px] font-medium text-[#00E5F0] uppercase tracking-wider">
                   {project.company_name}
@@ -558,8 +698,16 @@ export function MidDataProjectDetailView({
           </div>
         </div>
 
-        {/* Opened Folder Status Controls (only visible inside opened folder) */}
+        {/* Opened Folder Edit & Status Controls (only visible inside opened folder) */}
         <div className="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto">
+          <button
+            type="button"
+            onClick={handleOpenEditProjectModal}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-black border border-[#00E5F0] text-[#00E5F0] hover:bg-[#00E5F0]/10 px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer shrink-0"
+          >
+            <Pencil className="h-3.5 w-3.5" />
+            <span>Edit</span>
+          </button>
           {statusControl}
         </div>
       </div>
@@ -1587,6 +1735,218 @@ export function MidDataProjectDetailView({
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   ) : (
                     'Save Expense'
+                  )}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Project Details Modal */}
+      {editProjectModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div
+            className="absolute inset-0 bg-black/75"
+            onClick={handleCloseEditProjectModal}
+          />
+          <div className="relative w-full max-w-md rounded-xl bg-[#0D0D0D] border border-[#252525] p-5 space-y-4 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-[#252525] pb-2.5">
+              <div>
+                <h3 className="text-sm font-semibold text-white">Edit Project Details</h3>
+                <p className="text-[11px] text-[#BDBDBD] mt-0.5">
+                  Update the saved project folder details
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleCloseEditProjectModal}
+                disabled={updateProjectDetailsMutation.isPending}
+                className="p-1 rounded-lg text-[#BDBDBD] hover:text-white cursor-pointer disabled:opacity-50"
+                aria-label="Close edit project dialog"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleEditProjectSubmit} noValidate className="space-y-3 text-xs">
+              <div>
+                <label className="mb-1 block text-[#BDBDBD] font-medium">
+                  Company Name *
+                </label>
+                <input
+                  type="text"
+                  value={editProjectForm.company_name}
+                  onChange={(e) => {
+                    setEditProjectForm((prev) => ({ ...prev, company_name: e.target.value }));
+                    if (editFormErrors.company_name) {
+                      setEditFormErrors((prev) => ({ ...prev, company_name: undefined }));
+                    }
+                  }}
+                  placeholder="e.g. Acme Tech Solutions"
+                  autoFocus
+                  className={cn(
+                    'w-full rounded-lg bg-black border px-3 py-2 text-xs text-white placeholder:text-[#BDBDBD] focus:border-[#00E5F0] focus:outline-none',
+                    editFormErrors.company_name ? 'border-red-500' : 'border-[#252525]'
+                  )}
+                />
+                {editFormErrors.company_name && (
+                  <p className="mt-1 text-[11px] text-red-400">
+                    {editFormErrors.company_name}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label className="mb-1 block text-[#BDBDBD] font-medium">
+                  Project Name *
+                </label>
+                <input
+                  type="text"
+                  value={editProjectForm.project_name}
+                  onChange={(e) => {
+                    setEditProjectForm((prev) => ({ ...prev, project_name: e.target.value }));
+                    if (editFormErrors.project_name) {
+                      setEditFormErrors((prev) => ({ ...prev, project_name: undefined }));
+                    }
+                  }}
+                  placeholder="e.g. E-Commerce Mobile App"
+                  className={cn(
+                    'w-full rounded-lg bg-black border px-3 py-2 text-xs text-white placeholder:text-[#BDBDBD] focus:border-[#00E5F0] focus:outline-none',
+                    editFormErrors.project_name ? 'border-red-500' : 'border-[#252525]'
+                  )}
+                />
+                {editFormErrors.project_name && (
+                  <p className="mt-1 text-[11px] text-red-400">
+                    {editFormErrors.project_name}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label className="mb-1 block text-[#BDBDBD] font-medium">
+                  Address *
+                </label>
+                <input
+                  type="text"
+                  value={editProjectForm.address}
+                  onChange={(e) => {
+                    setEditProjectForm((prev) => ({ ...prev, address: e.target.value }));
+                    if (editFormErrors.address) {
+                      setEditFormErrors((prev) => ({ ...prev, address: undefined }));
+                    }
+                  }}
+                  placeholder="e.g. 123 Tech Park, Chennai"
+                  className={cn(
+                    'w-full rounded-lg bg-black border px-3 py-2 text-xs text-white placeholder:text-[#BDBDBD] focus:border-[#00E5F0] focus:outline-none',
+                    editFormErrors.address ? 'border-red-500' : 'border-[#252525]'
+                  )}
+                />
+                {editFormErrors.address && (
+                  <p className="mt-1 text-[11px] text-red-400">
+                    {editFormErrors.address}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label className="mb-1 block text-[#BDBDBD] font-medium">
+                  Mobile Number *
+                </label>
+                <input
+                  type="tel"
+                  value={editProjectForm.mobile_number}
+                  onChange={(e) => {
+                    setEditProjectForm((prev) => ({ ...prev, mobile_number: e.target.value }));
+                    if (editFormErrors.mobile_number) {
+                      setEditFormErrors((prev) => ({ ...prev, mobile_number: undefined }));
+                    }
+                  }}
+                  placeholder="e.g. +91 9876543210"
+                  className={cn(
+                    'w-full rounded-lg bg-black border px-3 py-2 text-xs text-white placeholder:text-[#BDBDBD] focus:border-[#00E5F0] focus:outline-none',
+                    editFormErrors.mobile_number ? 'border-red-500' : 'border-[#252525]'
+                  )}
+                />
+                {editFormErrors.mobile_number && (
+                  <p className="mt-1 text-[11px] text-red-400">
+                    {editFormErrors.mobile_number}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label className="mb-1 block text-[#BDBDBD] font-medium">
+                  Company Logo (Optional)
+                </label>
+                {editLogoPreview ? (
+                  <div className="flex items-center gap-3 rounded-lg bg-black border border-[#252525] p-2.5">
+                    <img
+                      src={editLogoPreview}
+                      alt="Company logo preview"
+                      className="h-10 w-10 rounded-md object-contain bg-white p-0.5 shrink-0"
+                    />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-[11px] font-medium text-white truncate">
+                        Logo attached
+                      </p>
+                      <label className="text-[10px] text-[#00E5F0] hover:underline cursor-pointer">
+                        Replace image
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                          onChange={handleEditLogoUpload}
+                          className="hidden"
+                        />
+                      </label>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditLogoValue(null);
+                        setEditLogoPreview(null);
+                      }}
+                      className="p-1 rounded text-[#BDBDBD] hover:text-red-400 cursor-pointer"
+                      title="Remove logo"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                ) : (
+                  <label className="flex items-center justify-center gap-2 rounded-lg bg-black border border-dashed border-[#252525] hover:border-[#00E5F0] p-3 text-xs text-[#BDBDBD] hover:text-[#00E5F0] cursor-pointer transition-colors">
+                    <ImagePlus className="h-4 w-4 shrink-0" />
+                    <span>Upload company logo (PNG, JPG, SVG, WebP)</span>
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                      onChange={handleEditLogoUpload}
+                      className="hidden"
+                    />
+                  </label>
+                )}
+              </div>
+
+              <div className="flex gap-2.5 pt-2">
+                <button
+                  type="button"
+                  onClick={handleCloseEditProjectModal}
+                  disabled={updateProjectDetailsMutation.isPending}
+                  className="flex-1 rounded-lg bg-black border border-[#00E5F0] text-[#00E5F0] hover:bg-[#00E5F0]/10 px-3 py-2 text-xs font-medium cursor-pointer transition-colors disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={updateProjectDetailsMutation.isPending}
+                  className="flex-1 rounded-lg bg-[#00E5F0] text-black hover:bg-[#00E5F0]/90 px-3 py-2 text-xs font-semibold disabled:opacity-60 flex items-center justify-center gap-1 cursor-pointer transition-colors"
+                >
+                  {updateProjectDetailsMutation.isPending ? (
+                    <>
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      <span>Saving...</span>
+                    </>
+                  ) : (
+                    'Save Changes'
                   )}
                 </button>
               </div>

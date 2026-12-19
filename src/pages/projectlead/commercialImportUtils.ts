@@ -1,5 +1,7 @@
 import {
   PROJECT_LEAD_TAMIL_NADU_DISTRICTS,
+  buildCommercialLeadDuplicateKey,
+  DUPLICATE_COMMERCIAL_LEAD_MESSAGE,
   type CommercialImportInputRow,
   type CommercialImportRowFailure,
   type CommercialProjectLeadEntry,
@@ -192,20 +194,6 @@ function normalizeCellString(raw: unknown): string {
     .replace(/\r\n/g, '\n')
     .replace(/\r/g, '\n')
     .trim();
-}
-
-function normalizeMobileKey(raw: string): string {
-  const digits = raw.replace(/\D/g, '');
-  if (digits.length >= 10) {
-    return digits.slice(-10);
-  }
-  return digits;
-}
-
-function normalizeCompanyDistrictKey(company: string, district: string): string {
-  const c = company.toLowerCase().replace(/\s+/g, ' ').trim();
-  const d = district.toLowerCase().replace(/\s+/g, ' ').trim();
-  return `${c}|${d}`;
 }
 
 export function getSpreadsheetExtension(fileName: string): '.xlsx' | '.xls' | '.csv' | null {
@@ -439,18 +427,14 @@ export function buildCommercialImportPreview(
   const colMap = new Map<CommercialFieldKey, number>();
   mappings.forEach((m) => colMap.set(m.field, m.columnIndex));
 
-  // Existing duplicate index
-  const existingByMobile = new Map<string, string>();
-  const existingByCompanyDistrict = new Map<string, string>();
+  // Existing duplicate index using normalized (Company Name, Address, Mobile Number, Service)
+  const existingKeys = new Set<string>();
   for (const existing of existingEntries) {
-    const mobKey = normalizeMobileKey(existing.mobile_number || '');
-    if (mobKey) existingByMobile.set(mobKey, existing.company_name);
-    const cdKey = normalizeCompanyDistrictKey(existing.company_name || '', existing.district || '');
-    if (cdKey !== '|') existingByCompanyDistrict.set(cdKey, existing.company_name);
+    if (existing.deleted_at) continue;
+    existingKeys.add(buildCommercialLeadDuplicateKey(existing));
   }
 
-  const seenMobileInFile = new Map<string, number>();
-  const seenCompanyDistrictInFile = new Map<string, number>();
+  const seenKeysInFile = new Map<string, number>();
 
   const validRows: CommercialImportInputRow[] = [];
   const duplicateRows: ParsedCommercialPreviewRow[] = [];
@@ -516,25 +500,20 @@ export function buildCommercialImportPreview(
     }
 
     // Duplicate detection against existing DB entries and earlier rows in this file
-    const mobKey = normalizeMobileKey(mobileNumber);
-    const cdKey = normalizeCompanyDistrictKey(companyName, districtParsed.value);
+    // (matches across all 4 normalized fields: Company Name, Address, Mobile Number, Service)
+    const dupKey = buildCommercialLeadDuplicateKey({
+      company_name: companyName,
+      address,
+      mobile_number: mobileNumber,
+      service,
+    });
     const duplicateReasons: string[] = [];
 
-    if (mobKey && existingByMobile.has(mobKey)) {
+    if (existingKeys.has(dupKey)) {
+      duplicateReasons.push(DUPLICATE_COMMERCIAL_LEAD_MESSAGE);
+    } else if (seenKeysInFile.has(dupKey)) {
       duplicateReasons.push(
-        `Duplicate Mobile Number: already exists under "${existingByMobile.get(mobKey)}".`
-      );
-    } else if (existingByCompanyDistrict.has(cdKey)) {
-      duplicateReasons.push(
-        `Duplicate Lead: "${companyName}" (${districtParsed.value}) already exists.`
-      );
-    } else if (mobKey && seenMobileInFile.has(mobKey)) {
-      duplicateReasons.push(
-        `Duplicate Mobile Number in file (matches Row ${seenMobileInFile.get(mobKey)}).`
-      );
-    } else if (seenCompanyDistrictInFile.has(cdKey)) {
-      duplicateReasons.push(
-        `Duplicate Company + District in file (matches Row ${seenCompanyDistrictInFile.get(cdKey)}).`
+        `${DUPLICATE_COMMERCIAL_LEAD_MESSAGE} (Matches Row ${seenKeysInFile.get(dupKey)} in this file.)`
       );
     }
 
@@ -556,8 +535,7 @@ export function buildCommercialImportPreview(
       continue;
     }
 
-    if (mobKey) seenMobileInFile.set(mobKey, excelRowNumber);
-    seenCompanyDistrictInFile.set(cdKey, excelRowNumber);
+    seenKeysInFile.set(dupKey, excelRowNumber);
 
     const validPreview: ParsedCommercialPreviewRow = {
       rowNumber: excelRowNumber,
