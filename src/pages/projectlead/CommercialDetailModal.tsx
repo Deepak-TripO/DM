@@ -11,6 +11,12 @@ interface CommercialDetailModalProps {
   onEdit: (entry: CommercialProjectLeadEntry) => void;
   onStatusClick: (entry: CommercialProjectLeadEntry) => void;
   onDeleteClick: (entry: CommercialProjectLeadEntry) => void;
+  canDelete?: boolean;
+}
+
+function formatTelUri(phone: string): string {
+  const cleaned = phone.trim().replace(/(?!^\+)[^\d]/g, '');
+  return `tel:${cleaned}`;
 }
 
 const STATUS_BADGE_MAP: Record<CommercialProjectLeadStatus, { bg: string; text: string }> = {
@@ -30,6 +36,7 @@ export function CommercialDetailModal({
   onEdit,
   onStatusClick,
   onDeleteClick,
+  canDelete = false,
 }: CommercialDetailModalProps) {
   if (!open || !entry) return null;
 
@@ -90,7 +97,7 @@ export function CommercialDetailModal({
               </span>
               {entry.mobile_number ? (
                 <a
-                  href={`tel:${entry.mobile_number}`}
+                  href={formatTelUri(entry.mobile_number)}
                   className="text-xs font-medium text-[var(--color-primary)] hover:underline inline-block"
                 >
                   {entry.mobile_number}
@@ -147,17 +154,19 @@ export function CommercialDetailModal({
               <RefreshCw className="h-3.5 w-3.5" />
               Status
             </button>
-            <button
-              type="button"
-              onClick={() => {
-                onClose();
-                onDeleteClick(entry);
-              }}
-              className="px-3 py-1.5 rounded-lg neu-btn text-xs font-medium text-red-400 flex items-center gap-1.5 cursor-pointer"
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-              Delete
-            </button>
+            {canDelete && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onDeleteClick(entry);
+                }}
+                className="px-3 py-1.5 rounded-lg neu-btn text-xs font-medium text-red-400 flex items-center gap-1.5 cursor-pointer"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                Delete
+              </button>
+            )}
           </div>
 
           <button

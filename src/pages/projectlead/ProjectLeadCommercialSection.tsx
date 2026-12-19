@@ -1,10 +1,11 @@
-import { useState, useMemo, useEffect, useRef } from 'react';
+import { useState, useMemo, useEffect, useRef, lazy, Suspense } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   getCommercialProjectLeadEntries,
   addCommercialProjectLeadEntry,
   updateCommercialProjectLeadEntry,
   deleteCommercialProjectLeadEntry,
+  canDeleteCommercialProjectLead,
   COMMERCIAL_PROJECT_LEAD_STATUS_OPTIONS,
   PROJECT_LEAD_TAMIL_NADU_DISTRICTS,
   type CommercialProjectLeadEntry,
@@ -22,6 +23,7 @@ import { CommercialDetailModal } from './CommercialDetailModal';
 import {
   Search,
   Plus,
+  Upload,
   X,
   RotateCcw,
   Building2,
@@ -29,8 +31,13 @@ import {
   Pencil,
   Edit2,
   Trash2,
+  AlertTriangle,
 } from 'lucide-react';
 import { toast } from 'sonner';
+
+const CommercialUploadModal = lazy(() =>
+  import('./CommercialUploadModal').then((m) => ({ default: m.CommercialUploadModal }))
+);
 
 interface ProjectLeadCommercialSectionProps {
   taskId: string;
@@ -69,8 +76,10 @@ export function ProjectLeadCommercialSection({
   taskId,
   onCountChange,
 }: ProjectLeadCommercialSectionProps) {
-  const { user } = useAuth();
+  const { user, session } = useAuth();
   const queryClient = useQueryClient();
+  const isAuthenticated = Boolean(session?.user?.id ?? user?.id);
+  const canDeleteCommercial = canDeleteCommercialProjectLead(isAuthenticated);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedDistrict, setSelectedDistrict] = useState<string>('All');
@@ -78,6 +87,7 @@ export function ProjectLeadCommercialSection({
   const [selectedStatus, setSelectedStatus] = useState<string>('All');
 
   const [entryModalOpen, setEntryModalOpen] = useState(false);
+  const [uploadModalOpen, setUploadModalOpen] = useState(false);
   const [editingEntry, setEditingEntry] = useState<CommercialProjectLeadEntry | null>(null);
   const [statusModalOpen, setStatusModalOpen] = useState(false);
   const [updatingEntry, setUpdatingEntry] = useState<CommercialProjectLeadEntry | null>(null);
@@ -86,9 +96,17 @@ export function ProjectLeadCommercialSection({
 
   const saveLockRef = useRef(false);
 
-  const { data: entries = [], isLoading: loadingEntries } = useQuery({
+  const {
+    data: entries = [],
+    isLoading: loadingEntries,
+    isError: isLoadError,
+    error: loadError,
+    refetch,
+  } = useQuery({
     queryKey: ['commercialProjectLeadEntries', taskId],
     queryFn: () => getCommercialProjectLeadEntries(taskId),
+    retry: (failureCount, err) =>
+      !(err instanceof Error && err.message.startsWith('Access Denied:')) && failureCount < 2,
   });
 
   const districtFilterOptions = useMemo(() => {
@@ -208,8 +226,12 @@ export function ProjectLeadCommercialSection({
   };
 
   const updateStatusMutation = useMutation({
-    mutationFn: (status: CommercialProjectLeadStatus) =>
-      updateCommercialProjectLeadEntry(taskId, updatingEntry!.id, { status }),
+    mutationFn: (status: CommercialProjectLeadStatus) => {
+      if (!updatingEntry) {
+        throw new Error('No Commercial entry selected for status update.');
+      }
+      return updateCommercialProjectLeadEntry(taskId, updatingEntry.id, { status });
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['commercialProjectLeadEntries', taskId] });
       setStatusModalOpen(false);
@@ -230,10 +252,19 @@ export function ProjectLeadCommercialSection({
       toast.success('Commercial entry deleted');
     },
     onError: (err: unknown) => {
+      setDeletingEntry(null);
       const message = err instanceof Error ? err.message : 'Failed to delete commercial entry';
       toast.error(message);
     },
   });
+
+  const openDeleteConfirm = (entry: CommercialProjectLeadEntry) => {
+    if (!canDeleteCommercial) {
+      toast.error('Access Denied: Please sign in to delete Commercial entries.');
+      return;
+    }
+    setDeletingEntry(entry);
+  };
 
   const openCreateModal = () => {
     setEditingEntry(null);
@@ -341,17 +372,30 @@ export function ProjectLeadCommercialSection({
           )}
         </div>
 
-        {/* Entry Button */}
-        <button
-          type="button"
-          onClick={openCreateModal}
-          aria-label="Entry"
-          title="Entry"
-          className="neu-btn-primary px-4 py-2 rounded-lg text-xs font-semibold text-black flex items-center justify-center gap-1.5 cursor-pointer shrink-0 ml-auto"
-        >
-          <Plus className="h-3.5 w-3.5" />
-          <span>Entry</span>
-        </button>
+        {/* Upload & Entry Buttons */}
+        <div className="flex items-center gap-2 shrink-0 ml-auto">
+          <button
+            type="button"
+            onClick={() => setUploadModalOpen(true)}
+            aria-label="Upload"
+            title="Upload Excel or CSV"
+            className="neu-btn px-3.5 py-2 rounded-lg text-xs font-medium text-[var(--color-primary)] flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+          >
+            <Upload className="h-3.5 w-3.5" />
+            <span>Upload</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={openCreateModal}
+            aria-label="Entry"
+            title="Entry"
+            className="neu-btn-primary px-4 py-2 rounded-lg text-xs font-semibold text-black flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            <span>Entry</span>
+          </button>
+        </div>
       </div>
 
       {/* Commercial Records List */}
@@ -360,6 +404,24 @@ export function ProjectLeadCommercialSection({
           {Array.from({ length: 4 }).map((_, idx) => (
             <div key={idx} className="h-12 rounded-xl neu-card animate-pulse" />
           ))}
+        </div>
+      ) : isLoadError ? (
+        <div className="rounded-xl neu-card p-6 text-center space-y-3 border border-red-500/30">
+          <AlertTriangle className="h-6 w-6 text-red-400 mx-auto" />
+          <div className="space-y-1">
+            <p className="text-sm font-medium text-white">Failed to load Commercial entries</p>
+            <p className="text-xs text-[#BDBDBD]">
+              {loadError instanceof Error ? loadError.message : 'An unexpected error occurred.'}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => refetch()}
+            className="neu-btn px-4 py-2 rounded-lg text-xs font-medium text-[var(--color-primary)] cursor-pointer inline-flex items-center gap-1.5"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            Retry
+          </button>
         </div>
       ) : filteredEntries.length === 0 ? (
         <EmptyState
@@ -499,15 +561,17 @@ export function ProjectLeadCommercialSection({
                             <span>Status</span>
                           </button>
 
-                          <button
-                            type="button"
-                            onClick={() => setDeletingEntry(entry)}
-                            className="h-7 w-7 neu-circle text-red-400 hover:text-red-300 cursor-pointer flex items-center justify-center"
-                            title="Delete Commercial Entry"
-                            aria-label="Delete Commercial Entry"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
+                          {canDeleteCommercial && (
+                            <button
+                              type="button"
+                              onClick={() => openDeleteConfirm(entry)}
+                              className="h-7 w-7 neu-circle text-red-400 hover:text-red-300 cursor-pointer flex items-center justify-center"
+                              title="Delete Commercial Entry"
+                              aria-label="Delete Commercial Entry"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -550,15 +614,38 @@ export function ProjectLeadCommercialSection({
         entry={viewingEntry}
         onEdit={openEditModal}
         onStatusClick={openStatusModal}
-        onDeleteClick={(entry) => setDeletingEntry(entry)}
+        onDeleteClick={openDeleteConfirm}
+        canDelete={canDeleteCommercial}
       />
+
+      {/* Commercial Excel / CSV Upload Modal */}
+      {uploadModalOpen && (
+        <Suspense fallback={null}>
+          <CommercialUploadModal
+            open={uploadModalOpen}
+            onClose={() => setUploadModalOpen(false)}
+            taskId={taskId}
+            userId={user?.id}
+            existingEntries={entries}
+            onImportComplete={async () => {
+              await queryClient.invalidateQueries({
+                queryKey: ['commercialProjectLeadEntries', taskId],
+              });
+            }}
+          />
+        </Suspense>
+      )}
 
       {/* Delete Confirmation Dialog */}
       <ConfirmDialog
-        open={!!deletingEntry}
-        onClose={() => setDeletingEntry(null)}
+        open={canDeleteCommercial && !!deletingEntry}
+        onClose={() => {
+          if (!deleteEntryMutation.isPending) {
+            setDeletingEntry(null);
+          }
+        }}
         onConfirm={() => {
-          if (deletingEntry) {
+          if (deletingEntry && canDeleteCommercial && !deleteEntryMutation.isPending) {
             deleteEntryMutation.mutate(deletingEntry.id);
           }
         }}
@@ -568,7 +655,7 @@ export function ProjectLeadCommercialSection({
             ? `Are you sure you want to delete "${deletingEntry.company_name}"? This action cannot be undone.`
             : ''
         }
-        confirmLabel="Delete"
+        confirmLabel={deleteEntryMutation.isPending ? 'Deleting...' : 'Delete'}
         loading={deleteEntryMutation.isPending}
       />
     </>

@@ -50,16 +50,26 @@ export function CommercialStatusModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     if (!isValidCommercialStatus(status)) {
       setStatusError('Please select a status.');
       return;
     }
-    await onSave(status);
+    try {
+      await onSave(status);
+    } catch (err: unknown) {
+      setStatusError(err instanceof Error ? err.message : 'Failed to update status.');
+    }
   };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/75" onClick={onClose} />
+      <div
+        className="absolute inset-0 bg-black/75"
+        onClick={() => {
+          if (!isSubmitting) onClose();
+        }}
+      />
       <div className="relative w-full max-w-md rounded-xl neu-modal p-5 space-y-4">
         <div className="flex items-center justify-between border-b border-[var(--color-border-light)] pb-3">
           <div className="min-w-0">
@@ -74,7 +84,8 @@ export function CommercialStatusModal({
           <button
             type="button"
             onClick={onClose}
-            className="h-7 w-7 neu-circle flex items-center justify-center text-[var(--color-text-tertiary)] hover:text-[var(--color-text-primary)] cursor-pointer shrink-0"
+            disabled={isSubmitting}
+            className="h-7 w-7 neu-circle flex items-center justify-center text-[var(--color-text-tertiary)] hover:text-[var(--color-text-primary)] cursor-pointer shrink-0 disabled:opacity-50"
             aria-label="Close"
           >
             <X className="h-3.5 w-3.5" />
@@ -119,7 +130,8 @@ export function CommercialStatusModal({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-lg neu-btn text-xs font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] cursor-pointer"
+              disabled={isSubmitting}
+              className="px-4 py-2 rounded-lg neu-btn text-xs font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] cursor-pointer disabled:opacity-50"
             >
               Cancel
             </button>

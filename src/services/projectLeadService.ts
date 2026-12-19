@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase/client';
+import { getSessionUser } from '@/lib/supabase/authCache';
 
 export type ProjectLeadStatus = 'Confirm' | 'Follow Up' | 'N/A';
 
@@ -579,10 +580,37 @@ function saveLocalCommercialEntries(
   }
 }
 
+/** Pure helper checking Commercial Delete access for any authenticated account. */
+export function canDeleteCommercialProjectLead(isAuthenticated?: boolean): boolean {
+  return Boolean(isAuthenticated);
+}
+
+/** Authoritative check verifying the caller is an authenticated Supabase account (blocks unauthenticated access). */
+export async function checkCanDeleteCommercialProjectLead(): Promise<boolean> {
+  try {
+    const sessionUser = await getSessionUser();
+    if (sessionUser?.id) {
+      return true;
+    }
+  } catch {
+    // Fall through to live Supabase Auth user lookup
+  }
+
+  try {
+    const { data } = await supabase.auth.getUser();
+    return Boolean(data?.user?.id);
+  } catch {
+    return false;
+  }
+}
+
 /** Fetches active Commercial Project Lead entries for a task, isolated from Student entries. */
 export async function getCommercialProjectLeadEntries(
   taskId: string
 ): Promise<CommercialProjectLeadEntry[]> {
+  let dbData: ProjectLeadEntry[] | null = null;
+  let dbError: { message?: string; code?: string; status?: number } | null = null;
+
   try {
     const { data, error } = await supabase
       .from('project_lead_entries')
@@ -591,50 +619,37 @@ export async function getCommercialProjectLeadEntries(
       .is('deleted_at', null)
       .order('created_at', { ascending: false });
 
-    if (!error && data) {
-      const localEntries = getLocalCommercialEntries(taskId);
-      const localMap = new Map(localEntries.map((e) => [e.id, e]));
-
-      const merged = (data as ProjectLeadEntry[])
-        .filter((row) => isCommercialProjectLeadRow(row))
-        .map(decodeCommercialProjectLeadRow)
-        .map((dbEntry) => {
-          const local = localMap.get(dbEntry.id);
-          if (local && local.updated_at > dbEntry.updated_at) {
-            return local;
-          }
-          return dbEntry;
-        })
-        .filter((entry) => !entry.deleted_at);
-
-      const dbIds = new Set(
-        (data as ProjectLeadEntry[])
-          .filter((row) => isCommercialProjectLeadRow(row))
-          .map((d) => d.id)
-      );
-      localEntries.forEach((loc) => {
-        if (!dbIds.has(loc.id) && !loc.deleted_at) {
-          merged.unshift(loc);
-        }
-      });
-
-      const sorted = merged.sort(
-        (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-      );
-      saveLocalCommercialEntries(taskId, sorted);
-      return sorted;
-    }
-
-    if (isPermissionDeniedError(error)) {
-      return [];
+    if (error) {
+      dbError = error;
+    } else if (data) {
+      dbData = data as ProjectLeadEntry[];
     }
   } catch {
-    // Fall back to localStorage when table/network is unavailable
+    // Fall back to localStorage only when network/transport fails
+    return getLocalCommercialEntries(taskId)
+      .filter((e) => !e.deleted_at)
+      .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
   }
 
-  return getLocalCommercialEntries(taskId)
-    .filter((e) => !e.deleted_at)
-    .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+  if (dbError) {
+    if (isPermissionDeniedError(dbError)) {
+      throw new Error('Access Denied: You do not have permission to view Commercial entries.');
+    }
+    throw new Error(dbError.message || 'Failed to load Commercial entries.');
+  }
+
+  if (dbData) {
+    const sorted = dbData
+      .filter((row) => isCommercialProjectLeadRow(row))
+      .map(decodeCommercialProjectLeadRow)
+      .filter((entry) => !entry.deleted_at)
+      .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+
+    saveLocalCommercialEntries(taskId, sorted);
+    return sorted;
+  }
+
+  return [];
 }
 
 /** Creates and persists a new Commercial Project Lead entry. */
@@ -649,6 +664,11 @@ export async function addCommercialProjectLeadEntry(
   },
   userId?: string
 ): Promise<CommercialProjectLeadEntry> {
+  const effectiveUserId =
+    userId ||
+    (await getSessionUser().catch(() => null))?.id ||
+    null;
+
   const now = new Date().toISOString();
   const newEntry: CommercialProjectLeadEntry = {
     id: crypto.randomUUID(),
@@ -659,21 +679,20 @@ export async function addCommercialProjectLeadEntry(
     mobile_number: entry.mobile_number.trim(),
     service: entry.service.trim(),
     status: null,
-    created_by: userId || null,
+    created_by: effectiveUserId,
     deleted_at: null,
     created_at: now,
     updated_at: now,
   };
-
-  const local = getLocalCommercialEntries(taskId);
-  local.unshift(newEntry);
-  saveLocalCommercialEntries(taskId, local);
 
   const encodedMeta = encodeCommercialMeta({
     address: newEntry.address,
     service: newEntry.service,
     district: newEntry.district,
   });
+
+  let insertedRow: ProjectLeadEntry | null = null;
+  let dbError: { message?: string; code?: string; status?: number } | null = null;
 
   try {
     const { data, error } = await supabase
@@ -689,29 +708,14 @@ export async function addCommercialProjectLeadEntry(
         location_link: newEntry.service,
         short_notes: encodedMeta,
         status: null,
-        created_by: userId || null,
+        created_by: effectiveUserId,
       })
       .select()
       .single();
 
     if (!error && data) {
-      const normalized = decodeCommercialProjectLeadRow(data as ProjectLeadEntry);
-      const updatedLocal = getLocalCommercialEntries(taskId).map((e) =>
-        e.id === newEntry.id ? normalized : e
-      );
-      saveLocalCommercialEntries(taskId, updatedLocal);
-      return normalized;
-    }
-
-    if (isPermissionDeniedError(error)) {
-      saveLocalCommercialEntries(
-        taskId,
-        getLocalCommercialEntries(taskId).filter((e) => e.id !== newEntry.id)
-      );
-      throw new Error('Access Denied: You do not have permission to add Commercial entries.');
-    }
-
-    if (isMissingColumnError(error)) {
+      insertedRow = data as ProjectLeadEntry;
+    } else if (isMissingColumnError(error)) {
       const { data: fallbackData, error: fallbackErr } = await supabase
         .from('project_lead_entries')
         .insert({
@@ -722,36 +726,41 @@ export async function addCommercialProjectLeadEntry(
           mobile_number: newEntry.mobile_number,
           short_notes: encodedMeta,
           status: null,
-          created_by: userId || null,
+          created_by: effectiveUserId,
         })
         .select()
         .single();
 
-      if (isPermissionDeniedError(fallbackErr)) {
-        saveLocalCommercialEntries(
-          taskId,
-          getLocalCommercialEntries(taskId).filter((e) => e.id !== newEntry.id)
-        );
-        throw new Error('Access Denied: You do not have permission to add Commercial entries.');
-      }
-
       if (!fallbackErr && fallbackData) {
-        const normalized = decodeCommercialProjectLeadRow(fallbackData as ProjectLeadEntry);
-        const updatedLocal = getLocalCommercialEntries(taskId).map((e) =>
-          e.id === newEntry.id ? normalized : e
-        );
-        saveLocalCommercialEntries(taskId, updatedLocal);
-        return normalized;
+        insertedRow = fallbackData as ProjectLeadEntry;
+      } else {
+        dbError = fallbackErr;
       }
+    } else if (error) {
+      dbError = error;
     }
-  } catch (err: unknown) {
-    if (err instanceof Error && err.message.startsWith('Access Denied:')) {
-      throw err;
-    }
-    // Local persistence already succeeded
+  } catch {
+    // Offline fallback only on transport/network exception
+    const local = getLocalCommercialEntries(taskId).filter((e) => e.id !== newEntry.id);
+    local.unshift(newEntry);
+    saveLocalCommercialEntries(taskId, local);
+    return newEntry;
   }
 
-  return newEntry;
+  if (dbError) {
+    if (isPermissionDeniedError(dbError)) {
+      throw new Error('Access Denied: You do not have permission to add Commercial entries.');
+    }
+    throw new Error(dbError.message || 'Failed to save Commercial entry.');
+  }
+
+  const normalized = insertedRow
+    ? decodeCommercialProjectLeadRow(insertedRow)
+    : newEntry;
+  const local = getLocalCommercialEntries(taskId).filter((e) => e.id !== normalized.id);
+  local.unshift(normalized);
+  saveLocalCommercialEntries(taskId, local);
+  return normalized;
 }
 
 /** Updates an existing Commercial Project Lead entry or its status. */
@@ -770,35 +779,26 @@ export async function updateCommercialProjectLeadEntry(
   const now = new Date().toISOString();
 
   const local = getLocalCommercialEntries(taskId);
-  const existingLocal = local.find((item) => item.id === entryId);
-  const mergedFields: CommercialProjectLeadEntry | null = existingLocal
-    ? {
-        ...existingLocal,
-        company_name:
-          updates.company_name !== undefined
-            ? updates.company_name.trim()
-            : existingLocal.company_name,
-        address:
-          updates.address !== undefined ? updates.address.trim() : existingLocal.address,
-        district:
-          updates.district !== undefined ? updates.district.trim() : existingLocal.district,
-        mobile_number:
-          updates.mobile_number !== undefined
-            ? updates.mobile_number.trim()
-            : existingLocal.mobile_number,
-        service:
-          updates.service !== undefined ? updates.service.trim() : existingLocal.service,
-        status:
-          updates.status !== undefined
-            ? normalizeCommercialStatus(updates.status)
-            : existingLocal.status,
-        updated_at: now,
-      }
-    : null;
+  let existingLocal = local.find((item) => item.id === entryId);
 
-  if (mergedFields) {
-    const updatedLocal = local.map((item) => (item.id === entryId ? mergedFields : item));
-    saveLocalCommercialEntries(taskId, updatedLocal);
+  if (
+    !existingLocal &&
+    (updates.address !== undefined ||
+      updates.service !== undefined ||
+      updates.district !== undefined)
+  ) {
+    try {
+      const { data: currentRow } = await supabase
+        .from('project_lead_entries')
+        .select('*')
+        .eq('id', entryId)
+        .maybeSingle();
+      if (currentRow && isCommercialProjectLeadRow(currentRow as ProjectLeadEntry)) {
+        existingLocal = decodeCommercialProjectLeadRow(currentRow as ProjectLeadEntry);
+      }
+    } catch {
+      // Ignore if offline or unsupported
+    }
   }
 
   const dbPayload: Record<string, unknown> = {
@@ -836,16 +836,14 @@ export async function updateCommercialProjectLeadEntry(
     dbPayload.short_notes = encodeCommercialMeta({ address, service, district });
   }
 
+  let dbError: { message?: string; code?: string; status?: number } | null = null;
+  let networkFailed = false;
+
   try {
     const { error } = await supabase
       .from('project_lead_entries')
       .update(dbPayload)
       .eq('id', entryId);
-
-    if (isPermissionDeniedError(error)) {
-      saveLocalCommercialEntries(taskId, local);
-      throw new Error('Access Denied: You do not have permission to update Commercial entries.');
-    }
 
     if (isMissingColumnError(error)) {
       const fallbackUpdates: Record<string, unknown> = {
@@ -865,31 +863,71 @@ export async function updateCommercialProjectLeadEntry(
         .update(fallbackUpdates)
         .eq('id', entryId);
 
-      if (isPermissionDeniedError(fallbackErr)) {
-        saveLocalCommercialEntries(taskId, local);
-        throw new Error('Access Denied: You do not have permission to update Commercial entries.');
+      if (fallbackErr) {
+        dbError = fallbackErr;
       }
+    } else if (error) {
+      dbError = error;
     }
-  } catch (err: unknown) {
-    if (err instanceof Error && err.message.startsWith('Access Denied:')) {
-      throw err;
+  } catch {
+    networkFailed = true;
+  }
+
+  if (dbError) {
+    if (isPermissionDeniedError(dbError)) {
+      throw new Error('Access Denied: You do not have permission to update Commercial entries.');
     }
-    // Local persistence already updated
+    throw new Error(dbError.message || 'Failed to update Commercial entry.');
+  }
+
+  const mergedFields: CommercialProjectLeadEntry | null = existingLocal
+    ? {
+        ...existingLocal,
+        company_name:
+          updates.company_name !== undefined
+            ? updates.company_name.trim()
+            : existingLocal.company_name,
+        address:
+          updates.address !== undefined ? updates.address.trim() : existingLocal.address,
+        district:
+          updates.district !== undefined ? updates.district.trim() : existingLocal.district,
+        mobile_number:
+          updates.mobile_number !== undefined
+            ? updates.mobile_number.trim()
+            : existingLocal.mobile_number,
+        service:
+          updates.service !== undefined ? updates.service.trim() : existingLocal.service,
+        status:
+          updates.status !== undefined
+            ? normalizeCommercialStatus(updates.status)
+            : existingLocal.status,
+        updated_at: now,
+      }
+    : null;
+
+  if (mergedFields) {
+    const existsInLocal = local.some((item) => item.id === entryId);
+    const updatedLocal = existsInLocal
+      ? local.map((item) => (item.id === entryId ? mergedFields : item))
+      : [mergedFields, ...local];
+    saveLocalCommercialEntries(taskId, updatedLocal);
+  } else if (networkFailed) {
+    throw new Error('Unable to update Commercial entry while offline.');
   }
 }
 
-/** Soft-deletes a Commercial Project Lead entry. */
+/** Soft-deletes a selected Commercial Project Lead entry for any authenticated account. */
 export async function deleteCommercialProjectLeadEntry(
   taskId: string,
   entryId: string
 ): Promise<void> {
-  const now = new Date().toISOString();
+  const isAuthenticated = await checkCanDeleteCommercialProjectLead();
+  if (!isAuthenticated) {
+    throw new Error('Access Denied: Please sign in to delete Commercial entries.');
+  }
 
-  const local = getLocalCommercialEntries(taskId);
-  const updatedLocal = local.map((item) =>
-    item.id === entryId ? { ...item, deleted_at: now, updated_at: now } : item
-  );
-  saveLocalCommercialEntries(taskId, updatedLocal);
+  const now = new Date().toISOString();
+  let dbError: { message?: string; code?: string; status?: number } | null = null;
 
   try {
     const { error } = await supabase
@@ -897,14 +935,216 @@ export async function deleteCommercialProjectLeadEntry(
       .update({ deleted_at: now, updated_at: now })
       .eq('id', entryId);
 
-    if (isPermissionDeniedError(error)) {
-      saveLocalCommercialEntries(taskId, local);
-      throw new Error('Access Denied: You do not have permission to delete Commercial entries.');
+    if (error) {
+      dbError = error;
     }
-  } catch (err: unknown) {
-    if (err instanceof Error && err.message.startsWith('Access Denied:')) {
-      throw err;
-    }
-    // Local persistence already marked deleted
+  } catch {
+    // Offline fallback only if authenticated user hit transport exception
   }
+
+  if (dbError) {
+    if (isPermissionDeniedError(dbError)) {
+      const detail = dbError.message ? ` (${dbError.message})` : '';
+      throw new Error(
+        `Access Denied: Backend permission denied while deleting this Commercial entry${detail}.`
+      );
+    }
+    throw new Error(dbError.message || 'Failed to delete Commercial entry.');
+  }
+
+  const local = getLocalCommercialEntries(taskId).filter((item) => item.id !== entryId);
+  saveLocalCommercialEntries(taskId, local);
+}
+
+export interface CommercialImportInputRow {
+  rowNumber: number;
+  company_name: string;
+  address: string;
+  district: string;
+  mobile_number: string;
+  service: string;
+  status: CommercialProjectLeadStatus | null;
+}
+
+export interface CommercialImportRowFailure {
+  rowNumber: number;
+  company_name: string;
+  mobile_number: string;
+  reason: string;
+}
+
+export interface CommercialBulkImportResult {
+  importedEntries: CommercialProjectLeadEntry[];
+  failedRows: CommercialImportRowFailure[];
+}
+
+/**
+ * Bulk-imports validated Commercial Project Lead entries in chunks with safe partial-failure
+ * isolation (only failed chunks fall back to per-row inserts, never re-inserting committed rows).
+ */
+export async function bulkImportCommercialProjectLeadEntries(
+  taskId: string,
+  rows: CommercialImportInputRow[],
+  userId?: string,
+  onProgress?: (processed: number, total: number) => void
+): Promise<CommercialBulkImportResult> {
+  if (rows.length === 0) {
+    return { importedEntries: [], failedRows: [] };
+  }
+
+  const effectiveUserId =
+    userId ||
+    (await getSessionUser().catch(() => null))?.id ||
+    null;
+
+  const BATCH_SIZE = 25;
+  const importedEntries: CommercialProjectLeadEntry[] = [];
+  const failedRows: CommercialImportRowFailure[] = [];
+
+  const buildRecord = (row: CommercialImportInputRow) => {
+    const id = crypto.randomUUID();
+    const now = new Date().toISOString();
+    const company_name = row.company_name.trim();
+    const address = row.address.trim();
+    const district = row.district.trim();
+    const mobile_number = row.mobile_number.trim();
+    const service = row.service.trim();
+    const status = normalizeCommercialStatus(row.status);
+    const short_notes = encodeCommercialMeta({ address, service, district });
+
+    return {
+      sourceRow: row,
+      localEntry: {
+        id,
+        task_id: taskId,
+        company_name,
+        address,
+        district,
+        mobile_number,
+        service,
+        status,
+        created_by: effectiveUserId,
+        deleted_at: null,
+        created_at: now,
+        updated_at: now,
+      } satisfies CommercialProjectLeadEntry,
+      fullPayload: {
+        id,
+        task_id: taskId,
+        name: company_name,
+        company_name,
+        district,
+        mobile_number,
+        area: COMMERCIAL_AREA_MARKER,
+        location_link: service,
+        short_notes,
+        status,
+        created_by: effectiveUserId,
+      },
+      fallbackPayload: {
+        id,
+        task_id: taskId,
+        name: company_name,
+        company_name,
+        mobile_number,
+        short_notes,
+        status,
+        created_by: effectiveUserId,
+      },
+    };
+  };
+
+  for (let start = 0; start < rows.length; start += BATCH_SIZE) {
+    const slice = rows.slice(start, start + BATCH_SIZE).map(buildRecord);
+
+    try {
+      const { data, error } = await supabase
+        .from('project_lead_entries')
+        .insert(slice.map((r) => r.fullPayload))
+        .select();
+
+      if (!error && Array.isArray(data) && data.length === slice.length) {
+        data.forEach((dbRow) => {
+          importedEntries.push(decodeCommercialProjectLeadRow(dbRow as ProjectLeadEntry));
+        });
+        onProgress?.(Math.min(start + slice.length, rows.length), rows.length);
+        continue;
+      }
+
+      if (isMissingColumnError(error)) {
+        const { data: fallbackData, error: fallbackErr } = await supabase
+          .from('project_lead_entries')
+          .insert(slice.map((r) => r.fallbackPayload))
+          .select();
+
+        if (!fallbackErr && Array.isArray(fallbackData) && fallbackData.length === slice.length) {
+          fallbackData.forEach((dbRow) => {
+            importedEntries.push(decodeCommercialProjectLeadRow(dbRow as ProjectLeadEntry));
+          });
+          onProgress?.(Math.min(start + slice.length, rows.length), rows.length);
+          continue;
+        }
+      }
+
+      // If batch failed (e.g., partial constraint or permission issue), isolate row by row without re-inserting committed batches
+      for (const item of slice) {
+        const { data: singleData, error: singleErr } = await supabase
+          .from('project_lead_entries')
+          .insert(item.fullPayload)
+          .select()
+          .single();
+
+        if (!singleErr && singleData) {
+          importedEntries.push(decodeCommercialProjectLeadRow(singleData as ProjectLeadEntry));
+          continue;
+        }
+
+        if (isMissingColumnError(singleErr)) {
+          const { data: fbSingle, error: fbSingleErr } = await supabase
+            .from('project_lead_entries')
+            .insert(item.fallbackPayload)
+            .select()
+            .single();
+
+          if (!fbSingleErr && fbSingle) {
+            importedEntries.push(decodeCommercialProjectLeadRow(fbSingle as ProjectLeadEntry));
+            continue;
+          }
+
+          failedRows.push({
+            rowNumber: item.sourceRow.rowNumber,
+            company_name: item.sourceRow.company_name,
+            mobile_number: item.sourceRow.mobile_number,
+            reason: isPermissionDeniedError(fbSingleErr)
+              ? 'Access Denied: You do not have permission to import Commercial entries.'
+              : fbSingleErr?.message || 'Failed to save row to database.',
+          });
+          continue;
+        }
+
+        failedRows.push({
+          rowNumber: item.sourceRow.rowNumber,
+          company_name: item.sourceRow.company_name,
+          mobile_number: item.sourceRow.mobile_number,
+          reason: isPermissionDeniedError(singleErr)
+            ? 'Access Denied: You do not have permission to import Commercial entries.'
+            : singleErr?.message || 'Failed to save row to database.',
+        });
+      }
+    } catch {
+      // Transport/offline fallback for this slice
+      slice.forEach((item) => importedEntries.push(item.localEntry));
+    }
+
+    onProgress?.(Math.min(start + slice.length, rows.length), rows.length);
+  }
+
+  if (importedEntries.length > 0) {
+    const existing = getLocalCommercialEntries(taskId);
+    const importedIds = new Set(importedEntries.map((e) => e.id));
+    const merged = [...importedEntries, ...existing.filter((e) => !importedIds.has(e.id))];
+    saveLocalCommercialEntries(taskId, merged);
+  }
+
+  return { importedEntries, failedRows };
 }
