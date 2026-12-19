@@ -1,5 +1,5 @@
 import type { MidDataInvoiceRecord } from '@/services/midDataInvoiceService';
-import type { MidFinanceInvoice } from '@/services/midFinanceProjectService';
+import type { MidFinanceInvoice, MidFinanceProjectExpense } from '@/services/midFinanceProjectService';
 
 export interface ProjectInvoiceSummary {
   totalProjectAmount: number;
@@ -8,7 +8,8 @@ export interface ProjectInvoiceSummary {
 }
 
 function roundCurrency(value: number): number {
-  return Number((Number.isFinite(value) ? value : 0).toFixed(2));
+  const num = Number((Number.isFinite(value) ? value : 0).toFixed(2));
+  return num === 0 ? 0 : num;
 }
 
 /**
@@ -79,4 +80,43 @@ export function calculateProjectInvoiceSummary(params: {
     totalPaidAmount,
     remainingAmount,
   };
+}
+
+/**
+ * Calculates total project expenses strictly from saved Expense Breakdown entries
+ * belonging to the specified project ID, counting each unique expense ID once.
+ */
+export function calculateProjectExpensesTotal(
+  projectId: string,
+  expenses: Array<Pick<MidFinanceProjectExpense, 'id' | 'project_id' | 'amount'>>
+): number {
+  if (!projectId || !Array.isArray(expenses)) return 0;
+
+  let expenseSum = 0;
+  const seenExpenseIds = new Set<string>();
+
+  expenses.forEach((expense) => {
+    if (
+      !expense ||
+      !expense.id ||
+      (expense.project_id && expense.project_id !== projectId) ||
+      seenExpenseIds.has(expense.id)
+    ) {
+      return;
+    }
+    seenExpenseIds.add(expense.id);
+    const amount = Number(expense.amount);
+    if (Number.isFinite(amount) && amount > 0) {
+      expenseSum += amount;
+    }
+  });
+
+  return roundCurrency(expenseSum);
+}
+
+/** Calculates Profit = Total Paid - Total Expenses (preserving negative values when expenses exceed payments). */
+export function calculateProjectProfit(totalPaidAmount: number, totalExpensesAmount: number): number {
+  const safePaid = Number.isFinite(totalPaidAmount) ? totalPaidAmount : 0;
+  const safeExpenses = Number.isFinite(totalExpensesAmount) ? totalExpensesAmount : 0;
+  return roundCurrency(safePaid - safeExpenses);
 }

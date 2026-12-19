@@ -23,7 +23,11 @@ import {
   type MidFinanceProjectExpense,
 } from '@/services/midFinanceProjectService';
 import { getMidDataInvoicesForProject } from '@/services/midDataInvoiceService';
-import { calculateProjectInvoiceSummary } from './projectInvoiceCalculations';
+import {
+  calculateProjectInvoiceSummary,
+  calculateProjectExpensesTotal,
+  calculateProjectProfit,
+} from './projectInvoiceCalculations';
 import {
   syncProjectExpenseToMidDataFinance,
   removeProjectExpenseFromMidDataFinance,
@@ -132,24 +136,13 @@ export function MidDataProjectDetailView({
     queryFn: () => getMidFinanceProjectExpenses(project.id),
   });
 
-  // Financial Calculations (Total Paid & Remaining derived strictly from this project's saved invoices)
+  // Financial Calculations (Total Paid, Remaining, Expenses, and Profit derived strictly from this project's saved records)
   const {
-    totalScheduledAmount,
+    profitAmount,
     totalPaidAmount,
     remainingAmount,
     totalExpensesAmount,
   } = useMemo(() => {
-    let scheduled = 0;
-    let expenseTotal = 0;
-
-    payments.forEach((p) => {
-      scheduled += Number(p.amount) || 0;
-    });
-
-    expenses.forEach((e) => {
-      expenseTotal += Number(e.amount) || 0;
-    });
-
     const invoiceSummary = calculateProjectInvoiceSummary({
       projectId: project.id,
       totalProjectAmount: effectiveProjectTotal,
@@ -157,13 +150,16 @@ export function MidDataProjectDetailView({
       uploadedInvoices: invoices,
     });
 
+    const expenseTotal = calculateProjectExpensesTotal(project.id, expenses);
+    const profit = calculateProjectProfit(invoiceSummary.totalPaidAmount, expenseTotal);
+
     return {
-      totalScheduledAmount: scheduled,
+      profitAmount: profit,
       totalPaidAmount: invoiceSummary.totalPaidAmount,
       remainingAmount: invoiceSummary.remainingAmount,
       totalExpensesAmount: expenseTotal,
     };
-  }, [payments, expenses, project.id, effectiveProjectTotal, generatedInvoices, invoices]);
+  }, [expenses, project.id, effectiveProjectTotal, generatedInvoices, invoices]);
 
   // Update Total Amount Mutation
   const updateTotalAmountMutation = useMutation({
@@ -594,13 +590,13 @@ export function MidDataProjectDetailView({
 
         <div className="rounded-xl bg-[#0D0D0D] p-3 space-y-0.5 border border-[#252525]">
           <p className="text-[10px] font-medium text-[#BDBDBD] uppercase tracking-wider truncate">
-            Total Scheduled
+            Profit
           </p>
           <p
-            className="text-sm sm:text-base font-semibold text-white truncate"
-            title={formatCurrency(totalScheduledAmount)}
+            className="text-sm sm:text-base font-semibold text-[#FF69B4] truncate"
+            title={formatCurrency(profitAmount)}
           >
-            {formatCurrency(totalScheduledAmount)}
+            {formatCurrency(profitAmount)}
           </p>
         </div>
 
