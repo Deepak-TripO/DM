@@ -465,8 +465,8 @@ export function ProjectLeadCommercialSection({
               <thead className="text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-tertiary)] border-b border-[var(--color-border-light)]">
                 <tr>
                   <th className="px-4 py-2.5 whitespace-nowrap">Company Name</th>
-                  <th className="px-4 py-2.5 whitespace-nowrap">District</th>
                   <th className="px-4 py-2.5 whitespace-nowrap">Mobile Number</th>
+                  <th className="px-4 py-2.5 whitespace-nowrap">District</th>
                   <th className="px-4 py-2.5 whitespace-nowrap">Service</th>
                   <th className="px-4 py-2.5 whitespace-nowrap">Status</th>
                   <th className="px-4 py-2.5 text-right whitespace-nowrap">Actions</th>
@@ -490,12 +490,7 @@ export function ProjectLeadCommercialSection({
                         {entry.company_name}
                       </td>
 
-                      {/* 2. District */}
-                      <td className="px-4 py-2.5 text-[var(--color-text-secondary)] whitespace-nowrap">
-                        {entry.district || '-'}
-                      </td>
-
-                      {/* 3. Mobile Number */}
+                      {/* 2. Mobile Number */}
                       <td
                         className="px-4 py-2.5 whitespace-nowrap"
                         onClick={(e) => e.stopPropagation()}
@@ -514,6 +509,11 @@ export function ProjectLeadCommercialSection({
                             -
                           </span>
                         )}
+                      </td>
+
+                      {/* 3. District */}
+                      <td className="px-4 py-2.5 text-[var(--color-text-secondary)] whitespace-nowrap">
+                        {entry.district || '-'}
                       </td>
 
                       {/* 4. Service */}
