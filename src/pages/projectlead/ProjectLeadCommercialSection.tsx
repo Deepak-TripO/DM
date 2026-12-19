@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useRef, lazy, Suspense } from 'react';
+import { useState, useMemo, useEffect, useRef, Suspense } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   getCommercialProjectLeadEntries,
@@ -33,9 +33,10 @@ import {
   Trash2,
   AlertTriangle,
 } from 'lucide-react';
+import { lazyRetry } from '@/lib/lazyRetry';
 import { toast } from 'sonner';
 
-const CommercialUploadModal = lazy(() =>
+const CommercialUploadModal = lazyRetry(() =>
   import('./CommercialUploadModal').then((m) => ({ default: m.CommercialUploadModal }))
 );
 

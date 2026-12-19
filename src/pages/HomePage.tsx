@@ -1,10 +1,11 @@
-import { useEffect, lazy, Suspense } from 'react';
+import { useEffect, Suspense } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { getActiveTasks } from '@/services/taskService';
+import { lazyRetry } from '@/lib/lazyRetry';
 import { Loader2 } from 'lucide-react';
 
-const FinanceView = lazy(() =>
+const FinanceView = lazyRetry(() =>
   import('@/pages/finance/FinanceView').then((m) => ({ default: m.FinanceView }))
 );
 

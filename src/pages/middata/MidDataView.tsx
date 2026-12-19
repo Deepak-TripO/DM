@@ -1,18 +1,19 @@
-import { useState, useEffect, lazy, Suspense } from 'react';
+import { useState, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import type { TaskItem } from '@/services/taskService';
 import { MidFinanceView } from '@/pages/midfinance/MidFinanceView';
 import { MidDataSidebar, type MidDataSection } from './MidDataSidebar';
 import { MidDataMobileBottomNav } from './MidDataMobileBottomNav';
+import { lazyRetry } from '@/lib/lazyRetry';
 import { Loader2 } from 'lucide-react';
 
-const StudentProjectSection = lazy(() =>
+const StudentProjectSection = lazyRetry(() =>
   import('./StudentProjectSection').then((m) => ({ default: m.StudentProjectSection }))
 );
-const MidDataAdminSection = lazy(() =>
+const MidDataAdminSection = lazyRetry(() =>
   import('./MidDataAdminSection').then((m) => ({ default: m.MidDataAdminSection }))
 );
-const MidDataProjectsSection = lazy(() =>
+const MidDataProjectsSection = lazyRetry(() =>
   import('./MidDataProjectsSection').then((m) => ({ default: m.MidDataProjectsSection }))
 );
 

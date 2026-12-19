@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from 'sonner';
@@ -7,28 +7,8 @@ import { ThemeProvider } from '@/hooks/useTheme';
 import { ProtectedRoute } from '@/features/auth/ProtectedRoute';
 import { AppLayout } from '@/layouts/AppLayout';
 import { OfflineBanner } from '@/components/OfflineBanner';
+import { lazyRetry } from '@/lib/lazyRetry';
 import { Loader2 } from 'lucide-react';
-
-// Helper to automatically recover from stale chunk 404 errors after new Vercel deployments
-function lazyRetry<T extends React.ComponentType<any>>(
-  componentImport: () => Promise<{ default: T }>
-) {
-  return lazy(async () => {
-    const pageHasBeenRefreshed = window.sessionStorage.getItem('page-refreshed-on-chunk-error');
-    try {
-      const component = await componentImport();
-      window.sessionStorage.removeItem('page-refreshed-on-chunk-error');
-      return component;
-    } catch (error) {
-      if (!pageHasBeenRefreshed) {
-        window.sessionStorage.setItem('page-refreshed-on-chunk-error', 'true');
-        window.location.reload();
-        return new Promise<{ default: T }>(() => {});
-      }
-      throw error;
-    }
-  });
-}
 
 // Lazy load pages with automatic retry on 404 chunk error
 const LoginPage = lazyRetry(() => import('@/features/auth/LoginPage'));

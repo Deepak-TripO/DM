@@ -1,4 +1,4 @@
-import { useState, useEffect, lazy, Suspense } from 'react';
+import { useState, useEffect, Suspense } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { getActiveTasks, getTaskById, getTaskFiles } from '@/services/taskService';
@@ -12,32 +12,33 @@ import { isProjectLeadTaskName } from '@/services/projectLeadService';
 import { formatBytes, formatRelativeTime } from '@/utils';
 import { CheckSquare, Grid3X3, List, Eye, Download, MoreVertical, HardDrive, Loader2 } from 'lucide-react';
 import { getSignedUrl } from '@/services/fileService';
+import { lazyRetry } from '@/lib/lazyRetry';
 import { toast } from 'sonner';
 import { useAppLayout } from '@/layouts/AppLayout';
 
 // Lazy-load each task workspace on demand so opening one task never downloads other workspaces
-const FilePreviewModal = lazy(() =>
+const FilePreviewModal = lazyRetry(() =>
   import('@/features/files/preview/FilePreviewModal').then((m) => ({ default: m.FilePreviewModal }))
 );
-const FinanceView = lazy(() =>
+const FinanceView = lazyRetry(() =>
   import('@/pages/finance/FinanceView').then((m) => ({ default: m.FinanceView }))
 );
-const MidFinanceView = lazy(() =>
+const MidFinanceView = lazyRetry(() =>
   import('@/pages/midfinance/MidFinanceView').then((m) => ({ default: m.MidFinanceView }))
 );
-const MidDataView = lazy(() =>
+const MidDataView = lazyRetry(() =>
   import('@/pages/middata/MidDataView').then((m) => ({ default: m.MidDataView }))
 );
-const TripoLeadView = lazy(() =>
+const TripoLeadView = lazyRetry(() =>
   import('@/pages/tripolead/TripoLeadView').then((m) => ({ default: m.TripoLeadView }))
 );
-const FreelanceLeadView = lazy(() =>
+const FreelanceLeadView = lazyRetry(() =>
   import('@/pages/freelancelead/FreelanceLeadView').then((m) => ({ default: m.FreelanceLeadView }))
 );
-const ProofView = lazy(() =>
+const ProofView = lazyRetry(() =>
   import('@/pages/proof/ProofView').then((m) => ({ default: m.ProofView }))
 );
-const ProjectLeadView = lazy(() =>
+const ProjectLeadView = lazyRetry(() =>
   import('@/pages/projectlead/ProjectLeadView').then((m) => ({ default: m.ProjectLeadView }))
 );
 

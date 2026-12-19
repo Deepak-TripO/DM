@@ -5,6 +5,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 import { fileURLToPath, URL } from 'node:url';
 
 export default defineConfig({
+  base: '/',
   plugins: [
     react(),
     tailwindcss(),
@@ -48,10 +49,21 @@ export default defineConfig({
         ],
       },
       workbox: {
-        cacheId: 'dm-pwa-v2',
+        cacheId: 'dm-pwa-v3',
         globPatterns: ['**/*.{js,css,html,ico,png,jpg,jpeg,svg,woff2,json}'],
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/api/, /^\/rest\/v1/, /^\/auth\/v1/, /^\/storage\/v1/],
+        navigateFallbackDenylist: [
+          /^\/api/,
+          /^\/rest\/v1/,
+          /^\/auth\/v1/,
+          /^\/storage\/v1/,
+          /^\/assets\//,
+          /^\/icons\//,
+          /^\/@/,
+          /^\/src\//,
+          /^\/node_modules\//,
+          /\.[^/?]+$/,
+        ],
         cleanupOutdatedCaches: true,
         clientsClaim: true,
         skipWaiting: true,
@@ -89,7 +101,7 @@ export default defineConfig({
         ],
       },
       devOptions: {
-        enabled: true,
+        enabled: false,
         suppressWarnings: true,
       },
     }),
