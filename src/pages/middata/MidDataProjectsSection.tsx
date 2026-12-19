@@ -507,7 +507,7 @@ export function MidDataProjectsSection({ taskId, resetSignal }: MidDataProjectsS
                       <img
                         src={project.company_logo}
                         alt={project.company_name}
-                        className="h-10 w-10 rounded-lg object-cover border border-[#252525] p-0.5 bg-white shrink-0"
+                        className="h-10 w-10 rounded-lg object-contain border border-[#252525] p-0.5 bg-white shrink-0"
                       />
                     ) : (
                       <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#00E5F0]/15 text-[#00E5F0] border border-[#00E5F0]/30 font-semibold text-xs shrink-0">

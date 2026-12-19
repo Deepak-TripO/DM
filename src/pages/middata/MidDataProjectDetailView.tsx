@@ -518,7 +518,7 @@ export function MidDataProjectDetailView({
               <img
                 src={project.company_logo}
                 alt={project.company_name}
-                className="h-9 w-9 rounded-lg object-cover bg-white p-0.5 border border-[#252525] shrink-0"
+                className="h-9 w-9 rounded-lg object-contain bg-white p-0.5 border border-[#252525] shrink-0"
               />
             ) : (
               <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#00E5F0]/15 text-[#00E5F0] border border-[#00E5F0]/30 font-semibold text-xs shrink-0">

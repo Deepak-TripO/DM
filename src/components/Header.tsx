@@ -29,7 +29,7 @@ export function Header({ title, onUploadClick, onLogoClick, sidebarOpen }: Heade
         {/* Mobile logo */}
         <button
           onClick={onLogoClick || (() => navigate('/home'))}
-          className="md:hidden cursor-pointer hover:opacity-85 transition-opacity focus:outline-none flex items-center shrink-0"
+          className="md:hidden cursor-pointer hover:opacity-90 transition-opacity focus-visible:outline-2 focus-visible:outline-[#00E5F0] rounded flex items-center shrink-0"
           aria-label="DM logo"
         >
           <img src="/dm-logo.png" alt="DM Logo" className="h-6 w-auto object-contain" />
@@ -39,7 +39,7 @@ export function Header({ title, onUploadClick, onLogoClick, sidebarOpen }: Heade
         {!sidebarOpen && (
           <button
             onClick={onLogoClick}
-            className="hidden md:flex cursor-pointer hover:opacity-85 transition-opacity focus:outline-none items-center shrink-0"
+            className="hidden md:flex cursor-pointer hover:opacity-90 transition-opacity focus-visible:outline-2 focus-visible:outline-[#00E5F0] rounded items-center shrink-0"
             aria-label="DM logo"
             title={onLogoClick ? 'Toggle navigation sidebar' : 'DM'}
           >

@@ -45,7 +45,7 @@ export function Sidebar({ open, onToggle }: SidebarProps) {
       <div className="flex h-[var(--header-height)] items-center px-4 border-b border-[#252525]">
         <button
           onClick={onToggle}
-          className="cursor-pointer hover:opacity-85 transition-opacity focus:outline-none flex items-center"
+          className="cursor-pointer hover:opacity-90 transition-opacity focus-visible:outline-2 focus-visible:outline-[#00E5F0] rounded flex items-center"
           aria-label="Toggle navigation"
           title="Toggle sidebar"
         >
