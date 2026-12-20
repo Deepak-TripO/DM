@@ -633,7 +633,7 @@ export function MidFinanceView({
         )}
       >
         <Header onLogoClick={handleHeaderLogoClick} sidebarOpen={localSidebarOpen} />
-        <main className="flex-1 min-w-0 space-y-4 p-4 md:p-5 max-w-7xl mx-auto w-full pb-20 lg:pb-6">
+        <main className="flex-1 min-w-0 space-y-3.5 px-2.5 py-3 sm:px-4 sm:py-4 w-full pb-20 lg:pb-6">
           {extraSection ? (
             extraSection
           ) : activeSection === 'project' ? (
@@ -1016,9 +1016,9 @@ export function MidFinanceView({
             <h1 className="text-lg font-semibold tracking-tight text-white">MID Finance</h1>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5 w-full">
             {/* 1. Search Bar */}
-            <div className="relative flex-1 sm:w-56">
+            <div className="relative flex-1 min-w-[200px]">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#BDBDBD]" />
               <input
                 type="text"
@@ -1118,7 +1118,12 @@ export function MidFinanceView({
         )}
 
         {/* MID Finance Table Container */}
-        <div className="rounded-xl bg-[#0D0D0D] border border-[#252525] p-3.5 md:p-4 space-y-3">
+        <div
+          className={cn(
+            'rounded-xl bg-[#0D0D0D] border border-[#252525] w-full min-w-0 overflow-hidden',
+            isLoading || entries.length === 0 ? 'p-3.5 md:p-4' : 'p-2 md:p-0'
+          )}
+        >
           {isLoading ? (
             <div className="flex h-40 w-full items-center justify-center">
               <Loader2 className="h-6 w-6 animate-spin text-[#00E5F0]" />
@@ -1137,18 +1142,18 @@ export function MidFinanceView({
             </div>
           ) : (
             <>
-              {/* Desktop View Table */}
-              <div className="hidden md:block overflow-x-auto rounded-lg border border-[#252525]">
-                <table className="w-full text-left text-xs border-collapse min-w-[700px]">
+              {/* Desktop & Tablet Full-Width Table */}
+              <div className="hidden md:block w-full overflow-x-auto">
+                <table className="w-full min-w-[740px] lg:min-w-full table-fixed text-left text-xs border-collapse">
                   <thead>
                     <tr className="bg-black text-[#BDBDBD] uppercase tracking-wider font-semibold text-[11px] border-b border-[#252525]">
-                      <th className="py-2.5 px-3 w-12 text-center">S.No</th>
-                      <th className="py-2.5 px-3">Date</th>
-                      <th className="py-2.5 px-3">Company Name</th>
+                      <th className="py-2.5 px-2.5 w-12 text-center">S.No</th>
+                      <th className="py-2.5 px-3 w-[104px] lg:w-[116px] whitespace-nowrap">Date</th>
+                      <th className="py-2.5 px-3 w-[155px] lg:w-[20%]">Company Name</th>
                       <th className="py-2.5 px-3">Description</th>
-                      <th className="py-2.5 px-3">Type</th>
-                      <th className="py-2.5 px-3 text-right">Amount</th>
-                      <th className="py-2.5 px-3 w-24 text-center">Action</th>
+                      <th className="py-2.5 px-3 w-[104px] lg:w-[11%] whitespace-nowrap">Type</th>
+                      <th className="py-2.5 px-3 w-[112px] lg:w-[13%] text-right whitespace-nowrap">Amount</th>
+                      <th className="py-2.5 px-2.5 w-[100px] text-center whitespace-nowrap">Action</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#252525] text-white">
@@ -1156,17 +1161,17 @@ export function MidFinanceView({
                       const displayPerson = entry.person === 'Deepak' ? 'Incoming' : entry.person === 'Elumugam' ? 'Outgoing' : (entry.person || 'Incoming');
                       const displayCompanyName = resolveFinanceCompanyName(entry, displayPerson);
                       return (
-                        <tr key={entry.id} className="transition-colors hover:bg-black/60">
-                          <td className="py-2.5 px-3 text-center text-[#BDBDBD]">
+                        <tr key={entry.id} className="transition-colors hover:bg-black/60 align-middle">
+                          <td className="py-2.5 px-2.5 text-center text-[#BDBDBD]">
                             {idx + 1}
                           </td>
                           <td className="py-2.5 px-3 whitespace-nowrap text-[#BDBDBD]">
                             {formatDateString(entry.date)}
                           </td>
-                          <td className="py-2.5 px-3 font-medium text-xs text-white">
+                          <td className="py-2.5 px-3 font-medium text-xs text-white break-words">
                             {displayCompanyName}
                           </td>
-                          <td className="py-2.5 px-3 max-w-xs truncate text-[#BDBDBD]">
+                          <td className="py-2.5 px-3 text-[#BDBDBD] break-words">
                             {entry.description || '--'}
                           </td>
                           <td className="py-2.5 px-3 whitespace-nowrap font-medium">
@@ -1184,7 +1189,7 @@ export function MidFinanceView({
                           <td className="py-2.5 px-3 text-right font-semibold text-xs text-[#00E5F0] whitespace-nowrap">
                             {formatCurrency(Number(entry.amount))}
                           </td>
-                          <td className="py-2 px-3 text-center whitespace-nowrap">
+                          <td className="py-2 px-2.5 text-center whitespace-nowrap">
                             <div className="flex items-center justify-center gap-1">
                               {enableOutgoingCompanyName && (
                                 <button
@@ -1233,7 +1238,7 @@ export function MidFinanceView({
               </div>
 
               {/* Mobile View Cards List (< md) */}
-              <div className="block md:hidden space-y-2 max-h-[60vh] overflow-y-auto pr-0.5">
+              <div className="block md:hidden w-full min-w-0 space-y-2 max-h-[65vh] overflow-y-auto">
                 {entries.map((entry) => {
                   const displayPerson = entry.person === 'Deepak' ? 'Incoming' : entry.person === 'Elumugam' ? 'Outgoing' : (entry.person || 'Incoming');
                   const displayCompanyName = resolveFinanceCompanyName(entry, displayPerson);
@@ -1280,7 +1285,7 @@ export function MidFinanceView({
 
                       {/* 2. Company Name */}
                       {displayCompanyName !== '—' && (
-                        <div className="font-semibold text-xs text-white">
+                        <div className="font-semibold text-xs text-white break-words">
                           {displayCompanyName}
                         </div>
                       )}
@@ -1291,9 +1296,9 @@ export function MidFinanceView({
                       </div>
 
                       {/* 4. Type & Description */}
-                      <div className="flex items-center justify-between text-[11px] text-[#BDBDBD] pt-1 border-t border-[#252525]">
+                      <div className="flex items-center justify-between gap-2 text-[11px] text-[#BDBDBD] pt-1 border-t border-[#252525]">
                         <span className={cn(
-                          "inline-block rounded px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider",
+                          "inline-block shrink-0 rounded px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider",
                           displayPerson === 'Incoming'
                             ? "bg-emerald-500/15 text-emerald-400"
                             : displayPerson === 'Outgoing'
@@ -1303,7 +1308,7 @@ export function MidFinanceView({
                           {displayPerson}
                         </span>
                         {entry.description && (
-                          <span className="text-[10px] text-[#BDBDBD] truncate max-w-[150px]">
+                          <span className="text-[10px] text-[#BDBDBD] truncate min-w-0 flex-1 text-right">
                             {entry.description}
                           </span>
                         )}

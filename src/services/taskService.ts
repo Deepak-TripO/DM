@@ -86,6 +86,13 @@ export async function checkIsAdminUser(userId: string, email?: string): Promise<
   return false;
 }
 
+function isMidFinanceTaskName(name?: string | null): boolean {
+  if (!name) return false;
+  const normalized = name.trim().toLowerCase();
+  const compact = normalized.replace(/\s+/g, '');
+  return compact === 'midfinance' || normalized === 'mid finance' || normalized === 'mid';
+}
+
 export async function getActiveTasks(): Promise<TaskItem[]> {
   const user = await getSessionUser();
   if (!user) return [];
@@ -108,24 +115,9 @@ export async function getActiveTasks(): Promise<TaskItem[]> {
   }
 
   const rawTasks = (data || []).filter(
-    (item: any) => item.name.trim().toLowerCase() !== 'photos'
+    (item: any) =>
+      item.name.trim().toLowerCase() !== 'photos' && !isMidFinanceTaskName(item.name)
   );
-
-  const hasMidFinance = rawTasks.some(
-    (t: any) =>
-      t.name.trim().toLowerCase().replace(/\s+/g, '') === 'midfinance' ||
-      t.name.trim().toLowerCase() === 'mid finance'
-  );
-
-  if (!hasMidFinance) {
-    rawTasks.push({
-      id: 'mid-finance',
-      name: 'MID Finance',
-      owner_id: user.id,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    });
-  }
 
   if (isAdmin) {
     return rawTasks as TaskItem[];
@@ -157,44 +149,7 @@ export async function getTaskById(taskId: string): Promise<TaskItem | null> {
   const isAdmin = await checkIsAdminUser(user.id, user.email);
 
   if (taskId === 'mid-finance' || taskId === 'midfinance') {
-    try {
-      const { data: existingMid } = await supabase
-        .from('folders')
-        .select('id, name, owner_id, created_at, updated_at')
-        .ilike('name', '%mid%finance%')
-        .is('parent_id', null)
-        .is('deleted_at', null)
-        .maybeSingle();
-
-      if (existingMid) {
-        if (isAdmin) {
-          return existingMid as TaskItem;
-        }
-        const { data: accessRows, error: accessErr } = await supabase
-          .from('task_access')
-          .select('id, task_id')
-          .eq('user_id', user.id);
-
-        if (!accessErr && accessRows && accessRows.some((a: any) => a.task_id === existingMid.id)) {
-          return existingMid as TaskItem;
-        }
-        return null;
-      }
-    } catch {
-      // ignore
-    }
-
-    if (!isAdmin) {
-      return null;
-    }
-
-    return {
-      id: 'mid-finance',
-      name: 'MID Finance',
-      owner_id: user.id,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    };
+    return null;
   }
 
   const { data, error } = await supabase
@@ -204,7 +159,7 @@ export async function getTaskById(taskId: string): Promise<TaskItem | null> {
     .is('deleted_at', null)
     .maybeSingle();
 
-  if (error || !data) return null;
+  if (error || !data || isMidFinanceTaskName(data.name)) return null;
 
   if (isAdmin) {
     return data as TaskItem;

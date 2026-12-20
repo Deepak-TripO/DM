@@ -23,9 +23,6 @@ const FilePreviewModal = lazyRetry(() =>
 const FinanceView = lazyRetry(() =>
   import('@/pages/finance/FinanceView').then((m) => ({ default: m.FinanceView }))
 );
-const MidFinanceView = lazyRetry(() =>
-  import('@/pages/midfinance/MidFinanceView').then((m) => ({ default: m.MidFinanceView }))
-);
 const MidDataView = lazyRetry(() =>
   import('@/pages/middata/MidDataView').then((m) => ({ default: m.MidDataView }))
 );
@@ -72,11 +69,6 @@ export default function TasksPage() {
   });
 
   const isFinanceTask = !!selectedTask && selectedTask.name.trim().toLowerCase() === 'finance';
-  const isMidFinanceTask = !!selectedTask && (
-    selectedTask.name.trim().toLowerCase().replace(/\s+/g, '') === 'midfinance' ||
-    selectedTask.name.trim().toLowerCase() === 'mid finance' ||
-    selectedTask.name.trim().toLowerCase() === 'mid'
-  );
   const isMidDataTask = !!selectedTask && (
     selectedTask.name.trim().toLowerCase().replace(/\s+/g, '') === 'middata' ||
     selectedTask.name.trim().toLowerCase() === 'mid data'
@@ -100,7 +92,6 @@ export default function TasksPage() {
       isTripoLeadTask ||
       isFreelanceLeadTask ||
       isProofTask ||
-      isMidFinanceTask ||
       isMidDataTask ||
       isProjectLeadTask
     ) {
@@ -115,7 +106,6 @@ export default function TasksPage() {
     isTripoLeadTask,
     isFreelanceLeadTask,
     isProofTask,
-    isMidFinanceTask,
     isMidDataTask,
     isProjectLeadTask,
     setHideSidebarOverride,
@@ -128,7 +118,6 @@ export default function TasksPage() {
       !!taskId &&
       !!selectedTask &&
       !isFinanceTask &&
-      !isMidFinanceTask &&
       !isMidDataTask &&
       !isTripoLeadTask &&
       !isFreelanceLeadTask &&
@@ -154,14 +143,6 @@ export default function TasksPage() {
     return (
       <Suspense fallback={<TaskWorkspaceFallback />}>
         <FinanceView task={selectedTask} />
-      </Suspense>
-    );
-  }
-
-  if (selectedTask && isMidFinanceTask) {
-    return (
-      <Suspense fallback={<TaskWorkspaceFallback />}>
-        <MidFinanceView task={selectedTask} />
       </Suspense>
     );
   }
@@ -229,10 +210,6 @@ export default function TasksPage() {
           ) : isFinanceTask ? (
             <Suspense fallback={<TaskWorkspaceFallback />}>
               <FinanceView task={selectedTask} />
-            </Suspense>
-          ) : isMidFinanceTask ? (
-            <Suspense fallback={<TaskWorkspaceFallback />}>
-              <MidFinanceView task={selectedTask} />
             </Suspense>
           ) : (
             <div className="space-y-4">

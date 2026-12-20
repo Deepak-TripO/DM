@@ -573,9 +573,9 @@ export function FinanceView({ task }: FinanceViewProps) {
   const splitAmountHalf = numAmount / 2;
 
   return (
-    <div className="flex flex-col min-h-screen w-full">
+    <div className="flex flex-col min-h-screen w-full min-w-0">
       <Header onLogoClick={hasSidebar ? toggleSidebar : undefined} sidebarOpen={sidebarOpen} />
-      <div className="flex-1 space-y-4 p-3.5 md:p-5 max-w-7xl mx-auto w-full">
+      <div className="flex-1 min-w-0 space-y-3.5 px-2.5 py-3 sm:px-4 sm:py-4 w-full">
       {/* Mobile-Only Header & Controls (< md) */}
       <div className="block md:hidden space-y-2.5">
         <h1 className="text-base font-semibold tracking-tight text-[var(--color-text-primary)]">
@@ -684,8 +684,8 @@ export function FinanceView({ task }: FinanceViewProps) {
       <div className="hidden md:flex flex-col gap-3">
         <h1 className="text-lg font-semibold tracking-tight text-[var(--color-text-primary)]">Finance</h1>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="relative flex-1 sm:w-56">
+        <div className="flex flex-wrap items-center gap-2.5 w-full">
+          <div className="relative flex-1 min-w-[200px]">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--color-text-tertiary)]" />
             <input
               type="text"
@@ -821,7 +821,12 @@ export function FinanceView({ task }: FinanceViewProps) {
       )}
 
       {/* Finance Table Container */}
-      <div className="neu-table-container p-3 md:p-4 space-y-3">
+      <div
+        className={cn(
+          'neu-table-container w-full min-w-0',
+          isLoading || entries.length === 0 ? 'p-3 md:p-4' : 'p-2.5 md:p-0'
+        )}
+      >
         {isLoading ? (
           <div className="flex h-40 w-full items-center justify-center">
             <Loader2 className="h-6 w-6 animate-spin text-[var(--color-primary)]" />
@@ -843,48 +848,48 @@ export function FinanceView({ task }: FinanceViewProps) {
           </div>
         ) : (
           <>
-            {/* Desktop View Table */}
-            <div className="hidden md:block overflow-x-auto">
-              <table className="w-full text-left text-xs neu-table border-collapse min-w-[700px]">
+            {/* Desktop & Tablet Full-Width Table */}
+            <div className="hidden md:block w-full overflow-x-auto">
+              <table className="w-full min-w-[780px] lg:min-w-full table-fixed text-left text-xs neu-table border-collapse">
                 <thead>
                   <tr className="text-[var(--color-text-tertiary)] uppercase tracking-wider font-semibold text-[11px] border-b border-[var(--color-border-light)]">
-                    <th className="py-2.5 px-3 w-12 text-center">S.No</th>
-                    <th className="py-2.5 px-3">Date</th>
-                    <th className="py-2.5 px-3">Item</th>
-                    <th className="py-2.5 px-3">Category</th>
+                    <th className="py-2.5 px-2.5 w-12 text-center">S.No</th>
+                    <th className="py-2.5 px-3 w-[104px] lg:w-[118px] whitespace-nowrap">Date</th>
+                    <th className="py-2.5 px-3 w-[130px] lg:w-[16%]">Item</th>
+                    <th className="py-2.5 px-3 w-[112px] lg:w-[12%]">Category</th>
                     <th className="py-2.5 px-3">Description</th>
-                    <th className="py-2.5 px-3">Person</th>
-                    <th className="py-2.5 px-3 text-right">Amount</th>
-                    <th className="py-2.5 px-3 w-24 text-center">Action</th>
+                    <th className="py-2.5 px-3 w-[124px] lg:w-[14%]">Person</th>
+                    <th className="py-2.5 px-3 w-[108px] lg:w-[12%] text-right whitespace-nowrap">Amount</th>
+                    <th className="py-2.5 px-2.5 w-[88px] text-center whitespace-nowrap">Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--color-border-light)] text-[var(--color-text-primary)]">
                   {entries.map((entry, idx) => (
-                    <tr key={entry.id} className="transition-colors">
-                      <td className="py-2.5 px-3 text-center text-[var(--color-text-tertiary)]">
+                    <tr key={entry.id} className="transition-colors align-middle">
+                      <td className="py-2.5 px-2.5 text-center text-[var(--color-text-tertiary)]">
                         {idx + 1}
                       </td>
                       <td className="py-2.5 px-3 whitespace-nowrap text-[var(--color-text-secondary)]">
                         {formatDateString(entry.date)}
                       </td>
-                      <td className="py-2.5 px-3 font-medium text-[var(--color-text-primary)]">
+                      <td className="py-2.5 px-3 font-medium text-[var(--color-text-primary)] break-words">
                         {entry.item}
                       </td>
                       <td className="py-2.5 px-3 whitespace-nowrap">
-                        <span className="inline-block rounded-md neu-badge text-[11px] font-medium text-[var(--color-primary)]">
+                        <span className="inline-block max-w-full truncate rounded-md neu-badge text-[11px] font-medium text-[var(--color-primary)]">
                           {entry.category}
                         </span>
                       </td>
-                      <td className="py-2.5 px-3 max-w-xs truncate text-[var(--color-text-secondary)]">
+                      <td className="py-2.5 px-3 text-[var(--color-text-secondary)] break-words">
                         {entry.description || '--'}
                       </td>
-                      <td className="py-2.5 px-3 text-[var(--color-text-primary)]">
+                      <td className="py-2.5 px-3 text-[var(--color-text-primary)] break-words">
                         {entry.person}
                       </td>
                       <td className="py-2.5 px-3 text-right font-semibold text-[var(--color-primary)] whitespace-nowrap">
                         {formatCurrency(Number(entry.amount))}
                       </td>
-                      <td className="py-2 px-3 text-center whitespace-nowrap">
+                      <td className="py-2 px-2.5 text-center whitespace-nowrap">
                         {(!entry.created_by || entry.created_by === user?.id || isAdmin) ? (
                           <div className="flex items-center justify-center gap-1.5">
                             <button
@@ -918,7 +923,7 @@ export function FinanceView({ task }: FinanceViewProps) {
             </div>
 
             {/* Mobile View Cards List */}
-            <div className="block md:hidden space-y-2 max-h-[60vh] overflow-y-auto pr-0.5">
+            <div className="block md:hidden w-full min-w-0 space-y-2 max-h-[60vh] overflow-y-auto">
               {entries.map((entry) => (
                 <div
                   key={entry.id}
@@ -958,7 +963,7 @@ export function FinanceView({ task }: FinanceViewProps) {
                     </div>
                   </div>
 
-                  <div className="font-semibold text-xs text-[var(--color-text-primary)]">
+                  <div className="font-semibold text-xs text-[var(--color-text-primary)] break-words">
                     {entry.item}
                   </div>
 

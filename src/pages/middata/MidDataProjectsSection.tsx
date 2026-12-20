@@ -435,9 +435,9 @@ export function MidDataProjectsSection({ taskId, resetSignal }: MidDataProjectsS
   }
 
   return (
-    <div className="space-y-4">
+    <div className="w-full min-w-0 space-y-4">
       {/* Top Header & Action Bar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 w-full">
         <h1 className="text-lg font-semibold tracking-tight text-white">
           Projects
         </h1>
@@ -456,7 +456,7 @@ export function MidDataProjectsSection({ taskId, resetSignal }: MidDataProjectsS
       </div>
 
       {/* Search Bar */}
-      <div className="relative max-w-md">
+      <div className="relative w-full sm:max-w-md">
         <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#BDBDBD]" />
         <input
           type="text"
@@ -491,7 +491,7 @@ export function MidDataProjectsSection({ taskId, resetSignal }: MidDataProjectsS
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4 w-full">
           {projects.map((project) => {
             const projectStatus = normalizeProjectStatus(project.status);
             return (

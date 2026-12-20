@@ -638,7 +638,7 @@ export function MidDataProjectDetailView({
   const totalInvoicesCount = invoices.length + generatedInvoices.length;
 
   return (
-    <div className="space-y-4">
+    <div className="w-full min-w-0 space-y-4">
       {/* Top Breadcrumb, Project Info & Opened-Folder Status Control */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-[#252525]">
         <div className="flex items-start sm:items-center gap-2.5 min-w-0">
@@ -904,7 +904,7 @@ export function MidDataProjectDetailView({
 
       {/* SECTION B: PAYMENT SCHEDULE */}
       {(activeTab === 'overview' || activeTab === 'payments') && (
-        <div className="rounded-xl bg-[#0D0D0D] border border-[#252525] p-4 space-y-3">
+        <div className="rounded-xl bg-[#0D0D0D] border border-[#252525] p-2.5 sm:p-4 space-y-3 w-full min-w-0">
           <div className="flex items-center justify-between border-b border-[#252525] pb-2.5">
             <h3 className="text-sm font-semibold text-white">
               Payment Schedule
@@ -929,23 +929,23 @@ export function MidDataProjectDetailView({
               No payment schedule milestones added yet. Click &ldquo;Add Schedule&rdquo; to plan project payments.
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-lg border border-[#252525]">
-              <table className="w-full text-left text-xs border-collapse min-w-[650px]">
+            <div className="overflow-x-auto rounded-lg border border-[#252525] w-full">
+              <table className="w-full min-w-[720px] lg:min-w-full table-fixed text-left text-xs border-collapse">
                 <thead>
                   <tr className="bg-black text-[#BDBDBD] uppercase tracking-wider font-semibold text-[11px] border-b border-[#252525]">
-                    <th className="py-2.5 px-3">Title / Milestone</th>
-                    <th className="py-2.5 px-3">Scheduled Date</th>
-                    <th className="py-2.5 px-3">Status</th>
-                    <th className="py-2.5 px-3">Payment Method</th>
+                    <th className="py-2.5 px-3 w-[155px] lg:w-[20%]">Title / Milestone</th>
+                    <th className="py-2.5 px-3 w-[104px] lg:w-[118px] whitespace-nowrap">Scheduled Date</th>
+                    <th className="py-2.5 px-3 w-[100px] lg:w-[11%] whitespace-nowrap">Status</th>
+                    <th className="py-2.5 px-3 w-[120px] lg:w-[13%] whitespace-nowrap">Payment Method</th>
                     <th className="py-2.5 px-3">Notes</th>
-                    <th className="py-2.5 px-3 text-right">Amount</th>
-                    <th className="py-2.5 px-3 text-center w-20">Actions</th>
+                    <th className="py-2.5 px-3 w-[108px] lg:w-[12%] text-right whitespace-nowrap">Amount</th>
+                    <th className="py-2.5 px-2.5 text-center w-20 whitespace-nowrap">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#252525] text-white">
                   {payments.map((p) => (
-                    <tr key={p.id} className="transition-colors hover:bg-black/60">
-                      <td className="py-2.5 px-3 font-medium text-xs text-white">
+                    <tr key={p.id} className="transition-colors hover:bg-black/60 align-middle">
+                      <td className="py-2.5 px-3 font-medium text-xs text-white break-words">
                         {p.title}
                       </td>
                       <td className="py-2.5 px-3 whitespace-nowrap text-[#BDBDBD]">
@@ -979,7 +979,7 @@ export function MidDataProjectDetailView({
                           <span className="text-[#BDBDBD]">—</span>
                         )}
                       </td>
-                      <td className="py-2.5 px-3 text-[#BDBDBD] max-w-xs truncate">
+                      <td className="py-2.5 px-3 text-[#BDBDBD] break-words">
                         {p.notes || '—'}
                       </td>
                       <td className="py-2.5 px-3 text-right font-semibold text-xs text-white whitespace-nowrap">
@@ -1027,10 +1027,10 @@ export function MidDataProjectDetailView({
       )}
 
       {/* SECTION C & D: DOCUMENTS & INVOICES */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4 w-full min-w-0">
         {/* SECTION C: UPLOAD DOCUMENTS */}
         {(activeTab === 'overview' || activeTab === 'documents') && (
-          <div className="rounded-xl bg-[#0D0D0D] border border-[#252525] p-4 space-y-3">
+          <div className="rounded-xl bg-[#0D0D0D] border border-[#252525] p-2.5 sm:p-4 space-y-3 min-w-0">
             <div className="flex items-center justify-between border-b border-[#252525] pb-2.5">
               <h3 className="text-sm font-semibold text-white">
                 Project Documents
@@ -1109,7 +1109,7 @@ export function MidDataProjectDetailView({
 
         {/* SECTION D: PROJECT INVOICES (Admin-generated for this project + uploaded invoices) */}
         {(activeTab === 'overview' || activeTab === 'invoices') && (
-          <div className="rounded-xl bg-[#0D0D0D] border border-[#252525] p-4 space-y-3">
+          <div className="rounded-xl bg-[#0D0D0D] border border-[#252525] p-2.5 sm:p-4 space-y-3 min-w-0">
             <div className="flex items-center justify-between border-b border-[#252525] pb-2.5">
               <h3 className="text-sm font-semibold text-white">
                 Invoices
@@ -1226,7 +1226,7 @@ export function MidDataProjectDetailView({
 
       {/* SECTION E: EXPENSE BREAKDOWN */}
       {(activeTab === 'overview' || activeTab === 'expenses') && (
-        <div className="rounded-xl bg-[#0D0D0D] border border-[#252525] p-4 space-y-3">
+        <div className="rounded-xl bg-[#0D0D0D] border border-[#252525] p-2.5 sm:p-4 space-y-3 w-full min-w-0">
           <div className="flex items-center justify-between border-b border-[#252525] pb-2.5">
             <h3 className="text-sm font-semibold text-white">
               Expense Breakdown
@@ -1251,28 +1251,28 @@ export function MidDataProjectDetailView({
               No expenses recorded for this project yet. Click &ldquo;Add Expense&rdquo; to track project expenditures.
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-lg border border-[#252525]">
-              <table className="w-full text-left text-xs border-collapse min-w-[650px]">
+            <div className="overflow-x-auto rounded-lg border border-[#252525] w-full">
+              <table className="w-full min-w-[680px] lg:min-w-full table-fixed text-left text-xs border-collapse">
                 <thead>
                   <tr className="bg-black text-[#BDBDBD] uppercase tracking-wider font-semibold text-[11px] border-b border-[#252525]">
-                    <th className="py-2.5 px-3">Title / Item</th>
-                    <th className="py-2.5 px-3">Date</th>
+                    <th className="py-2.5 px-3 w-[165px] lg:w-[22%]">Title / Item</th>
+                    <th className="py-2.5 px-3 w-[104px] lg:w-[118px] whitespace-nowrap">Date</th>
                     <th className="py-2.5 px-3">Notes</th>
-                    <th className="py-2.5 px-3">Receipt</th>
-                    <th className="py-2.5 px-3 text-right">Amount</th>
-                    <th className="py-2.5 px-3 text-center w-20">Actions</th>
+                    <th className="py-2.5 px-3 w-[125px] lg:w-[14%] whitespace-nowrap">Receipt</th>
+                    <th className="py-2.5 px-3 w-[108px] lg:w-[12%] text-right whitespace-nowrap">Amount</th>
+                    <th className="py-2.5 px-2.5 text-center w-20 whitespace-nowrap">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#252525] text-white">
                   {expenses.map((e) => (
-                    <tr key={e.id} className="transition-colors hover:bg-black/60">
-                      <td className="py-2.5 px-3 font-medium text-xs text-white">
+                    <tr key={e.id} className="transition-colors hover:bg-black/60 align-middle">
+                      <td className="py-2.5 px-3 font-medium text-xs text-white break-words">
                         {e.title}
                       </td>
                       <td className="py-2.5 px-3 whitespace-nowrap text-[#BDBDBD]">
                         {formatDate(e.date)}
                       </td>
-                      <td className="py-2.5 px-3 text-[#BDBDBD] max-w-xs truncate">
+                      <td className="py-2.5 px-3 text-[#BDBDBD] break-words">
                         {e.description || '—'}
                       </td>
                       <td className="py-2.5 px-3 whitespace-nowrap">

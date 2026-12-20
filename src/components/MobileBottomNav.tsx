@@ -34,11 +34,6 @@ export function MobileBottomNav() {
     currentTask.name.trim().toLowerCase().replace(/\s+/g, '').includes('freelancelead') ||
     currentTask.name.trim().toLowerCase().includes('freelance')
   );
-  const isMidFinanceTask = taskId === 'mid-finance' || (!!currentTask && (
-    currentTask.name.trim().toLowerCase().replace(/\s+/g, '') === 'midfinance' ||
-    currentTask.name.trim().toLowerCase() === 'mid finance' ||
-    currentTask.name.trim().toLowerCase() === 'mid'
-  ));
   const isMidDataTask = !!currentTask && (
     currentTask.name.trim().toLowerCase().replace(/\s+/g, '') === 'middata' ||
     currentTask.name.trim().toLowerCase() === 'mid data'
@@ -52,7 +47,6 @@ export function MobileBottomNav() {
     isProjectLeadRoute ||
     isTripoLeadTask ||
     isFreelanceLeadTask ||
-    isMidFinanceTask ||
     isMidDataTask ||
     isProjectLeadTask
   ) {

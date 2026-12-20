@@ -618,7 +618,7 @@ export function MidDataAdminSection({ taskId, resetSignal }: MidDataAdminSection
   // =====================================
   if (adminView === 'menu') {
     return (
-      <div className="space-y-4">
+      <div className="w-full min-w-0 space-y-4">
         <h1 className="text-lg font-semibold tracking-tight text-white">
           Admin
         </h1>
@@ -662,7 +662,7 @@ export function MidDataAdminSection({ taskId, resetSignal }: MidDataAdminSection
     projectType === 'student_project' ? loadingStudentProjects : loadingProjects;
 
   return (
-    <div className="space-y-4">
+    <div className="w-full min-w-0 space-y-4">
       {/* Breadcrumb Header + Two Main Options (Entry & Template) */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#252525]">
         <div className="flex items-center gap-2.5">
@@ -723,7 +723,7 @@ export function MidDataAdminSection({ taskId, resetSignal }: MidDataAdminSection
         <div className="space-y-4">
           <div
             ref={entryFormRef}
-            className="rounded-xl bg-[#0D0D0D] p-4 sm:p-5 border border-[#252525] space-y-4"
+            className="rounded-xl bg-[#0D0D0D] p-3 sm:p-4 lg:p-5 border border-[#252525] space-y-4 w-full min-w-0"
           >
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#252525] pb-2.5">
               <div className="flex items-center gap-2">
@@ -1138,7 +1138,7 @@ export function MidDataAdminSection({ taskId, resetSignal }: MidDataAdminSection
           </div>
 
           {/* Saved Generated Invoices List */}
-          <div className="rounded-xl bg-[#0D0D0D] border border-[#252525] p-4 sm:p-5 space-y-3">
+          <div className="rounded-xl bg-[#0D0D0D] border border-[#252525] p-2.5 sm:p-4 lg:p-5 space-y-3 w-full min-w-0">
             <div className="flex items-center justify-between border-b border-[#252525] pb-2.5">
               <h2 className="text-sm font-semibold text-white">
                 Saved Invoices ({savedInvoices.length})
@@ -1154,18 +1154,18 @@ export function MidDataAdminSection({ taskId, resetSignal }: MidDataAdminSection
                 No invoices generated yet. Fill the Entry form above and click Save Invoice.
               </div>
             ) : (
-              <div className="overflow-x-auto rounded-lg border border-[#252525]">
-                <table className="w-full text-left text-xs border-collapse min-w-[720px]">
+              <div className="overflow-x-auto rounded-lg border border-[#252525] w-full">
+                <table className="w-full min-w-[780px] lg:min-w-full table-fixed text-left text-xs border-collapse">
                   <thead>
                     <tr className="bg-black text-[11px] font-semibold uppercase tracking-wider text-[#BDBDBD] border-b border-[#252525]">
-                      <th className="py-2.5 px-3">Invoice No.</th>
-                      <th className="py-2.5 px-3">Date</th>
-                      <th className="py-2.5 px-3">Project Type</th>
-                      <th className="py-2.5 px-3">Stored Project</th>
+                      <th className="py-2.5 px-3 w-[112px] lg:w-[11%] whitespace-nowrap">Invoice No.</th>
+                      <th className="py-2.5 px-3 w-[96px] lg:w-[104px] whitespace-nowrap">Date</th>
+                      <th className="py-2.5 px-3 w-[118px] lg:w-[12%] whitespace-nowrap">Project Type</th>
+                      <th className="py-2.5 px-3 w-[155px] lg:w-[18%]">Stored Project</th>
                       <th className="py-2.5 px-3">Item Name</th>
-                      <th className="py-2.5 px-3">Payment</th>
-                      <th className="py-2.5 px-3 text-right">Amount</th>
-                      <th className="py-2.5 px-3 text-center">Actions</th>
+                      <th className="py-2.5 px-3 w-[106px] lg:w-[11%] whitespace-nowrap">Payment</th>
+                      <th className="py-2.5 px-3 w-[104px] lg:w-[11%] text-right whitespace-nowrap">Amount</th>
+                      <th className="py-2.5 px-2.5 w-[96px] text-center whitespace-nowrap">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#252525] text-white">
@@ -1175,7 +1175,7 @@ export function MidDataAdminSection({ taskId, resetSignal }: MidDataAdminSection
                           ? inv.payment_method_custom
                           : inv.payment_method;
                       return (
-                        <tr key={inv.id} className="hover:bg-black/60 transition-colors">
+                        <tr key={inv.id} className="hover:bg-black/60 transition-colors align-middle">
                           <td className="py-2.5 px-3 font-semibold text-[#00E5F0] whitespace-nowrap">
                             {inv.invoice_number}
                           </td>
@@ -1194,13 +1194,13 @@ export function MidDataAdminSection({ taskId, resetSignal }: MidDataAdminSection
                               {inv.project_type === 'student_project' ? 'Student Project' : 'Project'}
                             </span>
                           </td>
-                          <td className="py-2.5 px-3 font-medium text-white max-w-[180px] truncate">
+                          <td className="py-2.5 px-3 font-medium text-white break-words">
                             {inv.project_snapshot?.primary_name}
                             {inv.project_snapshot?.secondary_name
                               ? ` · ${inv.project_snapshot.secondary_name}`
                               : ''}
                           </td>
-                          <td className="py-2.5 px-3 text-[#BDBDBD] max-w-[200px] truncate">
+                          <td className="py-2.5 px-3 text-[#BDBDBD] break-words">
                             {inv.item_name}
                             {inv.items && inv.items.length > 1 && (
                               <span className="ml-1.5 inline-flex items-center rounded bg-[#00E5F0]/15 px-1.5 py-0.5 text-[10px] font-semibold text-[#00E5F0]">
