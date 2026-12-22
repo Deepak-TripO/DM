@@ -17,6 +17,7 @@ import {
   calculateFinanceExpenseSummary,
 } from '@/services/financeService';
 import type { FinanceEntry } from '@/services/financeService';
+import { getActiveTasks } from '@/services/taskService';
 import type { TaskItem } from '@/services/taskService';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useAdmin } from '@/hooks/useAdmin';
@@ -49,6 +50,7 @@ import {
   Eye,
   X,
   Mail,
+  ArrowRightLeft,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -69,6 +71,33 @@ export function FinanceView({ task }: FinanceViewProps) {
   const { sidebarOpen, toggleSidebar, hasSidebar } = useAppLayout();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+
+  const [navigatingToMid, setNavigatingToMid] = useState(false);
+
+  const handleNavigateFinanceToMid = async () => {
+    if (navigatingToMid) return;
+    setNavigatingToMid(true);
+    try {
+      const tasks = await queryClient.fetchQuery({
+        queryKey: ['activeTasks'],
+        queryFn: getActiveTasks,
+        staleTime: 1000 * 60,
+      });
+      const midTask = tasks.find((t) => {
+        const lower = t.name.trim().toLowerCase();
+        return lower.replace(/\s+/g, '') === 'middata' || lower === 'mid data';
+      });
+      if (!midTask) {
+        toast.error('MID DATA task is not available for your account.');
+        return;
+      }
+      navigate(`/tasks/${midTask.id}?section=finance`);
+    } catch {
+      toast.error('Unable to open MID DATA Finance section.');
+    } finally {
+      setNavigatingToMid(false);
+    }
+  };
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
@@ -586,9 +615,22 @@ export function FinanceView({ task }: FinanceViewProps) {
       <div className="flex-1 min-w-0 space-y-3.5 px-2.5 py-3 sm:px-4 sm:py-4 w-full">
       {/* Mobile-Only Header & Controls (< md) */}
       <div className="block md:hidden space-y-2.5">
-        <h1 className="text-base font-semibold tracking-tight text-[var(--color-text-primary)]">
-          Finance
-        </h1>
+        <div className="flex items-center justify-between gap-2">
+          <h1 className="text-base font-semibold tracking-tight text-[var(--color-text-primary)]">
+            Finance
+          </h1>
+
+          <button
+            type="button"
+            onClick={handleNavigateFinanceToMid}
+            disabled={navigatingToMid}
+            className="flex items-center gap-1.5 rounded-lg bg-black border border-[#00E5F0] text-[#00E5F0] hover:bg-[#00E5F0]/10 px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer shrink-0 disabled:opacity-60"
+            title="Switch to MID DATA Finance section"
+          >
+            <ArrowRightLeft className="h-3.5 w-3.5" />
+            <span>Finance to MID</span>
+          </button>
+        </div>
 
         {/* Row 1: Search Bar (flex: 1) + More (⋮) */}
         <div className="flex items-center gap-2 w-full">
@@ -704,7 +746,20 @@ export function FinanceView({ task }: FinanceViewProps) {
 
       {/* Desktop-Only Header & Top Controls */}
       <div className="hidden md:flex flex-col gap-3">
-        <h1 className="text-lg font-semibold tracking-tight text-[var(--color-text-primary)]">Finance</h1>
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="text-lg font-semibold tracking-tight text-[var(--color-text-primary)]">Finance</h1>
+
+          <button
+            type="button"
+            onClick={handleNavigateFinanceToMid}
+            disabled={navigatingToMid}
+            className="flex items-center gap-1.5 rounded-lg bg-black border border-[#00E5F0] text-[#00E5F0] hover:bg-[#00E5F0]/10 px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer shrink-0 disabled:opacity-60"
+            title="Switch to MID DATA Finance section"
+          >
+            <ArrowRightLeft className="h-3.5 w-3.5" />
+            <span>Finance to MID</span>
+          </button>
+        </div>
 
         <div className="flex flex-wrap items-center gap-2.5 w-full">
           <div className="relative flex-1 min-w-[200px]">

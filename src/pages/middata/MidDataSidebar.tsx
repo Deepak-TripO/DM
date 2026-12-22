@@ -1,13 +1,18 @@
 import { cn } from '@/lib/utils';
 import {
-  Trash2,
+  Megaphone,
   Receipt,
   FolderKanban,
   GraduationCap,
   ShieldCheck,
 } from 'lucide-react';
 
-export type MidDataSection = 'finance' | 'project' | 'student-project' | 'trash' | 'admin';
+export type MidDataSection =
+  | 'finance'
+  | 'project'
+  | 'student-project'
+  | 'meta'
+  | 'admin';
 
 interface MidDataSidebarProps {
   isOpen: boolean;
@@ -24,12 +29,12 @@ const navItems: {
     { id: 'finance', label: 'Finance', icon: Receipt },
     { id: 'project', label: 'Project', icon: FolderKanban },
     { id: 'student-project', label: 'Student Project', icon: GraduationCap },
-    { id: 'trash', label: 'Trash', icon: Trash2 },
+    { id: 'meta', label: 'Meta', icon: Megaphone },
     { id: 'admin', label: 'Admin', icon: ShieldCheck },
   ];
 
 /**
- * Dedicated MID DATA sidebar with Student Project added and Recent removed.
+ * Dedicated MID DATA sidebar with Student Project and Meta Ads Management.
  */
 export function MidDataSidebar({
   isOpen,

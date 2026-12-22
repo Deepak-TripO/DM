@@ -1,4 +1,4 @@
-import { Receipt, FolderKanban, GraduationCap, Trash2, ShieldCheck } from 'lucide-react';
+import { Receipt, FolderKanban, GraduationCap, Megaphone, ShieldCheck } from 'lucide-react';
 import type { MidDataSection } from './MidDataSidebar';
 
 interface MidDataMobileBottomNavProps {
@@ -14,12 +14,12 @@ const navItems: {
   { id: 'finance', label: 'Finance', icon: Receipt },
   { id: 'project', label: 'Project', icon: FolderKanban },
   { id: 'student-project', label: 'Student', icon: GraduationCap },
-  { id: 'trash', label: 'Trash', icon: Trash2 },
+  { id: 'meta', label: 'Meta', icon: Megaphone },
   { id: 'admin', label: 'Admin', icon: ShieldCheck },
 ];
 
 /**
- * Dedicated MID DATA mobile bottom navigation including Student Project and excluding Recent.
+ * Dedicated MID DATA mobile bottom navigation with Meta Ads Management.
  */
 export function MidDataMobileBottomNav({
   activeSection,

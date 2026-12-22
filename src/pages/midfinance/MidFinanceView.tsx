@@ -69,6 +69,7 @@ interface MidFinanceViewProps {
   allowedSections?: string[];
   enableOutgoingCompanyName?: boolean;
   disableMobileSidebar?: boolean;
+  renderFinanceShortcut?: () => React.ReactNode;
   renderSidebar?: (props: {
     isOpen: boolean;
     onClose: () => void;
@@ -96,6 +97,7 @@ export function MidFinanceView({
   allowedSections,
   enableOutgoingCompanyName = false,
   disableMobileSidebar = false,
+  renderFinanceShortcut,
   renderSidebar,
   renderMobileNav,
   renderExtraSection,
@@ -921,9 +923,12 @@ export function MidFinanceView({
             <>
               {/* Mobile-Only Header & Controls (< md) */}
               <div className="block md:hidden space-y-2.5">
-                <h1 className="text-lg font-semibold tracking-tight text-white">
-                  MID Finance
-                </h1>
+                <div className="flex items-center justify-between gap-2">
+                  <h1 className="text-lg font-semibold tracking-tight text-white">
+                    MID Finance
+                  </h1>
+                  {renderFinanceShortcut?.()}
+                </div>
 
           {/* Row 1: Search Bar (flex: 1) + More (⋮) directly beside Search Bar */}
           <div className="flex items-center gap-2 w-full">
@@ -1012,8 +1017,9 @@ export function MidFinanceView({
 
         {/* Desktop-Only Header & Top Controls (md:flex) */}
         <div className="hidden md:flex flex-col gap-3">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-3">
             <h1 className="text-lg font-semibold tracking-tight text-white">MID Finance</h1>
+            {renderFinanceShortcut?.()}
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5 w-full">

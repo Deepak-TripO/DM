@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, Suspense } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
@@ -12,6 +12,7 @@ import {
   type MidFinanceProjectStatus,
 } from '@/services/midFinanceProjectService';
 import { MidDataProjectDetailView } from './MidDataProjectDetailView';
+import { lazyRetry } from '@/lib/lazyRetry';
 import { formatDate } from '@/utils';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { cn } from '@/lib/utils';
@@ -30,8 +31,13 @@ import {
   RefreshCw,
   MapPin,
   Phone,
+  Layers,
 } from 'lucide-react';
 import { toast } from 'sonner';
+
+const MidDataMaintenanceSection = lazyRetry(() =>
+  import('./MidDataMaintenanceSection').then((m) => ({ default: m.MidDataMaintenanceSection }))
+);
 
 interface MidDataProjectsSectionProps {
   taskId?: string;
@@ -54,10 +60,34 @@ function isValidMobileNumber(value: string): boolean {
  * MID DATA -> Project section with isolated Create Project Folder fields
  * (1. Company Name, 2. Project Name, 3. Address, 4. Mobile Number).
  */
-export function MidDataProjectsSection({ taskId, resetSignal }: MidDataProjectsSectionProps) {
+export function MidDataProjectsSection({
+  taskId,
+  resetSignal,
+}: MidDataProjectsSectionProps) {
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const openedProjectId = searchParams.get('projectId') || '';
+  const activeProjectTab: 'project' | 'maintenance' =
+    searchParams.get('projectTab') === 'maintenance' ? 'maintenance' : 'project';
+
+  const switchProjectTab = (nextTab: 'project' | 'maintenance') => {
+    setFallbackProject(null);
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      next.set('section', 'project');
+      next.delete('projectId');
+      if (nextTab === 'maintenance') {
+        next.set('projectTab', 'maintenance');
+        next.delete('metaSection');
+        next.delete('metaProjectId');
+      } else {
+        next.delete('projectTab');
+        next.delete('metaSection');
+        next.delete('metaProjectId');
+      }
+      return next;
+    });
+  };
 
   const [searchQuery, setSearchQuery] = useState('');
   const [createModalOpen, setCreateModalOpen] = useState(false);
@@ -85,9 +115,19 @@ export function MidDataProjectsSection({ taskId, resetSignal }: MidDataProjectsS
       setFallbackProject(null);
       setSearchParams(
         (prev) => {
-          if (!prev.has('projectId')) return prev;
+          if (
+            !prev.has('projectId') &&
+            !prev.has('projectTab') &&
+            !prev.has('metaSection') &&
+            !prev.has('metaProjectId')
+          ) {
+            return prev;
+          }
           const next = new URLSearchParams(prev);
           next.delete('projectId');
+          next.delete('projectTab');
+          next.delete('metaSection');
+          next.delete('metaProjectId');
           return next;
         },
         { replace: true }
@@ -436,26 +476,96 @@ export function MidDataProjectsSection({ taskId, resetSignal }: MidDataProjectsS
 
   return (
     <div className="w-full min-w-0 space-y-4">
-      {/* Top Header & Action Bar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 w-full">
-        <h1 className="text-lg font-semibold tracking-tight text-white">
-          Projects
-        </h1>
+      {/* Top Header, Project/Maintenance Toggle & Action Bar */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 w-full">
+        <div className="flex flex-wrap items-center justify-between sm:justify-start gap-2.5">
+          <h1 className="text-lg font-semibold tracking-tight text-white">
+            Projects
+          </h1>
 
-        <button
-          type="button"
-          onClick={() => {
-            resetForm();
-            setCreateModalOpen(true);
-          }}
-          className="flex items-center justify-center gap-1.5 rounded-lg bg-[#00E5F0] text-black hover:bg-[#00E5F0]/90 px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer"
-        >
-          <FolderPlus className="h-3.5 w-3.5" />
-          <span>Create Project Folder</span>
-        </button>
+          {/* Toggle-style navigation between Project and Maintenance */}
+          <div
+            role="tablist"
+            aria-label="Project and Maintenance toggle"
+            className="inline-flex items-center rounded-lg bg-[#0D0D0D] border border-[#252525] p-0.5 shrink-0"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeProjectTab === 'project'}
+              onClick={() => switchProjectTab('project')}
+              className={cn(
+                'flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-medium transition-colors cursor-pointer',
+                activeProjectTab === 'project'
+                  ? 'bg-[#00E5F0] text-black font-semibold'
+                  : 'text-[#BDBDBD] hover:text-white'
+              )}
+            >
+              <FolderKanban className="h-3.5 w-3.5" />
+              <span>Project</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeProjectTab === 'maintenance'}
+              onClick={() => switchProjectTab('maintenance')}
+              className={cn(
+                'flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-medium transition-colors cursor-pointer',
+                activeProjectTab === 'maintenance'
+                  ? 'bg-[#00E5F0] text-black font-semibold'
+                  : 'text-[#BDBDBD] hover:text-white'
+              )}
+            >
+              <Layers className="h-3.5 w-3.5" />
+              <span>Maintenance</span>
+            </button>
+          </div>
+        </div>
+
+        {activeProjectTab === 'project' && (
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => switchProjectTab('maintenance')}
+              className="flex flex-1 sm:flex-none items-center justify-center gap-1.5 rounded-lg bg-black border border-[#00E5F0] text-[#00E5F0] hover:bg-[#00E5F0]/10 px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer"
+              title="Open Maintenance page inside Project section"
+            >
+              <Layers className="h-3.5 w-3.5" />
+              <span>Project to Maintenance</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                resetForm();
+                setCreateModalOpen(true);
+              }}
+              className="flex flex-1 sm:flex-none items-center justify-center gap-1.5 rounded-lg bg-[#00E5F0] text-black hover:bg-[#00E5F0]/90 px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer"
+            >
+              <FolderPlus className="h-3.5 w-3.5" />
+              <span>Create Project Folder</span>
+            </button>
+          </div>
+        )}
       </div>
 
-      {/* Search Bar */}
+      {activeProjectTab === 'maintenance' ? (
+        <Suspense
+          fallback={
+            <div className="flex h-40 w-full items-center justify-center">
+              <Loader2 className="h-6 w-6 animate-spin text-[#00E5F0]" />
+            </div>
+          }
+        >
+          <MidDataMaintenanceSection
+            taskId={taskId || ''}
+            resetSignal={resetSignal}
+            onBackToProject={() => switchProjectTab('project')}
+          />
+        </Suspense>
+      ) : (
+        <>
+          {/* Search Bar */}
       <div className="relative w-full sm:max-w-md">
         <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#BDBDBD]" />
         <input
@@ -820,6 +930,8 @@ export function MidDataProjectsSection({ taskId, resetSignal }: MidDataProjectsS
         confirmLabel="Delete Folder"
         loading={deleteMutation.isPending}
       />
+        </>
+      )}
     </div>
   );
 }
