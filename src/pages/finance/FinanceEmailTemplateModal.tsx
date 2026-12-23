@@ -23,7 +23,7 @@ import {
   checkFinanceEmailProviderStatus,
   generateLiveFinanceEmailPreview,
   sendFinanceEmailReportManual,
-  downloadFinanceEmailPdfAttachment,
+  downloadCombinedFinanceEmailPdfAttachment,
   downloadFinanceEmailCsvAttachment,
   getDefaultFinanceEmailSettings,
   isValidFinanceEmail,
@@ -130,10 +130,17 @@ export function FinanceEmailTemplateModal({
     enabled: open,
   });
 
+  const activeSmtpFromEmail = providerStatus?.smtpFromEmail?.trim() || '';
+  const effectiveFromEmail = activeSmtpFromEmail || formState.from_email;
+
   // Sync fetched settings into local editable state when modal opens or settings finish loading
   useEffect(() => {
     if (!open || !savedSettings) return;
-    setFormState(savedSettings);
+    setFormState(
+      activeSmtpFromEmail
+        ? { ...savedSettings, from_email: activeSmtpFromEmail }
+        : savedSettings
+    );
     if (savedSettings.custom_body && savedSettings.custom_body.trim()) {
       setDraftBody(savedSettings.custom_body);
       setHasCustomBodyOverride(true);
@@ -141,7 +148,7 @@ export function FinanceEmailTemplateModal({
       setDraftBody(livePreview.defaultBody);
       setHasCustomBodyOverride(false);
     }
-  }, [open, savedSettings, livePreview]);
+  }, [open, savedSettings, livePreview, activeSmtpFromEmail]);
 
   useEffect(() => {
     if (!open || !livePreview || hasCustomBodyOverride) return;
@@ -166,7 +173,7 @@ export function FinanceEmailTemplateModal({
   const sendMutation = useMutation({
     mutationFn: () =>
       sendFinanceEmailReportManual({
-        fromEmail: formState.from_email,
+        fromEmail: effectiveFromEmail,
         toEmail: formState.to_email,
         subject: formState.subject,
         customBody: hasCustomBodyOverride ? draftBody : null,
@@ -192,7 +199,7 @@ export function FinanceEmailTemplateModal({
   if (!open) return null;
 
   const validateAddresses = (): boolean => {
-    if (!isValidFinanceEmail(formState.from_email)) {
+    if (!isValidFinanceEmail(effectiveFromEmail)) {
       toast.error('Please enter a valid From Email address.');
       return false;
     }
@@ -214,6 +221,7 @@ export function FinanceEmailTemplateModal({
     saveLockRef.current = true;
     saveSettingsMutation.mutate({
       ...formState,
+      from_email: effectiveFromEmail,
       custom_body: hasCustomBodyOverride && draftBody.trim() ? draftBody.trim() : null,
     });
   };
@@ -242,39 +250,14 @@ export function FinanceEmailTemplateModal({
     }
   };
 
-  const handleDownloadMonthlyPdf = async () => {
+  const handleDownloadEmailPdf = async () => {
     if (!livePreview) return;
-    setDownloadingKey('m-pdf');
+    setDownloadingKey('email-pdf');
     try {
-      await downloadFinanceEmailPdfAttachment(
-        `Finance_Report_${livePreview.context.reportMonth}_Monthly.pdf`,
-        `Finance Report - ${livePreview.context.monthLabel} (Monthly)`,
-        `Period: ${livePreview.context.reportingPeriod}`,
-        livePreview.context,
-        livePreview.monthly
-      );
-      toast.success('Monthly PDF downloaded');
+      await downloadCombinedFinanceEmailPdfAttachment(livePreview);
+      toast.success('Email PDF report downloaded');
     } catch {
-      toast.error('Failed to generate Monthly PDF');
-    } finally {
-      setDownloadingKey(null);
-    }
-  };
-
-  const handleDownloadCompletePdf = async () => {
-    if (!livePreview) return;
-    setDownloadingKey('c-pdf');
-    try {
-      await downloadFinanceEmailPdfAttachment(
-        'Finance_Report_Complete_All_Time.pdf',
-        'Complete Finance Report (All Historical Records)',
-        `All-Time Records (${livePreview.overall.entries.length} transactions)`,
-        livePreview.context,
-        livePreview.overall
-      );
-      toast.success('Complete Historical PDF downloaded');
-    } catch {
-      toast.error('Failed to generate Complete PDF');
+      toast.error('Failed to generate PDF report');
     } finally {
       setDownloadingKey(null);
     }
@@ -444,17 +427,25 @@ export function FinanceEmailTemplateModal({
                   {/* Template Form Fields */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                     <div>
-                      <label className="mb-1 block text-[#BDBDBD] font-medium">
-                        From Email *
-                      </label>
+                      <div className="mb-1 flex items-center justify-between gap-2">
+                        <label className="block text-[#BDBDBD] font-medium">
+                          From Email *
+                        </label>
+                        {activeSmtpFromEmail && (
+                          <span className="rounded bg-[#00E5F0]/15 px-1.5 py-0.5 text-[10px] font-semibold text-[#00E5F0]">
+                            Active SMTP Email
+                          </span>
+                        )}
+                      </div>
                       <input
                         type="email"
-                        value={formState.from_email}
+                        value={effectiveFromEmail}
+                        readOnly={Boolean(activeSmtpFromEmail)}
                         onChange={(e) =>
                           setFormState((prev) => ({ ...prev, from_email: e.target.value }))
                         }
-                        placeholder="admin@dm.com"
-                        className="w-full rounded-lg neu-input px-3 py-2 text-xs text-white focus:outline-none"
+                        placeholder="SMTP sender email address"
+                        className="w-full rounded-lg neu-input px-3 py-2 text-xs text-white focus:outline-none read-only:opacity-85"
                       />
                     </div>
 
@@ -603,31 +594,20 @@ export function FinanceEmailTemplateModal({
                       {/* Attachments Preview & Download */}
                       <div className="space-y-2">
                         <p className="text-[11px] font-semibold uppercase tracking-wider text-[#BDBDBD]">
-                          Report Attachments Included in Email
+                          Email Attachment (PDF Only) &amp; Local Exports
                         </p>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                           <button
                             type="button"
-                            onClick={handleDownloadMonthlyPdf}
-                            disabled={downloadingKey === 'm-pdf'}
-                            className="flex items-center justify-between gap-2 rounded-lg neu-btn px-3 py-2 text-[11px] text-white cursor-pointer"
+                            onClick={handleDownloadEmailPdf}
+                            disabled={downloadingKey === 'email-pdf'}
+                            className="flex items-center justify-between gap-2 rounded-lg neu-btn border border-[#00E5F0]/50 px-3 py-2 text-[11px] text-white cursor-pointer"
+                            title="This PDF file is the only attachment included in outgoing emails"
                           >
-                            <span className="truncate">Monthly Report (PDF)</span>
-                            {downloadingKey === 'm-pdf' ? (
-                              <Loader2 className="h-3.5 w-3.5 animate-spin text-[#00E5F0] shrink-0" />
-                            ) : (
-                              <Download className="h-3.5 w-3.5 text-[#00E5F0] shrink-0" />
-                            )}
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={handleDownloadCompletePdf}
-                            disabled={downloadingKey === 'c-pdf'}
-                            className="flex items-center justify-between gap-2 rounded-lg neu-btn px-3 py-2 text-[11px] text-white cursor-pointer"
-                          >
-                            <span className="truncate">Complete History (PDF)</span>
-                            {downloadingKey === 'c-pdf' ? (
+                            <span className="truncate">
+                              Email Attachment (PDF Only)
+                            </span>
+                            {downloadingKey === 'email-pdf' ? (
                               <Loader2 className="h-3.5 w-3.5 animate-spin text-[#00E5F0] shrink-0" />
                             ) : (
                               <Download className="h-3.5 w-3.5 text-[#00E5F0] shrink-0" />
@@ -638,8 +618,9 @@ export function FinanceEmailTemplateModal({
                             type="button"
                             onClick={handleDownloadMonthlyCsv}
                             className="flex items-center justify-between gap-2 rounded-lg neu-btn px-3 py-2 text-[11px] text-white cursor-pointer"
+                            title="Download Monthly CSV locally (not attached to email)"
                           >
-                            <span className="truncate">Monthly Records (CSV)</span>
+                            <span className="truncate">Local Export: Monthly (CSV)</span>
                             <Download className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
                           </button>
 
@@ -647,8 +628,9 @@ export function FinanceEmailTemplateModal({
                             type="button"
                             onClick={handleDownloadCompleteCsv}
                             className="flex items-center justify-between gap-2 rounded-lg neu-btn px-3 py-2 text-[11px] text-white cursor-pointer"
+                            title="Download Complete History CSV locally (not attached to email)"
                           >
-                            <span className="truncate">Complete Records (CSV)</span>
+                            <span className="truncate">Local Export: Complete (CSV)</span>
                             <Download className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
                           </button>
                         </div>

@@ -11,7 +11,6 @@ import autoTable from 'npm:jspdf-autotable@5.0.8';
 import nodemailer from 'npm:nodemailer@6.9.16';
 import {
   buildFinanceReportData,
-  buildFinanceCsvContent,
   buildFinanceReportHtmlEmail,
   formatInrPdf,
   getKolkataDateContext,
@@ -22,6 +21,7 @@ import {
   type FinanceReportEntry,
   type PeriodFinanceBreakdown,
   type KolkataDateContext,
+  type BuiltFinanceReportPayload,
 } from './reportUtils.ts';
 
 const corsHeaders = {
@@ -47,22 +47,13 @@ function uint8ToBase64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
-function utf8ToBase64(text: string): string {
-  return uint8ToBase64(new TextEncoder().encode(text));
-}
-
-function buildPdfReportBase64(
+function appendPdfReportSection(
+  doc: InstanceType<typeof jsPDF>,
   title: string,
   subtitle: string,
   context: KolkataDateContext,
   period: PeriodFinanceBreakdown
-): string {
-  const doc = new jsPDF({
-    orientation: 'landscape',
-    unit: 'mm',
-    format: 'a4',
-  });
-
+): void {
   // Header
   doc.setFillColor(13, 13, 13);
   doc.rect(10, 10, 277, 22, 'F');
@@ -177,6 +168,33 @@ function buildPdfReportBase64(
     },
     margin: { left: 10, right: 10 },
   });
+}
+
+function buildPdfReportBase64(reportData: BuiltFinanceReportPayload): string {
+  const doc = new jsPDF({
+    orientation: 'landscape',
+    unit: 'mm',
+    format: 'a4',
+  });
+
+  // Current Month Section
+  appendPdfReportSection(
+    doc,
+    `Finance Report - ${reportData.context.monthLabel} (Monthly)`,
+    `Period: ${reportData.context.reportingPeriod}`,
+    reportData.context,
+    reportData.monthly
+  );
+
+  // Complete Historical Section
+  doc.addPage();
+  appendPdfReportSection(
+    doc,
+    'Complete Finance Report (All Historical Records)',
+    `All-Time Records (${reportData.overall.entries.length} transactions)`,
+    reportData.context,
+    reportData.overall
+  );
 
   const buffer = doc.output('arraybuffer');
   return uint8ToBase64(new Uint8Array(buffer));
@@ -185,10 +203,15 @@ function buildPdfReportBase64(
 function getProviderConfig() {
   const resendApiKey = (Deno.env.get('RESEND_API_KEY') || '').trim();
   const smtpHost = (Deno.env.get('SMTP_HOST') || '').trim();
-  const smtpPort = Number(Deno.env.get('SMTP_PORT') || '587');
+  const defaultPort = smtpHost.toLowerCase() === 'smtp.gmail.com' ? '465' : '587';
+  const smtpPort = Number(Deno.env.get('SMTP_PORT') || defaultPort);
   const smtpUser = (Deno.env.get('SMTP_USER') || '').trim();
-  const smtpPass = (Deno.env.get('SMTP_PASS') || '').trim();
-  const smtpSecure = (Deno.env.get('SMTP_SECURE') || '').toLowerCase() === 'true' || smtpPort === 465;
+  const rawSmtpPass = (Deno.env.get('SMTP_PASS') || '').trim();
+  const smtpPass = smtpHost.toLowerCase().includes('gmail.com')
+    ? rawSmtpPass.replace(/\s+/g, '')
+    : rawSmtpPass;
+  const smtpSecure =
+    (Deno.env.get('SMTP_SECURE') || '').toLowerCase() === 'true' || smtpPort === 465;
   const allowedSendersRaw = (Deno.env.get('FINANCE_ALLOWED_FROM_EMAILS') || '').trim();
   const allowedSenders = allowedSendersRaw
     ? allowedSendersRaw.split(',').map((s) => s.trim().toLowerCase()).filter(Boolean)
@@ -223,8 +246,8 @@ function getProviderConfig() {
     provider: 'none' as const,
     allowedSenders,
     missingItems: [
-      'Set either RESEND_API_KEY OR SMTP_HOST + SMTP_USER + SMTP_PASS in Supabase Edge Function secrets.',
-      'Ensure sender domain / address (admin@dm.com) is verified and authorized in the configured email provider.',
+      'Set SMTP_HOST + SMTP_USER + SMTP_PASS (or RESEND_API_KEY) in Supabase Edge Function secrets.',
+      'From Email automatically uses the configured SMTP_USER email address when SMTP is active.',
     ],
   };
 }
@@ -330,6 +353,10 @@ Deno.serve(async (req: Request) => {
     return jsonResponse({
       configured: providerConfig.configured,
       provider: providerConfig.provider,
+      smtpFromEmail:
+        providerConfig.provider === 'smtp' && isValidEmailAddress(providerConfig.smtpUser)
+          ? providerConfig.smtpUser
+          : null,
       allowedSenders: providerConfig.allowedSenders,
       missingItems: providerConfig.missingItems,
     });
@@ -345,9 +372,14 @@ Deno.serve(async (req: Request) => {
     .eq('id', true)
     .maybeSingle();
 
-  const fromEmail = String(
+  const requestedFromEmail = String(
     (reqBody.fromEmail as string | undefined) ?? savedSettings?.from_email ?? DEFAULT_FROM_EMAIL
   ).trim();
+  // Always use the active configured SMTP_USER address whenever SMTP is enabled
+  const fromEmail =
+    providerConfig.provider === 'smtp' && isValidEmailAddress(providerConfig.smtpUser)
+      ? providerConfig.smtpUser
+      : requestedFromEmail;
   const toEmail = String(
     (reqBody.toEmail as string | undefined) ?? savedSettings?.to_email ?? DEFAULT_TO_EMAIL
   ).trim();
@@ -370,7 +402,12 @@ Deno.serve(async (req: Request) => {
     );
   }
 
+  const isActiveSmtpSender =
+    providerConfig.provider === 'smtp' &&
+    fromEmail.toLowerCase() === providerConfig.smtpUser.toLowerCase();
+
   if (
+    !isActiveSmtpSender &&
     providerConfig.allowedSenders.length > 0 &&
     !providerConfig.allowedSenders.includes(fromEmail.toLowerCase())
   ) {
@@ -498,42 +535,14 @@ Deno.serve(async (req: Request) => {
 
     const { html, text } = buildFinanceReportHtmlEmail(reportData, subject, customBody);
 
-    // 2. Generate Monthly & Complete Historical PDF + CSV attachments
-    const monthlyPdfBase64 = buildPdfReportBase64(
-      `Finance Report - ${reportData.context.monthLabel} (Monthly)`,
-      `Period: ${reportData.context.reportingPeriod}`,
-      reportData.context,
-      reportData.monthly
-    );
-    const completePdfBase64 = buildPdfReportBase64(
-      'Complete Finance Report (All Historical Records)',
-      `All-Time Records (${reportData.overall.entries.length} transactions)`,
-      reportData.context,
-      reportData.overall
-    );
-    const monthlyCsvBase64 = utf8ToBase64(buildFinanceCsvContent(reportData.monthly.entries));
-    const completeCsvBase64 = utf8ToBase64(buildFinanceCsvContent(reportData.overall.entries));
+    // 2. Generate single PDF attachment only (excludes CSV, images, and any other file type)
+    const pdfBase64 = buildPdfReportBase64(reportData);
 
     const attachments = [
       {
-        filename: `Finance_Report_${reportData.context.reportMonth}_Monthly.pdf`,
-        content: monthlyPdfBase64,
+        filename: `Finance_Report_${reportData.context.reportMonth}.pdf`,
+        content: pdfBase64,
         contentType: 'application/pdf',
-      },
-      {
-        filename: 'Finance_Report_Complete_All_Time.pdf',
-        content: completePdfBase64,
-        contentType: 'application/pdf',
-      },
-      {
-        filename: `Finance_Transactions_${reportData.context.reportMonth}_Monthly.csv`,
-        content: monthlyCsvBase64,
-        contentType: 'text/csv; charset=utf-8',
-      },
-      {
-        filename: 'Finance_Transactions_Complete_All_Time.csv',
-        content: completeCsvBase64,
-        contentType: 'text/csv; charset=utf-8',
       },
     ];
 
@@ -574,14 +583,23 @@ Deno.serve(async (req: Request) => {
         host: providerConfig.smtpHost,
         port: providerConfig.smtpPort,
         secure: providerConfig.smtpSecure,
+        requireTLS: !providerConfig.smtpSecure && providerConfig.smtpPort === 587,
         auth: {
           user: providerConfig.smtpUser,
           pass: providerConfig.smtpPass,
         },
       });
 
+      const matchesSmtpUser =
+        fromEmail.toLowerCase() === providerConfig.smtpUser.toLowerCase();
+      const smtpEnvelopeFrom = matchesSmtpUser
+        ? `"DM Finance Reports" <${providerConfig.smtpUser}>`
+        : `"${fromEmail.replace(/"/g, '')}" <${providerConfig.smtpUser}>`;
+
       const info = await transporter.sendMail({
-        from: fromEmail,
+        from: smtpEnvelopeFrom,
+        sender: providerConfig.smtpUser,
+        replyTo: fromEmail,
         to: toEmail,
         subject,
         text,
@@ -620,8 +638,12 @@ Deno.serve(async (req: Request) => {
       overallCount: reportData.overall.entries.length,
     });
   } catch (err: unknown) {
-    const errMessage =
+    const rawMessage =
       err instanceof Error ? err.message : 'Unexpected error while sending Finance report email.';
+    const errMessage =
+      rawMessage.includes('535') || rawMessage.includes('Invalid login') || rawMessage.includes('BadCredentials')
+        ? `SMTP authentication failed (${rawMessage}). Verify SMTP_HOST, SMTP_USER, and a valid 16-character Google App Password in SMTP_PASS.`
+        : rawMessage;
 
     await supabaseAdmin
       .from('finance_email_history')

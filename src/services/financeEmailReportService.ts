@@ -44,6 +44,7 @@ export interface FinanceEmailProviderStatus {
   reachable: boolean;
   configured: boolean;
   provider: 'resend' | 'smtp' | 'none' | 'unknown';
+  smtpFromEmail?: string | null;
   allowedSenders: string[];
   missingItems: string[];
   statusError?: string;
@@ -255,7 +256,7 @@ export function buildDefaultFinanceEmailBody(
   const lines: string[] = [
     'Hello Team,',
     '',
-    `Please find below the ${context.monthLabel} Finance Report along with the attached PDF and CSV statements.`,
+    `Please find below the ${context.monthLabel} Finance Report along with the attached PDF report.`,
     '',
     'REPORT DETAILS',
     `Reporting Period: ${context.reportingPeriod}`,
@@ -295,11 +296,8 @@ export function buildDefaultFinanceEmailBody(
     `- Overall Total Expenses: ${formatInr(overall.totalExpenses)}`,
     `- Overall Balance / Profit: ${formatInr(overall.balance)}`,
     '',
-    'ATTACHED REPORTS',
-    `1. Finance_Report_${context.reportMonth}_Monthly.pdf`,
-    '2. Finance_Report_Complete_All_Time.pdf',
-    `3. Finance_Transactions_${context.reportMonth}_Monthly.csv`,
-    '4. Finance_Transactions_Complete_All_Time.csv',
+    'ATTACHED REPORT',
+    `1. Finance_Report_${context.reportMonth}.pdf`,
     '',
     'Regards,',
     'DM Finance Reporting'
@@ -516,6 +514,10 @@ export async function checkFinanceEmailProviderStatus(): Promise<FinanceEmailPro
       reachable: true,
       configured: Boolean(data?.configured),
       provider: (data?.provider as FinanceEmailProviderStatus['provider']) || 'none',
+      smtpFromEmail:
+        typeof data?.smtpFromEmail === 'string' && data.smtpFromEmail.trim()
+          ? data.smtpFromEmail.trim()
+          : null,
       allowedSenders: Array.isArray(data?.allowedSenders) ? data.allowedSenders : [],
       missingItems: Array.isArray(data?.missingItems) ? data.missingItems : [],
     };
@@ -638,25 +640,14 @@ export function downloadFinanceEmailCsvAttachment(
   URL.revokeObjectURL(url);
 }
 
-/** Generates & downloads either the Monthly PDF or Complete Historical PDF report locally. */
-export async function downloadFinanceEmailPdfAttachment(
-  fileName: string,
+function appendFinancePdfSection(
+  doc: InstanceType<typeof import('jspdf').default>,
+  autoTable: typeof import('jspdf-autotable').default,
   title: string,
   subtitle: string,
   context: FinanceKolkataPeriodInfo,
   period: FinancePeriodReportSummary
-): Promise<void> {
-  const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([
-    import('jspdf'),
-    import('jspdf-autotable'),
-  ]);
-
-  const doc = new jsPDF({
-    orientation: 'landscape',
-    unit: 'mm',
-    format: 'a4',
-  });
-
+): void {
   doc.setFillColor(13, 13, 13);
   doc.rect(10, 10, 277, 22, 'F');
   doc.setDrawColor(0, 229, 240);
@@ -775,6 +766,64 @@ export async function downloadFinanceEmailPdfAttachment(
     },
     margin: { left: 10, right: 10 },
   });
+}
 
+/** Generates & downloads the single combined PDF report (Monthly + Historical) matching email attachments. */
+export async function downloadCombinedFinanceEmailPdfAttachment(
+  preview: FinanceEmailPreviewReport
+): Promise<void> {
+  const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([
+    import('jspdf'),
+    import('jspdf-autotable'),
+  ]);
+
+  const doc = new jsPDF({
+    orientation: 'landscape',
+    unit: 'mm',
+    format: 'a4',
+  });
+
+  appendFinancePdfSection(
+    doc,
+    autoTable,
+    `Finance Report - ${preview.context.monthLabel} (Monthly)`,
+    `Period: ${preview.context.reportingPeriod}`,
+    preview.context,
+    preview.monthly
+  );
+
+  doc.addPage();
+  appendFinancePdfSection(
+    doc,
+    autoTable,
+    'Complete Finance Report (All Historical Records)',
+    `All-Time Records (${preview.overall.entries.length} transactions)`,
+    preview.context,
+    preview.overall
+  );
+
+  doc.save(`Finance_Report_${preview.context.reportMonth}.pdf`);
+}
+
+/** Generates & downloads either the Monthly PDF or Complete Historical PDF report locally. */
+export async function downloadFinanceEmailPdfAttachment(
+  fileName: string,
+  title: string,
+  subtitle: string,
+  context: FinanceKolkataPeriodInfo,
+  period: FinancePeriodReportSummary
+): Promise<void> {
+  const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([
+    import('jspdf'),
+    import('jspdf-autotable'),
+  ]);
+
+  const doc = new jsPDF({
+    orientation: 'landscape',
+    unit: 'mm',
+    format: 'a4',
+  });
+
+  appendFinancePdfSection(doc, autoTable, title, subtitle, context, period);
   doc.save(fileName);
 }

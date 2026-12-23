@@ -411,7 +411,7 @@ export function buildDefaultEmailPlainText(data: BuiltFinanceReportPayload): str
   const lines: string[] = [
     `Hello Team,`,
     ``,
-    `Please find below the ${context.monthLabel} Finance Report along with the attached PDF and CSV statements.`,
+    `Please find below the ${context.monthLabel} Finance Report along with the attached PDF report.`,
     ``,
     `REPORT DETAILS`,
     `Reporting Period: ${context.reportingPeriod}`,
@@ -451,11 +451,8 @@ export function buildDefaultEmailPlainText(data: BuiltFinanceReportPayload): str
     `- Overall Total Expenses: ${formatInrText(overall.totalExpenses)}`,
     `- Overall Balance / Profit: ${formatInrText(overall.balance)}`,
     ``,
-    `ATTACHED REPORTS`,
-    `1. Finance_Report_${context.reportMonth}_Monthly.pdf`,
-    `2. Finance_Report_Complete_All_Time.pdf`,
-    `3. Finance_Transactions_${context.reportMonth}_Monthly.csv`,
-    `4. Finance_Transactions_Complete_All_Time.csv`,
+    `ATTACHED REPORT`,
+    `1. Finance_Report_${context.reportMonth}.pdf`,
     ``,
     `Regards,`,
     `DM Finance Reporting`
@@ -617,7 +614,7 @@ export function buildFinanceReportHtmlEmail(
       </div>
 
       <p style="margin-top:16px;font-size:11px;color:#64748b;">
-        Attached files: Monthly PDF Report, Complete Historical PDF Report, Monthly CSV, and Complete Historical CSV.
+        Attached file: ${escapeHtml(`Finance_Report_${context.reportMonth}.pdf`)}
       </p>
     </div>
   </div>
