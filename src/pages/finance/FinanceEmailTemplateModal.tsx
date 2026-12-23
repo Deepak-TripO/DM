@@ -23,8 +23,8 @@ import {
   checkFinanceEmailProviderStatus,
   generateLiveFinanceEmailPreview,
   sendFinanceEmailReportManual,
-  downloadCombinedFinanceEmailPdfAttachment,
-  downloadFinanceEmailCsvAttachment,
+  downloadFinanceReportPdfAttachment,
+  downloadMidDataFinanceReportPdfAttachment,
   getDefaultFinanceEmailSettings,
   isValidFinanceEmail,
   type FinanceEmailTemplateSettings,
@@ -36,8 +36,16 @@ import { toast } from 'sonner';
 interface FinanceEmailTemplateModalProps {
   open: boolean;
   onClose: () => void;
-  taskId: string;
-  entries: FinanceEntry[];
+  taskId?: string;
+  entries?: FinanceEntry[];
+}
+
+interface FinanceEmailTemplateManagerProps {
+  mode?: 'modal' | 'page';
+  open?: boolean;
+  onClose?: () => void;
+  taskId?: string;
+  entries?: FinanceEntry[];
 }
 
 type ModalTab = 'compose' | 'schedule' | 'history';
@@ -67,16 +75,19 @@ function formatHistoryDateTimeIst(iso: string): string {
 }
 
 /**
- * Dedicated Admin-only Finance Email Template modal inside the Finance task supporting:
- * live monthly & historical report generation, template editing, PDF/CSV downloads,
+ * Reusable Admin-only Finance & MID DATA Email Template workspace supporting:
+ * live monthly & historical report generation for both Finance Task and MID DATA Finance,
+ * template editing, dual PDF preview downloads (Finance_Report.pdf & MID_DATA_Finance_Report.pdf),
  * manual delivery, automatic month-end schedule configuration, and delivery history.
  */
-export function FinanceEmailTemplateModal({
-  open,
+export function FinanceEmailTemplateManager({
+  mode = 'page',
+  open = true,
   onClose,
   taskId,
   entries,
-}: FinanceEmailTemplateModalProps) {
+}: FinanceEmailTemplateManagerProps) {
+  const isActive = mode === 'page' ? true : open;
   const queryClient = useQueryClient();
   const sendLockRef = useRef(false);
   const saveLockRef = useRef(false);
@@ -96,7 +107,7 @@ export function FinanceEmailTemplateModal({
   } = useQuery({
     queryKey: ['financeEmailSettings'],
     queryFn: getFinanceEmailSettings,
-    enabled: open,
+    enabled: isActive,
   });
 
   const {
@@ -104,9 +115,9 @@ export function FinanceEmailTemplateModal({
     isLoading: loadingPreview,
     refetch: refetchPreview,
   } = useQuery({
-    queryKey: ['financeEmailPreview', taskId, entries.length],
+    queryKey: ['financeEmailPreview', taskId || 'admin', entries?.length ?? 0],
     queryFn: () => generateLiveFinanceEmailPreview(taskId, entries),
-    enabled: open,
+    enabled: isActive,
   });
 
   const {
@@ -116,7 +127,7 @@ export function FinanceEmailTemplateModal({
   } = useQuery({
     queryKey: ['financeEmailProviderStatus'],
     queryFn: checkFinanceEmailProviderStatus,
-    enabled: open,
+    enabled: isActive,
     staleTime: 1000 * 30,
   });
 
@@ -127,15 +138,15 @@ export function FinanceEmailTemplateModal({
   } = useQuery({
     queryKey: ['financeEmailHistory'],
     queryFn: getFinanceEmailHistory,
-    enabled: open,
+    enabled: isActive,
   });
 
   const activeSmtpFromEmail = providerStatus?.smtpFromEmail?.trim() || '';
   const effectiveFromEmail = activeSmtpFromEmail || formState.from_email;
 
-  // Sync fetched settings into local editable state when modal opens or settings finish loading
+  // Sync fetched settings into local editable state when view mounts/opens or settings finish loading
   useEffect(() => {
-    if (!open || !savedSettings) return;
+    if (!isActive || !savedSettings) return;
     setFormState(
       activeSmtpFromEmail
         ? { ...savedSettings, from_email: activeSmtpFromEmail }
@@ -148,12 +159,12 @@ export function FinanceEmailTemplateModal({
       setDraftBody(livePreview.defaultBody);
       setHasCustomBodyOverride(false);
     }
-  }, [open, savedSettings, livePreview, activeSmtpFromEmail]);
+  }, [isActive, savedSettings, livePreview, activeSmtpFromEmail]);
 
   useEffect(() => {
-    if (!open || !livePreview || hasCustomBodyOverride) return;
+    if (!isActive || !livePreview || hasCustomBodyOverride) return;
     setDraftBody(livePreview.defaultBody);
-  }, [open, livePreview, hasCustomBodyOverride]);
+  }, [isActive, livePreview, hasCustomBodyOverride]);
 
   const saveSettingsMutation = useMutation({
     mutationFn: async (next: FinanceEmailTemplateSettings) => saveFinanceEmailSettings(next),
@@ -196,7 +207,7 @@ export function FinanceEmailTemplateModal({
     },
   });
 
-  if (!open) return null;
+  if (!isActive) return null;
 
   const validateAddresses = (): boolean => {
     if (!isValidFinanceEmail(effectiveFromEmail)) {
@@ -250,77 +261,75 @@ export function FinanceEmailTemplateModal({
     }
   };
 
-  const handleDownloadEmailPdf = async () => {
+  const handleDownloadFinancePdf = async () => {
     if (!livePreview) return;
-    setDownloadingKey('email-pdf');
+    setDownloadingKey('finance-pdf');
     try {
-      await downloadCombinedFinanceEmailPdfAttachment(livePreview);
-      toast.success('Email PDF report downloaded');
+      await downloadFinanceReportPdfAttachment(livePreview);
+      toast.success('Finance_Report.pdf downloaded');
     } catch {
-      toast.error('Failed to generate PDF report');
+      toast.error('Failed to generate Finance_Report.pdf');
     } finally {
       setDownloadingKey(null);
     }
   };
 
-  const handleDownloadMonthlyCsv = () => {
+  const handleDownloadMidFinancePdf = async () => {
     if (!livePreview) return;
-    downloadFinanceEmailCsvAttachment(
-      `Finance_Transactions_${livePreview.context.reportMonth}_Monthly.csv`,
-      livePreview.monthly.entries
-    );
-    toast.success('Monthly CSV downloaded');
+    setDownloadingKey('mid-finance-pdf');
+    try {
+      await downloadMidDataFinanceReportPdfAttachment(livePreview);
+      toast.success('MID_DATA_Finance_Report.pdf downloaded');
+    } catch {
+      toast.error('Failed to generate MID_DATA_Finance_Report.pdf');
+    } finally {
+      setDownloadingKey(null);
+    }
   };
 
-  const handleDownloadCompleteCsv = () => {
-    if (!livePreview) return;
-    downloadFinanceEmailCsvAttachment(
-      'Finance_Transactions_Complete_All_Time.csv',
-      livePreview.overall.entries
-    );
-    toast.success('Complete CSV downloaded');
-  };
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/80">
-      <div
-        className="absolute inset-0"
-        onClick={() => !sendMutation.isPending && onClose()}
-      />
-      <div className="relative z-10 w-full max-w-5xl rounded-xl neu-modal flex flex-col max-h-[92vh] overflow-hidden">
-        {/* Modal Header */}
-        <div className="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-3.5 border-b border-[var(--color-border-light)] bg-[#0D0D0D]">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#00E5F0]/15 border border-[#00E5F0]/30 text-[#00E5F0] shrink-0">
-              <Mail className="h-4 w-4" />
-            </div>
-            <div className="min-w-0">
-              <h2 className="text-sm font-semibold text-white truncate">
-                Finance Email Template &amp; Report Delivery
-              </h2>
-              <p className="text-[11px] text-[#BDBDBD] truncate">
-                {livePreview
-                  ? `${livePreview.context.monthLabel} · ${livePreview.context.reportingPeriod}`
-                  : 'Loading Asia/Kolkata reporting period...'}
-              </p>
-            </div>
+  const panelBody = (
+    <div
+      className={cn(
+        'w-full flex flex-col overflow-hidden',
+        mode === 'modal'
+          ? 'relative z-10 max-w-5xl rounded-xl neu-modal max-h-[92vh]'
+          : 'rounded-xl bg-[#0D0D0D] border border-[#252525]'
+      )}
+    >
+      {/* Header */}
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-3.5 border-b border-[var(--color-border-light)] bg-[#0D0D0D]">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#00E5F0]/15 border border-[#00E5F0]/30 text-[#00E5F0] shrink-0">
+            <Mail className="h-4 w-4" />
           </div>
+          <div className="min-w-0">
+            <h2 className="text-sm font-semibold text-white truncate">
+              Finance Email Template &amp; Report Delivery
+            </h2>
+            <p className="text-[11px] text-[#BDBDBD] truncate">
+              {livePreview
+                ? `${livePreview.context.monthLabel} · ${livePreview.context.reportingPeriod}`
+                : 'Loading Asia/Kolkata reporting period...'}
+            </p>
+          </div>
+        </div>
 
-          <div className="flex items-center gap-2">
-            {providerStatus && (
-              <span
-                className={cn(
-                  'hidden sm:inline-flex items-center gap-1 rounded-md px-2 py-1 text-[10px] font-semibold uppercase tracking-wider border',
-                  providerStatus.configured
-                    ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
-                    : 'bg-amber-500/15 text-amber-400 border-amber-500/30'
-                )}
-              >
-                {providerStatus.configured
-                  ? `Provider: ${providerStatus.provider.toUpperCase()}`
-                  : 'Provider Setup Required'}
-              </span>
-            )}
+        <div className="flex items-center gap-2">
+          {providerStatus && (
+            <span
+              className={cn(
+                'inline-flex items-center gap-1 rounded-md px-2 py-1 text-[10px] font-semibold uppercase tracking-wider border',
+                providerStatus.configured
+                  ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+                  : 'bg-amber-500/15 text-amber-400 border-amber-500/30'
+              )}
+            >
+              {providerStatus.configured
+                ? `Provider: ${providerStatus.provider.toUpperCase()}`
+                : 'Provider Setup Required'}
+            </span>
+          )}
+          {mode === 'modal' && onClose && (
             <button
               type="button"
               onClick={onClose}
@@ -330,8 +339,9 @@ export function FinanceEmailTemplateModal({
             >
               <X className="h-4 w-4" />
             </button>
-          </div>
+          )}
         </div>
+      </div>
 
         {/* Modal Sub-Navigation Tabs */}
         <div className="flex items-center gap-1.5 px-4 sm:px-5 py-2.5 border-b border-[#252525] bg-black overflow-x-auto scrollbar-none">
@@ -591,23 +601,61 @@ export function FinanceEmailTemplateModal({
                         </table>
                       </div>
 
-                      {/* Attachments Preview & Download */}
+                      {/* Live MID DATA Finance Section Summary Preview */}
+                      <div className="rounded-lg bg-[#0D0D0D] border border-[#252525] p-3 space-y-2.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <h4 className="text-[11px] font-semibold uppercase tracking-wider text-white">
+                            MID DATA Finance Section ({livePreview.context.monthLabel})
+                          </h4>
+                          <span className="rounded bg-[#00E5F0]/15 px-2 py-0.5 text-[10px] font-semibold text-[#00E5F0]">
+                            Monthly: {livePreview.midMonthly.entries.length} &middot; All-Time: {livePreview.midOverall.entries.length}
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                          <div className="rounded-lg bg-black border border-[#252525] px-3 py-2">
+                            <span className="text-[10px] uppercase tracking-wider text-emerald-400 font-semibold">
+                              MID Incoming
+                            </span>
+                            <p className="text-xs font-semibold text-emerald-400">
+                              {formatInr(livePreview.midMonthly.incomingTotal)}
+                            </p>
+                          </div>
+                          <div className="rounded-lg bg-black border border-[#252525] px-3 py-2">
+                            <span className="text-[10px] uppercase tracking-wider text-rose-400 font-semibold">
+                              MID Outgoing
+                            </span>
+                            <p className="text-xs font-semibold text-rose-400">
+                              {formatInr(livePreview.midMonthly.outgoingTotal)}
+                            </p>
+                          </div>
+                          <div className="rounded-lg bg-black border border-[#00E5F0]/40 px-3 py-2">
+                            <span className="text-[10px] uppercase tracking-wider text-[#00E5F0] font-semibold">
+                              MID Total Amount
+                            </span>
+                            <p className="text-xs font-semibold text-[#00E5F0]">
+                              {formatInr(livePreview.midMonthly.overallTotal)}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Attachments Preview & Download (2 Separate PDFs Only) */}
                       <div className="space-y-2">
                         <p className="text-[11px] font-semibold uppercase tracking-wider text-[#BDBDBD]">
-                          Email Attachment (PDF Only) &amp; Local Exports
+                          Email Attachments (2 Separate PDFs Only)
                         </p>
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                           <button
                             type="button"
-                            onClick={handleDownloadEmailPdf}
-                            disabled={downloadingKey === 'email-pdf'}
+                            onClick={handleDownloadFinancePdf}
+                            disabled={downloadingKey === 'finance-pdf'}
                             className="flex items-center justify-between gap-2 rounded-lg neu-btn border border-[#00E5F0]/50 px-3 py-2 text-[11px] text-white cursor-pointer"
-                            title="This PDF file is the only attachment included in outgoing emails"
+                            title="Separate Finance Task PDF attached to every outgoing email"
                           >
-                            <span className="truncate">
-                              Email Attachment (PDF Only)
+                            <span className="truncate font-mono">
+                              1. Finance_Report.pdf
                             </span>
-                            {downloadingKey === 'email-pdf' ? (
+                            {downloadingKey === 'finance-pdf' ? (
                               <Loader2 className="h-3.5 w-3.5 animate-spin text-[#00E5F0] shrink-0" />
                             ) : (
                               <Download className="h-3.5 w-3.5 text-[#00E5F0] shrink-0" />
@@ -616,22 +664,19 @@ export function FinanceEmailTemplateModal({
 
                           <button
                             type="button"
-                            onClick={handleDownloadMonthlyCsv}
-                            className="flex items-center justify-between gap-2 rounded-lg neu-btn px-3 py-2 text-[11px] text-white cursor-pointer"
-                            title="Download Monthly CSV locally (not attached to email)"
+                            onClick={handleDownloadMidFinancePdf}
+                            disabled={downloadingKey === 'mid-finance-pdf'}
+                            className="flex items-center justify-between gap-2 rounded-lg neu-btn border border-[#00E5F0]/50 px-3 py-2 text-[11px] text-white cursor-pointer"
+                            title="MID DATA Finance Section PDF attached to every outgoing email"
                           >
-                            <span className="truncate">Local Export: Monthly (CSV)</span>
-                            <Download className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={handleDownloadCompleteCsv}
-                            className="flex items-center justify-between gap-2 rounded-lg neu-btn px-3 py-2 text-[11px] text-white cursor-pointer"
-                            title="Download Complete History CSV locally (not attached to email)"
-                          >
-                            <span className="truncate">Local Export: Complete (CSV)</span>
-                            <Download className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+                            <span className="truncate font-mono">
+                              2. MID_DATA_Finance_Report.pdf
+                            </span>
+                            {downloadingKey === 'mid-finance-pdf' ? (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin text-[#00E5F0] shrink-0" />
+                            ) : (
+                              <Download className="h-3.5 w-3.5 text-[#00E5F0] shrink-0" />
+                            )}
                           </button>
                         </div>
                       </div>
@@ -891,16 +936,23 @@ export function FinanceEmailTemplateModal({
           )}
         </div>
 
-        {/* Sticky Modal Footer Actions */}
-        <div className="flex flex-wrap items-center justify-between gap-2.5 px-4 sm:px-5 py-3 border-t border-[var(--color-border-light)] bg-[#0D0D0D]">
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={sendMutation.isPending}
-            className="rounded-lg neu-btn px-3.5 py-2 text-xs font-medium text-[#BDBDBD] hover:text-white cursor-pointer disabled:opacity-50"
-          >
-            Close
-          </button>
+        {/* Sticky Footer Actions */}
+        <div
+          className={cn(
+            'flex flex-wrap items-center gap-2.5 px-4 sm:px-5 py-3 border-t border-[var(--color-border-light)] bg-[#0D0D0D]',
+            mode === 'modal' && onClose ? 'justify-between' : 'justify-end'
+          )}
+        >
+          {mode === 'modal' && onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={sendMutation.isPending}
+              className="rounded-lg neu-btn px-3.5 py-2 text-xs font-medium text-[#BDBDBD] hover:text-white cursor-pointer disabled:opacity-50"
+            >
+              Close
+            </button>
+          )}
 
           <div className="flex flex-wrap items-center gap-2">
             <button
@@ -937,7 +989,37 @@ export function FinanceEmailTemplateModal({
             </button>
           </div>
         </div>
-      </div>
     </div>
+  );
+
+  if (mode === 'modal') {
+    return (
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/80">
+        <div
+          className="absolute inset-0"
+          onClick={() => !sendMutation.isPending && onClose?.()}
+        />
+        {panelBody}
+      </div>
+    );
+  }
+
+  return panelBody;
+}
+
+export function FinanceEmailTemplateModal({
+  open,
+  onClose,
+  taskId,
+  entries,
+}: FinanceEmailTemplateModalProps) {
+  return (
+    <FinanceEmailTemplateManager
+      mode="modal"
+      open={open}
+      onClose={onClose}
+      taskId={taskId}
+      entries={entries}
+    />
   );
 }

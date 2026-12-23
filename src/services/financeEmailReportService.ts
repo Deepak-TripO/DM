@@ -6,6 +6,12 @@ import {
   type FinanceEntry,
   type FinanceExpenseSummary,
 } from '@/services/financeService';
+import {
+  getMidFinanceEntries,
+  mapMidPersonClassification,
+  type MidFinanceEntry,
+} from '@/services/midFinanceService';
+import { getActiveTasks } from '@/services/taskService';
 
 export const DEFAULT_FINANCE_EMAIL_FROM = 'admin@dm.com';
 export const DEFAULT_FINANCE_EMAIL_TO = 'tripoexecutivelead@gmail.com';
@@ -76,10 +82,20 @@ export interface FinanceKolkataPeriodInfo {
   generatedAtDisplay: string;
 }
 
+export interface MidFinancePeriodReportSummary {
+  entries: MidFinanceEntry[];
+  incomingTotal: number;
+  outgoingTotal: number;
+  overallTotal: number;
+  netFlow: number;
+}
+
 export interface FinanceEmailPreviewReport {
   context: FinanceKolkataPeriodInfo;
   monthly: FinancePeriodReportSummary;
   overall: FinancePeriodReportSummary;
+  midMonthly: MidFinancePeriodReportSummary;
+  midOverall: MidFinancePeriodReportSummary;
   defaultBody: string;
 }
 
@@ -248,21 +264,65 @@ function formatInrPdf(amount: number): string {
   })}`;
 }
 
+function summarizeMidFinanceEntries(entries: MidFinanceEntry[]): MidFinancePeriodReportSummary {
+  const sorted = [...entries].sort((a, b) =>
+    String(b.date || '').localeCompare(String(a.date || ''))
+  );
+  let incoming = 0;
+  let outgoing = 0;
+
+  for (const entry of sorted) {
+    const amt = Number(entry.amount) || 0;
+    const p = (entry.person || '').trim();
+    if (entry.incoming_amount != null || entry.outgoing_amount != null) {
+      incoming += Number(entry.incoming_amount) || 0;
+      outgoing += Number(entry.outgoing_amount) || 0;
+    } else if (entry.deepak_amount != null || entry.elumugam_amount != null) {
+      incoming += Number(entry.deepak_amount) || 0;
+      outgoing += Number(entry.elumugam_amount) || 0;
+    } else if (p === 'Incoming' || p === 'Deepak') {
+      incoming += amt;
+    } else if (p === 'Outgoing' || p === 'Elumugam') {
+      outgoing += amt;
+    } else if (
+      p === 'Incoming + Outgoing' ||
+      p === 'Incoming+Outgoing' ||
+      p === 'Elumugam+Deepak' ||
+      p === 'Elumugam + Deepak'
+    ) {
+      incoming += amt / 2;
+      outgoing += amt / 2;
+    } else {
+      incoming += amt;
+    }
+  }
+
+  return {
+    entries: sorted,
+    incomingTotal: incoming,
+    outgoingTotal: outgoing,
+    overallTotal: incoming + outgoing,
+    netFlow: incoming - outgoing,
+  };
+}
+
 export function buildDefaultFinanceEmailBody(
   context: FinanceKolkataPeriodInfo,
   monthly: FinancePeriodReportSummary,
-  overall: FinancePeriodReportSummary
+  overall: FinancePeriodReportSummary,
+  midMonthly?: MidFinancePeriodReportSummary,
+  midOverall?: MidFinancePeriodReportSummary
 ): string {
   const lines: string[] = [
     'Hello Team,',
     '',
-    `Please find below the ${context.monthLabel} Finance Report along with the attached PDF report.`,
+    `Please find below the ${context.monthLabel} Finance Report and MID DATA Finance Report along with the two attached PDF reports.`,
     '',
     'REPORT DETAILS',
     `Reporting Period: ${context.reportingPeriod}`,
     `Generated On: ${context.generatedAtDisplay}`,
     '',
-    `CURRENT MONTH SUMMARY (${context.monthLabel})`,
+    `1. FINANCE TASK — CURRENT MONTH SUMMARY (${context.monthLabel})`,
     `- Total Income: ${formatInr(monthly.totalIncome)}`,
     `- Total Expenses: ${formatInr(monthly.totalExpenses)}`,
     `- Net Balance / Profit: ${formatInr(monthly.balance)}`,
@@ -290,14 +350,37 @@ export function buildDefaultFinanceEmailBody(
 
   lines.push(
     '',
-    'OVERALL HISTORICAL FINANCE SUMMARY (ALL RECORDS)',
+    'FINANCE TASK — OVERALL HISTORICAL SUMMARY (ALL RECORDS)',
     `- Total Historical Records: ${overall.entries.length}`,
     `- Overall Total Income: ${formatInr(overall.totalIncome)}`,
     `- Overall Total Expenses: ${formatInr(overall.totalExpenses)}`,
-    `- Overall Balance / Profit: ${formatInr(overall.balance)}`,
+    `- Overall Balance / Profit: ${formatInr(overall.balance)}`
+  );
+
+  if (midMonthly && midOverall) {
+    lines.push(
+      '',
+      `2. MID DATA FINANCE SECTION — CURRENT MONTH SUMMARY (${context.monthLabel})`,
+      `- Incoming Amount: ${formatInr(midMonthly.incomingTotal)}`,
+      `- Outgoing Amount: ${formatInr(midMonthly.outgoingTotal)}`,
+      `- Total Amount: ${formatInr(midMonthly.overallTotal)}`,
+      `- Net Flow (Incoming - Outgoing): ${formatInr(midMonthly.netFlow)}`,
+      `- Transactions Count: ${midMonthly.entries.length}`,
+      '',
+      'MID DATA FINANCE SECTION — OVERALL HISTORICAL SUMMARY (ALL RECORDS)',
+      `- Total Historical Records: ${midOverall.entries.length}`,
+      `- Overall Incoming Amount: ${formatInr(midOverall.incomingTotal)}`,
+      `- Overall Outgoing Amount: ${formatInr(midOverall.outgoingTotal)}`,
+      `- Overall Total Amount: ${formatInr(midOverall.overallTotal)}`,
+      `- Overall Net Flow: ${formatInr(midOverall.netFlow)}`
+    );
+  }
+
+  lines.push(
     '',
-    'ATTACHED REPORT',
-    `1. Finance_Report_${context.reportMonth}.pdf`,
+    'ATTACHED REPORTS (PDF ONLY)',
+    '1. Finance_Report.pdf',
+    '2. MID_DATA_Finance_Report.pdf',
     '',
     'Regards,',
     'DM Finance Reporting'
@@ -306,37 +389,75 @@ export function buildDefaultFinanceEmailBody(
   return lines.join('\n');
 }
 
-/** Fetches the latest real Finance database entries and generates live current-month + historical reports. */
+/** Fetches the latest real Finance & MID DATA Finance database entries and generates live current-month + historical reports. */
 export async function generateLiveFinanceEmailPreview(
-  taskId: string,
+  taskId?: string,
   fallbackEntries?: FinanceEntry[]
 ): Promise<FinanceEmailPreviewReport> {
   const context = getAsiaKolkataPeriodInfo(new Date());
-  let latestEntries: FinanceEntry[] = [];
 
+  let financeTaskId = taskId || 'finance';
+  let midDataTaskId = 'mid-finance';
   try {
-    latestEntries = await getFinanceEntries(taskId, '', 'All');
+    const activeTasks = await getActiveTasks();
+    if (!taskId) {
+      const fTask = activeTasks.find((t) => t.name.trim().toLowerCase() === 'finance');
+      if (fTask) financeTaskId = fTask.id;
+    }
+    const midTask = activeTasks.find((t) => {
+      const lower = t.name.trim().toLowerCase();
+      return lower === 'mid data' || lower.replace(/\s+/g, '') === 'middata';
+    });
+    if (midTask) midDataTaskId = midTask.id;
   } catch {
-    latestEntries = fallbackEntries || [];
+    // Fallback to non-UUID identifiers which query all entries for authorized admins
   }
+
+  const [latestFinanceRes, latestMidRes] = await Promise.allSettled([
+    getFinanceEntries(financeTaskId, '', 'All'),
+    getMidFinanceEntries(midDataTaskId, '', 'All'),
+  ]);
+
+  let latestEntries: FinanceEntry[] =
+    latestFinanceRes.status === 'fulfilled'
+      ? latestFinanceRes.value
+      : fallbackEntries || [];
 
   if (latestEntries.length === 0 && fallbackEntries && fallbackEntries.length > 0) {
     latestEntries = fallbackEntries;
   }
 
-  const active = latestEntries.filter((e) => !e.is_deleted);
+  const latestMidEntries: MidFinanceEntry[] =
+    latestMidRes.status === 'fulfilled' ? latestMidRes.value : [];
+
+  const active = latestEntries.filter((e) => !e.is_deleted && !e.deleted_at);
   const monthlyEntries = active.filter((e) =>
+    String(e.date || '').trim().startsWith(context.reportMonth)
+  );
+
+  const activeMid = latestMidEntries.filter((e) => !e.is_deleted && !e.deleted_at);
+  const monthlyMidEntries = activeMid.filter((e) =>
     String(e.date || '').trim().startsWith(context.reportMonth)
   );
 
   const monthly = summarizeFinanceEntries(monthlyEntries);
   const overall = summarizeFinanceEntries(active);
+  const midMonthly = summarizeMidFinanceEntries(monthlyMidEntries);
+  const midOverall = summarizeMidFinanceEntries(activeMid);
 
   return {
     context,
     monthly,
     overall,
-    defaultBody: buildDefaultFinanceEmailBody(context, monthly, overall),
+    midMonthly,
+    midOverall,
+    defaultBody: buildDefaultFinanceEmailBody(
+      context,
+      monthly,
+      overall,
+      midMonthly,
+      midOverall
+    ),
   };
 }
 
@@ -768,8 +889,8 @@ function appendFinancePdfSection(
   });
 }
 
-/** Generates & downloads the single combined PDF report (Monthly + Historical) matching email attachments. */
-export async function downloadCombinedFinanceEmailPdfAttachment(
+/** Generates & downloads Finance_Report.pdf (Monthly + Historical) matching email attachment #1. */
+export async function downloadFinanceReportPdfAttachment(
   preview: FinanceEmailPreviewReport
 ): Promise<void> {
   const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([
@@ -802,7 +923,160 @@ export async function downloadCombinedFinanceEmailPdfAttachment(
     preview.overall
   );
 
-  doc.save(`Finance_Report_${preview.context.reportMonth}.pdf`);
+  doc.save('Finance_Report.pdf');
+}
+
+function appendMidFinancePdfSection(
+  doc: InstanceType<typeof import('jspdf').default>,
+  autoTable: typeof import('jspdf-autotable').default,
+  title: string,
+  subtitle: string,
+  context: FinanceKolkataPeriodInfo,
+  period: MidFinancePeriodReportSummary
+): void {
+  doc.setFillColor(13, 13, 13);
+  doc.rect(10, 10, 277, 22, 'F');
+  doc.setDrawColor(0, 229, 240);
+  doc.setLineWidth(0.6);
+  doc.line(10, 32, 287, 32);
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(14);
+  doc.setTextColor(255, 255, 255);
+  doc.text(title, 15, 19);
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8.5);
+  doc.setTextColor(189, 189, 189);
+  doc.text(`${subtitle}  |  Generated: ${context.generatedAtDisplay}`, 15, 27);
+
+  const cards = [
+    { label: 'INCOMING AMOUNT', val: formatInrPdf(period.incomingTotal) },
+    { label: 'OUTGOING AMOUNT', val: formatInrPdf(period.outgoingTotal) },
+    { label: 'TOTAL AMOUNT', val: formatInrPdf(period.overallTotal) },
+    { label: 'NET FLOW (IN - OUT)', val: formatInrPdf(period.netFlow) },
+  ];
+
+  cards.forEach((c, i) => {
+    const x = 10 + i * 70;
+    const w = 67;
+    doc.setFillColor(248, 250, 252);
+    doc.setDrawColor(203, 213, 225);
+    doc.setLineWidth(0.2);
+    doc.roundedRect(x, 37, w, 15, 2, 2, 'FD');
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(6.5);
+    doc.setTextColor(100, 116, 139);
+    doc.text(c.label, x + 3, 42);
+
+    doc.setFontSize(9.5);
+    doc.setTextColor(15, 23, 42);
+    doc.text(c.val, x + 3, 48.8);
+  });
+
+  const y = 58;
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(10);
+  doc.setTextColor(15, 23, 42);
+  doc.text(`MID DATA Finance Transaction Records (${period.entries.length})`, 10, y);
+
+  autoTable(doc, {
+    startY: y + 2,
+    head: [['S.No', 'Date', 'Company Name', 'Description', 'Type', 'Amount']],
+    body:
+      period.entries.length > 0
+        ? [
+            ...period.entries.map((entry, idx) => {
+              const mappedType = mapMidPersonClassification(entry.person);
+              const rawCompany = (entry.company_name || entry.item || '').trim();
+              const companyName =
+                mappedType === 'Outgoing' && (!rawCompany || rawCompany === 'General')
+                  ? '--'
+                  : rawCompany || '--';
+              const incAmt = entry.incoming_amount ?? entry.deepak_amount;
+              const outAmt = entry.outgoing_amount ?? entry.elumugam_amount;
+              const typeText =
+                mappedType === 'Incoming + Outgoing' && incAmt != null && outAmt != null
+                  ? `Incoming + Outgoing (In: ${formatInrPdf(incAmt)} | Out: ${formatInrPdf(outAmt)})`
+                  : mappedType;
+              return [
+                String(idx + 1),
+                entry.date || '',
+                companyName,
+                entry.description || '--',
+                typeText,
+                formatInrPdf(entry.amount),
+              ];
+            }),
+            ['', '', '', '', 'TOTAL', formatInrPdf(period.overallTotal)],
+          ]
+        : [
+            [
+              '-',
+              '-',
+              'No MID DATA Finance transactions found for this reporting scope',
+              '-',
+              '-',
+              formatInrPdf(0),
+            ],
+          ],
+    styles: { fontSize: 7.5, cellPadding: 2.2, overflow: 'linebreak' },
+    headStyles: { fillColor: [15, 23, 42], textColor: 255 },
+    columnStyles: {
+      0: { cellWidth: 12, halign: 'center' },
+      1: { cellWidth: 26 },
+      2: { cellWidth: 56 },
+      3: { cellWidth: 93 },
+      4: { cellWidth: 55 },
+      5: { cellWidth: 35, halign: 'right' },
+    },
+    margin: { left: 10, right: 10 },
+  });
+}
+
+/** Generates & downloads MID_DATA_Finance_Report.pdf (Monthly + Historical) matching email attachment #2. */
+export async function downloadMidDataFinanceReportPdfAttachment(
+  preview: FinanceEmailPreviewReport
+): Promise<void> {
+  const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([
+    import('jspdf'),
+    import('jspdf-autotable'),
+  ]);
+
+  const doc = new jsPDF({
+    orientation: 'landscape',
+    unit: 'mm',
+    format: 'a4',
+  });
+
+  appendMidFinancePdfSection(
+    doc,
+    autoTable,
+    `MID DATA Finance Report - ${preview.context.monthLabel} (Monthly)`,
+    `Period: ${preview.context.reportingPeriod}`,
+    preview.context,
+    preview.midMonthly
+  );
+
+  doc.addPage();
+  appendMidFinancePdfSection(
+    doc,
+    autoTable,
+    'Complete MID DATA Finance Report (All Historical Records)',
+    `All-Time Records (${preview.midOverall.entries.length} transactions)`,
+    preview.context,
+    preview.midOverall
+  );
+
+  doc.save('MID_DATA_Finance_Report.pdf');
+}
+
+/** Generates & downloads the single combined PDF report (Monthly + Historical) matching email attachments. */
+export async function downloadCombinedFinanceEmailPdfAttachment(
+  preview: FinanceEmailPreviewReport
+): Promise<void> {
+  return downloadFinanceReportPdfAttachment(preview);
 }
 
 /** Generates & downloads either the Monthly PDF or Complete Historical PDF report locally. */

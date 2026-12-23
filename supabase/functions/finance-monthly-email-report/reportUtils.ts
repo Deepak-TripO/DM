@@ -14,6 +14,7 @@ export interface FinanceReportEntry {
   elumugam_amount?: number | null;
   mid_amount?: number | null;
   is_deleted?: boolean | null;
+  deleted_at?: string | null;
 }
 
 export interface FinanceComponentSummary {
@@ -56,6 +57,42 @@ export interface BuiltFinanceReportPayload {
   context: KolkataDateContext;
   monthly: PeriodFinanceBreakdown;
   overall: PeriodFinanceBreakdown;
+}
+
+export interface MidFinanceReportEntry {
+  id: string;
+  task_id?: string | null;
+  date: string;
+  company_name?: string | null;
+  item?: string | null;
+  category?: string | null;
+  description?: string | null;
+  person: string;
+  amount: number;
+  incoming_amount?: number | null;
+  outgoing_amount?: number | null;
+  deepak_amount?: number | null;
+  elumugam_amount?: number | null;
+  is_deleted?: boolean | null;
+  deleted_at?: string | null;
+}
+
+export interface MidFinanceSummary {
+  incomingTotal: number;
+  outgoingTotal: number;
+  overallTotal: number;
+  netFlow: number;
+}
+
+export interface MidPeriodBreakdown {
+  entries: MidFinanceReportEntry[];
+  summary: MidFinanceSummary;
+}
+
+export interface BuiltMidFinanceReportPayload {
+  context: KolkataDateContext;
+  monthly: MidPeriodBreakdown;
+  overall: MidPeriodBreakdown;
 }
 
 export const DEFAULT_FROM_EMAIL = 'admin@dm.com';
@@ -334,7 +371,7 @@ export function buildFinanceReportData(
 ): BuiltFinanceReportPayload {
   const context = getKolkataDateContext(referenceDate, overrideMonth);
   const active = rawEntries
-    .filter((e) => !e.is_deleted)
+    .filter((e) => !e.is_deleted && !e.deleted_at)
     .map((e) => normalizeReportEntry(e, midMap));
 
   const monthlyEntries = active.filter((e) =>
@@ -345,6 +382,145 @@ export function buildFinanceReportData(
     context,
     monthly: summarizePeriod(monthlyEntries),
     overall: summarizePeriod(active),
+  };
+}
+
+export function mapMidPersonType(person?: string | null): string {
+  if (!person) return 'Incoming';
+  const p = person.trim();
+  if (p === 'Deepak') return 'Incoming';
+  if (p === 'Elumugam') return 'Outgoing';
+  if (
+    p === 'Elumugam+Deepak' ||
+    p === 'Elumugam + Deepak' ||
+    p === 'Deepak+Elumugam' ||
+    p === 'Deepak + Elumugam' ||
+    p === 'Incoming+Outgoing' ||
+    p === 'Incoming + Outgoing'
+  ) {
+    return 'Incoming + Outgoing';
+  }
+  return p;
+}
+
+export function resolveMidCompanyName(entry: MidFinanceReportEntry): string {
+  const displayType = mapMidPersonType(entry.person);
+  const raw = (entry.company_name || entry.item || '').trim();
+  if (displayType === 'Outgoing') {
+    if (!raw || raw === 'General') return '--';
+    return raw;
+  }
+  return raw || '--';
+}
+
+export function formatMidTypeForPdf(entry: MidFinanceReportEntry): string {
+  const p = mapMidPersonType(entry.person);
+  const incAmt = entry.incoming_amount ?? entry.deepak_amount;
+  const outAmt = entry.outgoing_amount ?? entry.elumugam_amount;
+  if (p === 'Incoming + Outgoing' && incAmt != null && outAmt != null) {
+    return `Incoming + Outgoing (In: ${formatInrPdf(incAmt)} | Out: ${formatInrPdf(outAmt)})`;
+  }
+  return p;
+}
+
+export function normalizeMidFinanceReportEntry(row: MidFinanceReportEntry): MidFinanceReportEntry {
+  const companyName = (row.company_name || row.item || '').trim();
+  const mappedPerson = mapMidPersonType(row.person);
+  const incAmt =
+    row.incoming_amount != null
+      ? Number(row.incoming_amount)
+      : row.deepak_amount != null
+        ? Number(row.deepak_amount)
+        : null;
+  const outAmt =
+    row.outgoing_amount != null
+      ? Number(row.outgoing_amount)
+      : row.elumugam_amount != null
+        ? Number(row.elumugam_amount)
+        : null;
+
+  return {
+    ...row,
+    company_name: companyName,
+    item: row.item || companyName,
+    category: row.category || 'General',
+    person: mappedPerson,
+    amount: Number(row.amount || 0),
+    incoming_amount: incAmt,
+    outgoing_amount: outAmt,
+    deepak_amount: incAmt,
+    elumugam_amount: outAmt,
+  };
+}
+
+/** Mirrors MidFinanceView expense summary calculations (Incoming, Outgoing, Total). */
+export function calculateMidFinanceSummary(entries: MidFinanceReportEntry[]): MidFinanceSummary {
+  let incoming = 0;
+  let outgoing = 0;
+
+  for (const entry of entries) {
+    const amt = Number(entry.amount) || 0;
+    const p = (entry.person || '').trim();
+
+    if (entry.incoming_amount != null || entry.outgoing_amount != null) {
+      incoming += Number(entry.incoming_amount) || 0;
+      outgoing += Number(entry.outgoing_amount) || 0;
+    } else if (entry.deepak_amount != null || entry.elumugam_amount != null) {
+      incoming += Number(entry.deepak_amount) || 0;
+      outgoing += Number(entry.elumugam_amount) || 0;
+    } else if (p === 'Incoming' || p === 'Deepak') {
+      incoming += amt;
+    } else if (p === 'Outgoing' || p === 'Elumugam') {
+      outgoing += amt;
+    } else if (
+      p === 'Incoming + Outgoing' ||
+      p === 'Incoming+Outgoing' ||
+      p === 'Elumugam+Deepak' ||
+      p === 'Elumugam + Deepak'
+    ) {
+      incoming += amt / 2;
+      outgoing += amt / 2;
+    } else {
+      incoming += amt;
+    }
+  }
+
+  return {
+    incomingTotal: incoming,
+    outgoingTotal: outgoing,
+    overallTotal: incoming + outgoing,
+    netFlow: incoming - outgoing,
+  };
+}
+
+export function summarizeMidPeriod(entries: MidFinanceReportEntry[]): MidPeriodBreakdown {
+  const sorted = [...entries].sort((a, b) =>
+    String(b.date || '').localeCompare(String(a.date || ''))
+  );
+  return {
+    entries: sorted,
+    summary: calculateMidFinanceSummary(sorted),
+  };
+}
+
+export function buildMidFinanceReportData(
+  rawEntries: MidFinanceReportEntry[],
+  referenceDate: Date = new Date(),
+  overrideMonth?: string
+): BuiltMidFinanceReportPayload {
+  const context = getKolkataDateContext(referenceDate, overrideMonth);
+  const active = rawEntries
+    .filter((e) => !e.is_deleted && !e.deleted_at)
+    .map(normalizeMidFinanceReportEntry);
+
+  const monthlyEntries = active.filter((e) =>
+    String(e.date || '').trim().startsWith(context.reportMonth)
+  );
+
+  return {
+    context,
+    monthly: summarizeMidPeriod(monthlyEntries),
+    overall: summarizeMidPeriod(active),
   };
 }
 
@@ -405,19 +581,22 @@ export function escapeHtml(raw: string | number | null | undefined): string {
     .replace(/'/g, '&#39;');
 }
 
-/** Generates the default editable plain-text email body populated from real Finance calculations. */
-export function buildDefaultEmailPlainText(data: BuiltFinanceReportPayload): string {
+/** Generates the default editable plain-text email body populated from real Finance & MID DATA Finance calculations. */
+export function buildDefaultEmailPlainText(
+  data: BuiltFinanceReportPayload,
+  midData?: BuiltMidFinanceReportPayload
+): string {
   const { context, monthly, overall } = data;
   const lines: string[] = [
     `Hello Team,`,
     ``,
-    `Please find below the ${context.monthLabel} Finance Report along with the attached PDF report.`,
+    `Please find below the ${context.monthLabel} Finance Report and MID DATA Finance Report along with the two attached PDF reports.`,
     ``,
     `REPORT DETAILS`,
     `Reporting Period: ${context.reportingPeriod}`,
     `Generated On: ${context.generatedAtDisplay}`,
     ``,
-    `CURRENT MONTH SUMMARY (${context.monthLabel})`,
+    `1. FINANCE TASK — CURRENT MONTH SUMMARY (${context.monthLabel})`,
     `- Total Income: ${formatInrText(monthly.totalIncome)}`,
     `- Total Expenses: ${formatInrText(monthly.totalExpenses)}`,
     `- Net Balance / Profit: ${formatInrText(monthly.balance)}`,
@@ -445,14 +624,37 @@ export function buildDefaultEmailPlainText(data: BuiltFinanceReportPayload): str
 
   lines.push(
     ``,
-    `OVERALL HISTORICAL FINANCE SUMMARY (ALL RECORDS)`,
+    `FINANCE TASK — OVERALL HISTORICAL SUMMARY (ALL RECORDS)`,
     `- Total Historical Records: ${overall.entries.length}`,
     `- Overall Total Income: ${formatInrText(overall.totalIncome)}`,
     `- Overall Total Expenses: ${formatInrText(overall.totalExpenses)}`,
-    `- Overall Balance / Profit: ${formatInrText(overall.balance)}`,
+    `- Overall Balance / Profit: ${formatInrText(overall.balance)}`
+  );
+
+  if (midData) {
+    lines.push(
+      ``,
+      `2. MID DATA FINANCE SECTION — CURRENT MONTH SUMMARY (${context.monthLabel})`,
+      `- Incoming Amount: ${formatInrText(midData.monthly.summary.incomingTotal)}`,
+      `- Outgoing Amount: ${formatInrText(midData.monthly.summary.outgoingTotal)}`,
+      `- Total Amount: ${formatInrText(midData.monthly.summary.overallTotal)}`,
+      `- Net Flow (Incoming - Outgoing): ${formatInrText(midData.monthly.summary.netFlow)}`,
+      `- Transactions Count: ${midData.monthly.entries.length}`,
+      ``,
+      `MID DATA FINANCE SECTION — OVERALL HISTORICAL SUMMARY (ALL RECORDS)`,
+      `- Total Historical Records: ${midData.overall.entries.length}`,
+      `- Overall Incoming Amount: ${formatInrText(midData.overall.summary.incomingTotal)}`,
+      `- Overall Outgoing Amount: ${formatInrText(midData.overall.summary.outgoingTotal)}`,
+      `- Overall Total Amount: ${formatInrText(midData.overall.summary.overallTotal)}`,
+      `- Overall Net Flow: ${formatInrText(midData.overall.summary.netFlow)}`
+    );
+  }
+
+  lines.push(
     ``,
-    `ATTACHED REPORT`,
-    `1. Finance_Report_${context.reportMonth}.pdf`,
+    `ATTACHED REPORTS (PDF ONLY)`,
+    `1. Finance_Report.pdf`,
+    `2. MID_DATA_Finance_Report.pdf`,
     ``,
     `Regards,`,
     `DM Finance Reporting`
@@ -487,7 +689,7 @@ function renderHtmlTableSection(
 
   const note =
     entries.length > maxRows
-      ? `<p style="font-size:11px;color:#64748b;margin:6px 0 0;">Showing latest ${maxRows} of ${entries.length} records in email body. See attached PDF and CSV files for complete records.</p>`
+      ? `<p style="font-size:11px;color:#64748b;margin:6px 0 0;">Showing latest ${maxRows} of ${entries.length} records in email body. See attached PDF report for complete records.</p>`
       : '';
 
   return `
@@ -511,15 +713,16 @@ function renderHtmlTableSection(
     </div>`;
 }
 
-/** Builds clean structured HTML email body incorporating any optional custom admin text + complete live metrics. */
+/** Builds clean structured HTML email body incorporating any optional custom admin text + complete live metrics for Finance & MID DATA Finance. */
 export function buildFinanceReportHtmlEmail(
   data: BuiltFinanceReportPayload,
   subject: string,
-  customBody?: string | null
+  customBody?: string | null,
+  midData?: BuiltMidFinanceReportPayload
 ): { html: string; text: string } {
   const { context, monthly, overall } = data;
   const trimmedCustom = (customBody || '').trim();
-  const text = trimmedCustom || buildDefaultEmailPlainText(data);
+  const text = trimmedCustom || buildDefaultEmailPlainText(data, midData);
 
   const customIntroHtml = trimmedCustom
     ? `<div style="background:#f8fafc;border:1px solid #cbd5e1;border-left:4px solid #00E5F0;border-radius:6px;padding:12px 14px;margin-bottom:18px;font-size:13px;color:#1e293b;white-space:pre-line;">${escapeHtml(trimmedCustom)}</div>`
@@ -613,8 +816,42 @@ export function buildFinanceReportHtmlEmail(
         </div>
       </div>
 
+      ${
+        midData
+          ? `
+      <div style="margin-top:24px;padding-top:18px;border-top:2px solid #e2e8f0;">
+        <h3 style="margin:0 0 10px;font-size:14px;color:#0f172a;">MID DATA Finance Section (${escapeHtml(context.monthLabel)})</h3>
+        <table style="width:100%;border-collapse:separate;border-spacing:8px 0;margin:0 -8px;">
+          <tr>
+            <td style="width:33.3%;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:8px;padding:12px;">
+              <div style="font-size:10px;font-weight:700;text-transform:uppercase;color:#047857;">Incoming Amount</div>
+              <div style="font-size:17px;font-weight:700;color:#065f46;margin-top:4px;">${escapeHtml(formatInrText(midData.monthly.summary.incomingTotal))}</div>
+            </td>
+            <td style="width:33.3%;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:12px;">
+              <div style="font-size:10px;font-weight:700;text-transform:uppercase;color:#b91c1c;">Outgoing Amount</div>
+              <div style="font-size:17px;font-weight:700;color:#991b1b;margin-top:4px;">${escapeHtml(formatInrText(midData.monthly.summary.outgoingTotal))}</div>
+            </td>
+            <td style="width:33.3%;background:#ecfeff;border:1px solid #a5f3fc;border-radius:8px;padding:12px;">
+              <div style="font-size:10px;font-weight:700;text-transform:uppercase;color:#0e7490;">Total Amount</div>
+              <div style="font-size:17px;font-weight:700;color:#155e75;margin-top:4px;">${escapeHtml(formatInrText(midData.monthly.summary.overallTotal))}</div>
+            </td>
+          </tr>
+        </table>
+        <div style="margin-top:12px;background:#0f172a;color:#ffffff;border-radius:8px;padding:12px 16px;">
+          <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:#00E5F0;letter-spacing:0.8px;">MID DATA Historical Summary (All Time)</div>
+          <div style="margin-top:6px;font-size:12px;color:#e2e8f0;">
+            Total Records: <strong>${midData.overall.entries.length}</strong> &nbsp;|&nbsp;
+            Incoming: <strong>${escapeHtml(formatInrText(midData.overall.summary.incomingTotal))}</strong> &nbsp;|&nbsp;
+            Outgoing: <strong>${escapeHtml(formatInrText(midData.overall.summary.outgoingTotal))}</strong> &nbsp;|&nbsp;
+            Total Amount: <strong>${escapeHtml(formatInrText(midData.overall.summary.overallTotal))}</strong>
+          </div>
+        </div>
+      </div>`
+          : ''
+      }
+
       <p style="margin-top:16px;font-size:11px;color:#64748b;">
-        Attached file: ${escapeHtml(`Finance_Report_${context.reportMonth}.pdf`)}
+        Attached PDFs: <strong>Finance_Report.pdf</strong>, <strong>MID_DATA_Finance_Report.pdf</strong>
       </p>
     </div>
   </div>

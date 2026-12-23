@@ -11,17 +11,23 @@ import autoTable from 'npm:jspdf-autotable@5.0.8';
 import nodemailer from 'npm:nodemailer@6.9.16';
 import {
   buildFinanceReportData,
+  buildMidFinanceReportData,
   buildFinanceReportHtmlEmail,
   formatInrPdf,
+  formatMidTypeForPdf,
+  resolveMidCompanyName,
   getKolkataDateContext,
   isValidEmailAddress,
   DEFAULT_FROM_EMAIL,
   DEFAULT_TO_EMAIL,
   DEFAULT_EMAIL_SUBJECT,
   type FinanceReportEntry,
+  type MidFinanceReportEntry,
   type PeriodFinanceBreakdown,
+  type MidPeriodBreakdown,
   type KolkataDateContext,
   type BuiltFinanceReportPayload,
+  type BuiltMidFinanceReportPayload,
 } from './reportUtils.ts';
 
 const corsHeaders = {
@@ -170,6 +176,22 @@ function appendPdfReportSection(
   });
 }
 
+function encodeValidPdfBuffer(doc: InstanceType<typeof jsPDF>, label: string): string {
+  const buffer = doc.output('arraybuffer');
+  const bytes = new Uint8Array(buffer);
+  // Verify generated output is a valid non-empty PDF (%PDF-) before attaching
+  if (
+    bytes.length < 100 ||
+    bytes[0] !== 0x25 ||
+    bytes[1] !== 0x50 ||
+    bytes[2] !== 0x44 ||
+    bytes[3] !== 0x46
+  ) {
+    throw new Error(`Failed to generate valid ${label} PDF document.`);
+  }
+  return uint8ToBase64(bytes);
+}
+
 function buildPdfReportBase64(reportData: BuiltFinanceReportPayload): string {
   const doc = new jsPDF({
     orientation: 'landscape',
@@ -196,8 +218,141 @@ function buildPdfReportBase64(reportData: BuiltFinanceReportPayload): string {
     reportData.overall
   );
 
-  const buffer = doc.output('arraybuffer');
-  return uint8ToBase64(new Uint8Array(buffer));
+  return encodeValidPdfBuffer(doc, 'Finance Task');
+}
+
+function appendMidPdfReportSection(
+  doc: InstanceType<typeof jsPDF>,
+  title: string,
+  subtitle: string,
+  context: KolkataDateContext,
+  period: MidPeriodBreakdown
+): void {
+  // Header
+  doc.setFillColor(13, 13, 13);
+  doc.rect(10, 10, 277, 22, 'F');
+  doc.setDrawColor(0, 229, 240);
+  doc.setLineWidth(0.6);
+  doc.line(10, 32, 287, 32);
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(14);
+  doc.setTextColor(255, 255, 255);
+  doc.text(title, 15, 19);
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8.5);
+  doc.setTextColor(189, 189, 189);
+  doc.text(
+    `${subtitle}  |  Generated: ${context.generatedAtDisplay}`,
+    15,
+    27
+  );
+
+  // KPI cards matching MID DATA Finance metrics
+  const cards = [
+    { label: 'INCOMING AMOUNT', val: formatInrPdf(period.summary.incomingTotal) },
+    { label: 'OUTGOING AMOUNT', val: formatInrPdf(period.summary.outgoingTotal) },
+    { label: 'TOTAL AMOUNT', val: formatInrPdf(period.summary.overallTotal) },
+    { label: 'NET FLOW (IN - OUT)', val: formatInrPdf(period.summary.netFlow) },
+  ];
+
+  cards.forEach((c, i) => {
+    const x = 10 + i * 70;
+    const w = 67;
+    doc.setFillColor(248, 250, 252);
+    doc.setDrawColor(203, 213, 225);
+    doc.setLineWidth(0.2);
+    doc.roundedRect(x, 37, w, 15, 2, 2, 'FD');
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(6.5);
+    doc.setTextColor(100, 116, 139);
+    doc.text(c.label, x + 3, 42);
+
+    doc.setFontSize(9.5);
+    doc.setTextColor(15, 23, 42);
+    doc.text(c.val, x + 3, 48.8);
+  });
+
+  const tableY = 58;
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(10);
+  doc.setTextColor(15, 23, 42);
+  doc.text(`MID DATA Finance Transaction Records (${period.entries.length})`, 10, tableY);
+
+  autoTable(doc, {
+    startY: tableY + 2,
+    head: [['S.No', 'Date', 'Company Name', 'Description', 'Type', 'Amount']],
+    body:
+      period.entries.length > 0
+        ? [
+            ...period.entries.map((entry, idx) => [
+              String(idx + 1),
+              entry.date || '',
+              resolveMidCompanyName(entry),
+              entry.description || '--',
+              formatMidTypeForPdf(entry),
+              formatInrPdf(entry.amount),
+            ]),
+            [
+              '',
+              '',
+              '',
+              '',
+              'TOTAL',
+              formatInrPdf(period.summary.overallTotal),
+            ],
+          ]
+        : [
+            [
+              '-',
+              '-',
+              'No MID DATA Finance transactions found for this reporting scope',
+              '-',
+              '-',
+              formatInrPdf(0),
+            ],
+          ],
+    styles: { fontSize: 7.5, cellPadding: 2.2, overflow: 'linebreak' },
+    headStyles: { fillColor: [15, 23, 42], textColor: 255 },
+    columnStyles: {
+      0: { cellWidth: 12, halign: 'center' },
+      1: { cellWidth: 26 },
+      2: { cellWidth: 56 },
+      3: { cellWidth: 93 },
+      4: { cellWidth: 55 },
+      5: { cellWidth: 35, halign: 'right' },
+    },
+    margin: { left: 10, right: 10 },
+  });
+}
+
+function buildMidPdfReportBase64(midReportData: BuiltMidFinanceReportPayload): string {
+  const doc = new jsPDF({
+    orientation: 'landscape',
+    unit: 'mm',
+    format: 'a4',
+  });
+
+  appendMidPdfReportSection(
+    doc,
+    `MID DATA Finance Report - ${midReportData.context.monthLabel} (Monthly)`,
+    `Period: ${midReportData.context.reportingPeriod}`,
+    midReportData.context,
+    midReportData.monthly
+  );
+
+  doc.addPage();
+  appendMidPdfReportSection(
+    doc,
+    'Complete MID DATA Finance Report (All Historical Records)',
+    `All-Time Records (${midReportData.overall.entries.length} transactions)`,
+    midReportData.context,
+    midReportData.overall
+  );
+
+  return encodeValidPdfBuffer(doc, 'MID DATA Finance');
 }
 
 function getProviderConfig() {
@@ -214,7 +369,7 @@ function getProviderConfig() {
     (Deno.env.get('SMTP_SECURE') || '').toLowerCase() === 'true' || smtpPort === 465;
   const allowedSendersRaw = (Deno.env.get('FINANCE_ALLOWED_FROM_EMAILS') || '').trim();
   const allowedSenders = allowedSendersRaw
-    ? allowedSendersRaw.split(',').map((s) => s.trim().toLowerCase()).filter(Boolean)
+    ? allowedSendersRaw.split(',').map((s: string) => s.trim().toLowerCase()).filter(Boolean)
     : [];
 
   if (resendApiKey) {
@@ -428,14 +583,14 @@ Deno.serve(async (req: Request) => {
       .eq('report_month', context.reportMonth)
       .eq('trigger_type', 'Automatic');
 
-    const rows = priorAttempts || [];
-    if (rows.some((r) => r.status === 'Success' || r.status === 'Processing')) {
+    const rows = (priorAttempts || []) as Array<{ status?: string; attempt_number?: number }>;
+    if (rows.some((r: { status?: string; attempt_number?: number }) => r.status === 'Success' || r.status === 'Processing')) {
       return jsonResponse({
         skipped: true,
         reason: `Automatic report for ${context.reportMonth} already sent or currently processing.`,
       });
     }
-    const maxAttempt = rows.reduce((m, r) => Math.max(m, Number(r.attempt_number) || 0), 0);
+    const maxAttempt = rows.reduce((m: number, r: { attempt_number?: number }) => Math.max(m, Number(r.attempt_number) || 0), 0);
     if (maxAttempt >= 3) {
       return jsonResponse({
         skipped: true,
@@ -500,22 +655,52 @@ Deno.serve(async (req: Request) => {
   const historyId = lockRow.id as string;
 
   try {
-    // 1. Fetch latest live Finance records (and any user_settings mid amounts)
-    const { data: rawFinanceRows, error: financeErr } = await supabaseAdmin
-      .from('finance_entries')
+    // 1. Fetch latest live Finance Task records + MID DATA Finance records + optional user_settings mid amounts
+    const [financeRes, settingsRes, rootFoldersRes] = await Promise.all([
+      supabaseAdmin
+        .from('finance_entries')
+        .select('*')
+        .order('date', { ascending: false }),
+      supabaseAdmin
+        .from('user_settings')
+        .select('preferences'),
+      supabaseAdmin
+        .from('folders')
+        .select('id, name')
+        .is('parent_id', null)
+        .is('deleted_at', null),
+    ]);
+
+    if (financeRes.error) {
+      throw new Error(`Failed to fetch Finance records: ${financeRes.error.message}`);
+    }
+
+    const midDataFolder = ((rootFoldersRes.data || []) as Array<{ id: string; name: string }>).find(
+      (f) => {
+        const lower = (f.name || '').trim().toLowerCase();
+        return lower === 'mid data' || lower.replace(/\s+/g, '') === 'middata';
+      }
+    );
+
+    let midFinanceQuery = supabaseAdmin
+      .from('mid_finance_entries')
       .select('*')
       .order('date', { ascending: false });
 
-    if (financeErr) {
-      throw new Error(`Failed to fetch Finance records: ${financeErr.message}`);
+    if (midDataFolder?.id) {
+      midFinanceQuery = midFinanceQuery.or(`task_id.eq.${midDataFolder.id},task_id.is.null`);
+    }
+
+    const midFinanceRes = await midFinanceQuery;
+    if (midFinanceRes.error) {
+      throw new Error(
+        `Failed to fetch MID DATA Finance records: ${midFinanceRes.error.message}`
+      );
     }
 
     // Merge optional finance_entry_mid_amounts from user_settings if present
     const midMap: Record<string, number> = {};
-    const { data: settingsRows } = await supabaseAdmin
-      .from('user_settings')
-      .select('preferences');
-    for (const s of settingsRows || []) {
+    for (const s of settingsRes.data || []) {
       const prefs = (s?.preferences || {}) as Record<string, unknown>;
       const rawMap = prefs['finance_entry_mid_amounts'];
       if (rawMap && typeof rawMap === 'object') {
@@ -526,22 +711,40 @@ Deno.serve(async (req: Request) => {
       }
     }
 
+    const referenceDate = new Date();
     const reportData = buildFinanceReportData(
-      (rawFinanceRows || []) as FinanceReportEntry[],
-      new Date(),
+      (financeRes.data || []) as FinanceReportEntry[],
+      referenceDate,
       overrideMonth,
       midMap
     );
 
-    const { html, text } = buildFinanceReportHtmlEmail(reportData, subject, customBody);
+    const midReportData = buildMidFinanceReportData(
+      (midFinanceRes.data || []) as MidFinanceReportEntry[],
+      referenceDate,
+      overrideMonth
+    );
 
-    // 2. Generate single PDF attachment only (excludes CSV, images, and any other file type)
-    const pdfBase64 = buildPdfReportBase64(reportData);
+    const { html, text } = buildFinanceReportHtmlEmail(
+      reportData,
+      subject,
+      customBody,
+      midReportData
+    );
+
+    // 2. Generate BOTH separate PDFs strictly before sending (fails atomically if either fails)
+    const financePdfBase64 = buildPdfReportBase64(reportData);
+    const midFinancePdfBase64 = buildMidPdfReportBase64(midReportData);
 
     const attachments = [
       {
-        filename: `Finance_Report_${reportData.context.reportMonth}.pdf`,
-        content: pdfBase64,
+        filename: 'Finance_Report.pdf',
+        content: financePdfBase64,
+        contentType: 'application/pdf',
+      },
+      {
+        filename: 'MID_DATA_Finance_Report.pdf',
+        content: midFinancePdfBase64,
         contentType: 'application/pdf',
       },
     ];
@@ -636,6 +839,8 @@ Deno.serve(async (req: Request) => {
       reportMonth: reportData.context.reportMonth,
       monthlyCount: reportData.monthly.entries.length,
       overallCount: reportData.overall.entries.length,
+      midMonthlyCount: midReportData.monthly.entries.length,
+      midOverallCount: midReportData.overall.entries.length,
     });
   } catch (err: unknown) {
     const rawMessage =

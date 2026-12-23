@@ -36,6 +36,7 @@ const AdminActivity = lazyRetry(() => import('@/pages/admin/AdminActivity'));
 const AdminCategories = lazyRetry(() => import('@/pages/admin/AdminCategories'));
 const AdminTasks = lazyRetry(() => import('@/pages/admin/AdminTasks'));
 const AdminSettings = lazyRetry(() => import('@/pages/admin/AdminSettings'));
+const AdminEmailTemplate = lazyRetry(() => import('@/pages/admin/AdminEmailTemplate'));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -118,6 +119,7 @@ export default function App() {
                   <Route path="tasks" element={<AdminTasks />} />
                   <Route path="folders" element={<Navigate to="/admin/tasks" replace />} />
                   <Route path="settings" element={<AdminSettings />} />
+                  <Route path="email-template" element={<AdminEmailTemplate />} />
                 </Route>
 
                 <Route path="*" element={<Navigate to="/" replace />} />

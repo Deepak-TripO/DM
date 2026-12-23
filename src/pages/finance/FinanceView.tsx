@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, lazy, Suspense } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
@@ -49,16 +49,9 @@ import {
   MoreVertical,
   Eye,
   X,
-  Mail,
   ArrowRightLeft,
 } from 'lucide-react';
 import { toast } from 'sonner';
-
-const FinanceEmailTemplateModal = lazy(() =>
-  import('./FinanceEmailTemplateModal').then((m) => ({
-    default: m.FinanceEmailTemplateModal,
-  }))
-);
 
 interface FinanceViewProps {
   task?: TaskItem;
@@ -230,7 +223,6 @@ export function FinanceView({ task }: FinanceViewProps) {
 
   const [expenseCardOpen, setExpenseCardOpen] = useState(false);
   const [exportModalOpen, setExportModalOpen] = useState(false);
-  const [emailTemplateOpen, setEmailTemplateOpen] = useState(false);
   const [isExporting, setIsExporting] = useState<'pdf' | 'jpg' | 'docx' | null>(null);
 
   // Date Range Export State
@@ -681,20 +673,6 @@ export function FinanceView({ task }: FinanceViewProps) {
                   <Download className="h-3.5 w-3.5 text-[var(--color-primary)]" />
                   <span>Export</span>
                 </button>
-
-                {isAdmin && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setFinanceMoreOpen(false);
-                      setEmailTemplateOpen(true);
-                    }}
-                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-primary)]/10"
-                  >
-                    <Mail className="h-3.5 w-3.5 text-[var(--color-primary)]" />
-                    <span>Email Template</span>
-                  </button>
-                )}
               </div>
             )}
           </div>
@@ -847,18 +825,6 @@ export function FinanceView({ task }: FinanceViewProps) {
             <Download className="h-3.5 w-3.5 text-[var(--color-primary)]" />
             <span>Export</span>
           </button>
-
-          {isAdmin && (
-            <button
-              type="button"
-              onClick={() => setEmailTemplateOpen(true)}
-              className="flex items-center gap-1.5 rounded-lg neu-btn px-3.5 py-2 text-xs font-medium text-[var(--color-text-primary)] cursor-pointer"
-              title="Email Report Template & Schedule"
-            >
-              <Mail className="h-3.5 w-3.5 text-[var(--color-primary)]" />
-              <span>Email Template</span>
-            </button>
-          )}
         </div>
       </div>
 
@@ -1836,17 +1802,6 @@ export function FinanceView({ task }: FinanceViewProps) {
             </div>
           </div>
         </div>
-      )}
-
-      {isAdmin && emailTemplateOpen && (
-        <Suspense fallback={null}>
-          <FinanceEmailTemplateModal
-            open={emailTemplateOpen}
-            onClose={() => setEmailTemplateOpen(false)}
-            taskId={taskId}
-            entries={entries}
-          />
-        </Suspense>
       )}
       </div>
     </div>

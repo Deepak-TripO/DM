@@ -14,6 +14,7 @@ import {
   FolderTree,
   CheckSquare,
   Settings,
+  Mail,
   ArrowLeft,
   Loader2,
   LogOut,
@@ -30,6 +31,7 @@ const adminNavItems = [
   { to: '/admin/categories', icon: FolderTree, label: 'Category' },
   { to: '/admin/tasks', icon: CheckSquare, label: 'Task' },
   { to: '/admin/settings', icon: Settings, label: 'Settings' },
+  { to: '/admin/email-template', icon: Mail, label: 'Email Template' },
 ];
 
 export default function AdminLayout() {

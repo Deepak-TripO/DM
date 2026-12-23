@@ -11,6 +11,7 @@ import {
   Link2,
   Activity,
   Settings,
+  Mail,
   X,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -28,6 +29,7 @@ const moreMenuItems = [
   { to: '/admin/shared-links', label: 'Shared Links', icon: Link2 },
   { to: '/admin/activity', label: 'Activity', icon: Activity },
   { to: '/admin/settings', label: 'Settings', icon: Settings },
+  { to: '/admin/email-template', label: 'Email Template', icon: Mail },
 ];
 
 export function AdminMobileBottomNav() {
