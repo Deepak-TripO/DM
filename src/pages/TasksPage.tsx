@@ -9,6 +9,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { FileCardSkeleton } from '@/components/LoadingSkeleton';
 import { FileIcon } from '@/components/FileIcon';
 import { isProjectLeadTaskName } from '@/services/projectLeadService';
+import { isMetaAdsTaskName } from '@/services/metaAdsService';
 import { formatBytes, formatRelativeTime } from '@/utils';
 import { CheckSquare, Grid3X3, List, Eye, Download, MoreVertical, HardDrive, Loader2 } from 'lucide-react';
 import { getSignedUrl } from '@/services/fileService';
@@ -37,6 +38,9 @@ const ProofView = lazyRetry(() =>
 );
 const ProjectLeadView = lazyRetry(() =>
   import('@/pages/projectlead/ProjectLeadView').then((m) => ({ default: m.ProjectLeadView }))
+);
+const MetaAdsView = lazyRetry(() =>
+  import('@/pages/metaads/MetaAdsView').then((m) => ({ default: m.MetaAdsView }))
 );
 
 function TaskWorkspaceFallback() {
@@ -86,6 +90,7 @@ export default function TasksPage() {
     selectedTask.name.trim().toLowerCase().includes('proof')
   );
   const isProjectLeadTask = !!selectedTask && isProjectLeadTaskName(selectedTask.name);
+  const isMetaAdsTask = !!selectedTask && isMetaAdsTaskName(selectedTask.name);
 
   useEffect(() => {
     if (
@@ -93,7 +98,8 @@ export default function TasksPage() {
       isFreelanceLeadTask ||
       isProofTask ||
       isMidDataTask ||
-      isProjectLeadTask
+      isProjectLeadTask ||
+      isMetaAdsTask
     ) {
       setHideSidebarOverride?.(true);
     } else {
@@ -108,6 +114,7 @@ export default function TasksPage() {
     isProofTask,
     isMidDataTask,
     isProjectLeadTask,
+    isMetaAdsTask,
     setHideSidebarOverride,
   ]);
 
@@ -122,7 +129,8 @@ export default function TasksPage() {
       !isTripoLeadTask &&
       !isFreelanceLeadTask &&
       !isProofTask &&
-      !isProjectLeadTask,
+      !isProjectLeadTask &&
+      !isMetaAdsTask,
   });
 
   const handleDownload = async (file: FileItem) => {
@@ -183,6 +191,14 @@ export default function TasksPage() {
     return (
       <Suspense fallback={<TaskWorkspaceFallback />}>
         <ProjectLeadView task={selectedTask} />
+      </Suspense>
+    );
+  }
+
+  if (selectedTask && isMetaAdsTask) {
+    return (
+      <Suspense fallback={<TaskWorkspaceFallback />}>
+        <MetaAdsView task={selectedTask} />
       </Suspense>
     );
   }

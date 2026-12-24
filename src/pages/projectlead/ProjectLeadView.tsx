@@ -19,6 +19,7 @@ import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { ProjectLeadEntryModal, type ProjectLeadFormValues } from './ProjectLeadEntryModal';
 import { ProjectLeadUpdateModal } from './ProjectLeadUpdateModal';
 import { ProjectLeadCommercialSection } from './ProjectLeadCommercialSection';
+import { ProjectLeadMetaSection } from './ProjectLeadMetaSection';
 import {
   Search,
   Plus,
@@ -66,14 +67,18 @@ export function ProjectLeadView({ task }: ProjectLeadViewProps) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
-  const [activeSection, setActiveSection] = useState<'student' | 'commercial'>('student');
+  const [activeSection, setActiveSection] = useState<'student' | 'commercial' | 'meta'>('student');
   const [commercialCounts, setCommercialCounts] = useState({ shown: 0, total: 0 });
+  const [metaCount, setMetaCount] = useState(0);
   const handleCommercialCountChange = useCallback(
     (counts: { shown: number; total: number }) => {
       setCommercialCounts(counts);
     },
     []
   );
+  const handleMetaCountChange = useCallback((count: number) => {
+    setMetaCount(count);
+  }, []);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedStatus, setSelectedStatus] = useState<string>('All');
@@ -251,11 +256,13 @@ export function ProjectLeadView({ task }: ProjectLeadViewProps) {
                   ? `${filteredEntries.length} / ${entries.length} ${
                       entries.length === 1 ? 'entry' : 'entries'
                     }`
-                  : `${commercialCounts.shown} / ${commercialCounts.total} ${
-                      commercialCounts.total === 1
-                        ? 'commercial entry'
-                        : 'commercial entries'
-                    }`}
+                  : activeSection === 'commercial'
+                    ? `${commercialCounts.shown} / ${commercialCounts.total} ${
+                        commercialCounts.total === 1
+                          ? 'commercial entry'
+                          : 'commercial entries'
+                      }`
+                    : `${metaCount} ${metaCount === 1 ? 'Meta lead' : 'Meta leads'}`}
               </p>
             </div>
 
@@ -290,6 +297,19 @@ export function ProjectLeadView({ task }: ProjectLeadViewProps) {
               >
                 Commercial
               </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeSection === 'meta'}
+                onClick={() => setActiveSection('meta')}
+                className={`px-3.5 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+                  activeSection === 'meta'
+                    ? 'neu-btn-primary text-black'
+                    : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'
+                }`}
+              >
+                Meta
+              </button>
             </div>
           </div>
 
@@ -297,6 +317,11 @@ export function ProjectLeadView({ task }: ProjectLeadViewProps) {
             <ProjectLeadCommercialSection
               taskId={task.id}
               onCountChange={handleCommercialCountChange}
+            />
+          ) : activeSection === 'meta' ? (
+            <ProjectLeadMetaSection
+              taskId={task.id}
+              onCountChange={handleMetaCountChange}
             />
           ) : (
             <>

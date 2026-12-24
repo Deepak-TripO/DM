@@ -2,7 +2,6 @@ import { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   getTripoLeadEntries,
-  getTripoLeadRecentEntries,
   getTripoLeadTrashEntries,
   getTripoLeadFolders,
   createTripoLeadFolder,
@@ -19,6 +18,11 @@ import {
   type TripoLeadStatus,
   type TripoLeadFolder,
 } from '@/services/tripoleadService';
+import {
+  getTripoMetaCampaignLeads,
+  type MetaCampaignLeadItem,
+} from '@/services/metaAdsService';
+import { MetaCampaignQuickDetailModal } from '@/pages/metaads/MetaCampaignQuickDetailModal';
 import {
   getTaskFiles,
   getTaskTrashFiles,
@@ -64,6 +68,8 @@ import {
   RotateCcw,
   Phone,
   Pencil,
+  Megaphone,
+  Eye,
 } from 'lucide-react';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { toast } from 'sonner';
@@ -96,6 +102,7 @@ export function TripoLeadView({ task }: TripoLeadViewProps) {
   const [editingEntry, setEditingEntry] = useState<TripoLeadEntry | null>(null);
   const [updateModalOpen, setUpdateModalOpen] = useState(false);
   const [activeEntry, setActiveEntry] = useState<TripoLeadEntry | null>(null);
+  const [selectedMetaLeadItem, setSelectedMetaLeadItem] = useState<MetaCampaignLeadItem | null>(null);
 
   // Folder states for TripO Home
   const [createFolderModalOpen, setCreateFolderModalOpen] = useState(false);
@@ -135,9 +142,9 @@ export function TripoLeadView({ task }: TripoLeadViewProps) {
     queryFn: () => getTaskTrashFiles(task.id),
   });
 
-  const { data: recentEntries = [] } = useQuery({
-    queryKey: ['tripoLeadRecentEntries', task.id],
-    queryFn: () => getTripoLeadRecentEntries(task.id, 50),
+  const { data: metaCampaignLeads = [], isLoading: loadingMetaLeads } = useQuery({
+    queryKey: ['tripoLeadMetaLeads', task.id],
+    queryFn: getTripoMetaCampaignLeads,
   });
 
   const { data: trashEntries = [] } = useQuery({
@@ -205,7 +212,7 @@ export function TripoLeadView({ task }: TripoLeadViewProps) {
       toggleStarTripoLeadEntry(task.id, entryId, isStarred, user?.id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['tripoLeadEntries', task.id] });
-      queryClient.invalidateQueries({ queryKey: ['tripoLeadRecentEntries', task.id] });
+      queryClient.invalidateQueries({ queryKey: ['tripoLeadMetaLeads', task.id] });
       toast.success('Starred status updated');
     },
     onError: (err: any) => {
@@ -218,7 +225,7 @@ export function TripoLeadView({ task }: TripoLeadViewProps) {
       addTripoLeadEntry(task.id, data, user?.id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['tripoLeadEntries', task.id] });
-      queryClient.invalidateQueries({ queryKey: ['tripoLeadRecentEntries', task.id] });
+      queryClient.invalidateQueries({ queryKey: ['tripoLeadMetaLeads', task.id] });
       setAddEntryModalOpen(false);
       setEditingEntry(null);
       toast.success('TripO Lead entry created successfully');
@@ -233,7 +240,7 @@ export function TripoLeadView({ task }: TripoLeadViewProps) {
       updateTripoLeadEntry(task.id, entryId, data, user?.id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['tripoLeadEntries', task.id] });
-      queryClient.invalidateQueries({ queryKey: ['tripoLeadRecentEntries', task.id] });
+      queryClient.invalidateQueries({ queryKey: ['tripoLeadMetaLeads', task.id] });
       setAddEntryModalOpen(false);
       setEditingEntry(null);
       toast.success('TripO Lead entry updated successfully');
@@ -248,7 +255,7 @@ export function TripoLeadView({ task }: TripoLeadViewProps) {
       updateTripoLeadEntry(task.id, activeEntry!.id, data, user?.id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['tripoLeadEntries', task.id] });
-      queryClient.invalidateQueries({ queryKey: ['tripoLeadRecentEntries', task.id] });
+      queryClient.invalidateQueries({ queryKey: ['tripoLeadMetaLeads', task.id] });
       setUpdateModalOpen(false);
       setActiveEntry(null);
       toast.success('TripO Lead entry updated successfully');
@@ -270,7 +277,7 @@ export function TripoLeadView({ task }: TripoLeadViewProps) {
     mutationFn: (entryId: string) => softDeleteTripoLeadEntry(task.id, entryId, user?.id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['tripoLeadEntries', task.id] });
-      queryClient.invalidateQueries({ queryKey: ['tripoLeadRecentEntries', task.id] });
+      queryClient.invalidateQueries({ queryKey: ['tripoLeadMetaLeads', task.id] });
       queryClient.invalidateQueries({ queryKey: ['tripoLeadTrashEntries', task.id] });
       toast.success('Entry moved to TripO Lead Trash');
     },
@@ -283,7 +290,7 @@ export function TripoLeadView({ task }: TripoLeadViewProps) {
     mutationFn: (entryId: string) => restoreTripoLeadEntry(task.id, entryId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['tripoLeadEntries', task.id] });
-      queryClient.invalidateQueries({ queryKey: ['tripoLeadRecentEntries', task.id] });
+      queryClient.invalidateQueries({ queryKey: ['tripoLeadMetaLeads', task.id] });
       queryClient.invalidateQueries({ queryKey: ['tripoLeadTrashEntries', task.id] });
       toast.success('Entry restored successfully');
     },
@@ -296,7 +303,7 @@ export function TripoLeadView({ task }: TripoLeadViewProps) {
     mutationFn: (entryId: string) => permanentDeleteTripoLeadEntry(task.id, entryId, user?.id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['tripoLeadEntries', task.id] });
-      queryClient.invalidateQueries({ queryKey: ['tripoLeadRecentEntries', task.id] });
+      queryClient.invalidateQueries({ queryKey: ['tripoLeadMetaLeads', task.id] });
       queryClient.invalidateQueries({ queryKey: ['tripoLeadTrashEntries', task.id] });
       toast.success('Entry permanently deleted');
     },
@@ -1440,26 +1447,86 @@ export function TripoLeadView({ task }: TripoLeadViewProps) {
             </div>
           )}
 
-          {/* TAB 3: RECENT */}
-          {activeTab === 'recent' && (
+          {/* TAB 3: META (Synced from Meta Ads -> TripO Campaigns) */}
+          {activeTab === 'meta' && (
             <div className="space-y-4">
-              <h1 className="text-base md:text-lg font-semibold text-[var(--color-text-primary)]">
-                <span className="hidden md:inline">TripO Lead Recent</span>
-                <span className="md:hidden">Recent</span>
-              </h1>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h1 className="text-base md:text-lg font-semibold text-[var(--color-text-primary)]">
+                    <span className="hidden md:inline">TripO Lead Meta</span>
+                    <span className="md:hidden">Meta</span>
+                  </h1>
+                  <p className="text-xs text-[var(--color-text-secondary)]">
+                    Leads generated from TripO Meta Ads campaigns ({metaCampaignLeads.length})
+                  </p>
+                </div>
+              </div>
 
-              {recentEntries.length === 0 ? (
-                <EmptyState icon={Calendar} title="No recent activity" description="Activity will appear here as entries are added." />
+              {loadingMetaLeads ? (
+                <div className="grid grid-cols-1 gap-2.5">
+                  {Array.from({ length: 4 }).map((_, i) => (
+                    <FileCardSkeleton key={i} />
+                  ))}
+                </div>
+              ) : metaCampaignLeads.length === 0 ? (
+                <EmptyState
+                  icon={Megaphone}
+                  title="No Meta campaign leads yet"
+                  description="TripO leads added inside Meta Ads campaigns will appear here automatically."
+                />
               ) : (
                 <div className="neu-card rounded-xl overflow-hidden border border-[var(--color-border-light)]">
                   <div className="divide-y divide-[var(--color-border-light)]">
-                    {recentEntries.map((entry) => (
-                      <div key={entry.id} className="p-3.5 flex items-center justify-between gap-3">
-                        <div className="min-w-0 flex-1">
-                          <h4 className="text-xs font-medium text-[var(--color-text-primary)] truncate">{entry.hotel_name}</h4>
-                          <p className="text-xs text-[var(--color-text-secondary)] mt-0.5">{entry.district} • {entry.area}</p>
+                    {metaCampaignLeads.map((lead) => (
+                      <div
+                        key={lead.linkId}
+                        className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[var(--color-primary)]/5 transition-colors"
+                      >
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <h4 className="text-xs font-semibold text-[var(--color-text-primary)] truncate">
+                              {lead.companyName}
+                            </h4>
+                            <span className="inline-flex items-center gap-1 rounded bg-[#00E5F0]/15 border border-[#00E5F0]/30 px-2 py-0.5 text-[10px] font-semibold text-[#00E5F0]">
+                              <Megaphone className="h-2.5 w-2.5" />
+                              {lead.campaignName}
+                            </span>
+                            {lead.service && (
+                              <span className="rounded bg-[#0D0D0D] border border-[#252525] px-2 py-0.5 text-[10px] text-[#BDBDBD]">
+                                {lead.service}
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--color-text-secondary)]">
+                            {lead.mobileNumber && (
+                              <a
+                                href={formatTelUri(lead.mobileNumber)}
+                                className="inline-flex items-center gap-1 text-[var(--color-primary)] hover:underline"
+                              >
+                                <Phone className="h-3 w-3" />
+                                <span>{lead.mobileNumber}</span>
+                              </a>
+                            )}
+                            <span>
+                              {[lead.area, lead.district, lead.state].filter(Boolean).join(', ')}
+                            </span>
+                          </div>
                         </div>
-                        <span className="text-[11px] text-[var(--color-text-tertiary)]">{formatDate(entry.updated_at)}</span>
+
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span className="text-[11px] text-[var(--color-text-tertiary)] whitespace-nowrap">
+                            {formatDate(lead.leadCreatedAt)}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedMetaLeadItem(lead)}
+                            className="inline-flex items-center gap-1 rounded-lg neu-btn px-2.5 py-1.5 text-[11px] font-medium text-[#00E5F0] cursor-pointer"
+                            title="View Campaign Details"
+                          >
+                            <Eye className="h-3 w-3" />
+                            <span>Campaign</span>
+                          </button>
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -1704,6 +1771,10 @@ export function TripoLeadView({ task }: TripoLeadViewProps) {
           </div>
         </div>
       )}
+      <MetaCampaignQuickDetailModal
+        leadItem={selectedMetaLeadItem}
+        onClose={() => setSelectedMetaLeadItem(null)}
+      />
     </div>
   );
 }

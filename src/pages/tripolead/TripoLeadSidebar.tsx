@@ -1,7 +1,7 @@
 import { cn } from '@/lib/utils';
-import { Home, Star, Clock, Trash2, FolderOpen } from 'lucide-react';
+import { Home, Star, Megaphone, Trash2, FolderOpen } from 'lucide-react';
 
-export type TripoLeadTab = 'home' | 'starred' | 'files' | 'recent' | 'trash';
+export type TripoLeadTab = 'home' | 'starred' | 'files' | 'meta' | 'trash';
 
 interface TripoLeadSidebarProps {
   isOpen: boolean;
@@ -14,7 +14,7 @@ const navItems: { id: TripoLeadTab; label: string; icon: any }[] = [
   { id: 'home', label: 'Home', icon: Home },
   { id: 'starred', label: 'Starred', icon: Star },
   { id: 'files', label: 'My Files', icon: FolderOpen },
-  { id: 'recent', label: 'Recent', icon: Clock },
+  { id: 'meta', label: 'Meta', icon: Megaphone },
   { id: 'trash', label: 'Trash', icon: Trash2 },
 ];
 

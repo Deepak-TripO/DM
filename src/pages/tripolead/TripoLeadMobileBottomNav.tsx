@@ -1,4 +1,4 @@
-import { Home, Star, FolderOpen, Clock, Trash2 } from 'lucide-react';
+import { Home, Star, FolderOpen, Megaphone, Trash2 } from 'lucide-react';
 import type { TripoLeadTab } from './TripoLeadSidebar';
 
 interface TripoLeadMobileBottomNavProps {
@@ -10,7 +10,7 @@ const navItems: { id: TripoLeadTab; label: string; icon: any }[] = [
   { id: 'home', label: 'Home', icon: Home },
   { id: 'starred', label: 'Starred', icon: Star },
   { id: 'files', label: 'My Files', icon: FolderOpen },
-  { id: 'recent', label: 'Recent', icon: Clock },
+  { id: 'meta', label: 'Meta', icon: Megaphone },
   { id: 'trash', label: 'Trash', icon: Trash2 },
 ];
 
