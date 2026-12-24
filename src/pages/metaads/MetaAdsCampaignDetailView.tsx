@@ -31,6 +31,8 @@ interface MetaAdsCampaignDetailViewProps {
   onBack: () => void;
   onEditCampaign: () => void;
   onDeleteCampaign: () => void;
+  onToggleActive?: (nextActive: boolean) => void;
+  togglingActive?: boolean;
   onAddPerformance: (values: {
     performance_date: string;
     amount_spent: number;
@@ -78,6 +80,8 @@ export function MetaAdsCampaignDetailView({
   onBack,
   onEditCampaign,
   onDeleteCampaign,
+  onToggleActive,
+  togglingActive = false,
   onAddPerformance,
   onUpdatePerformance,
   onDeletePerformance,
@@ -142,7 +146,28 @@ export function MetaAdsCampaignDetailView({
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
+            {onToggleActive && (
+              <button
+                type="button"
+                disabled={togglingActive}
+                onClick={() => onToggleActive(!(campaign.is_active !== false))}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold transition-colors cursor-pointer disabled:opacity-60 ${
+                  campaign.is_active !== false
+                    ? 'bg-[#00E676]/15 border-[#00E676]/40 text-[#00E676]'
+                    : 'bg-black border-[#252525] text-[#BDBDBD]'
+                }`}
+                role="switch"
+                aria-checked={campaign.is_active !== false}
+              >
+                <span
+                  className={`h-2 w-2 rounded-full ${
+                    campaign.is_active !== false ? 'bg-[#00E676]' : 'bg-[#737373]'
+                  }`}
+                />
+                <span>{campaign.is_active !== false ? 'Active' : 'Inactive'}</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={onEditCampaign}

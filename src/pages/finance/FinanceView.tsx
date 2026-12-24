@@ -604,7 +604,7 @@ export function FinanceView({ task }: FinanceViewProps) {
   return (
     <div className="flex flex-col min-h-screen w-full min-w-0">
       <Header onLogoClick={hasSidebar ? toggleSidebar : undefined} sidebarOpen={sidebarOpen} />
-      <div className="flex-1 min-w-0 space-y-3.5 px-2.5 py-3 sm:px-4 sm:py-4 w-full">
+      <div className="flex-1 min-w-0 space-y-3.5 px-2.5 pt-3 pb-24 sm:px-4 sm:py-4 md:pb-6 w-full">
       {/* Mobile-Only Header & Controls (< md) */}
       <div className="block md:hidden space-y-2.5">
         <div className="flex items-center justify-between gap-2">
@@ -978,7 +978,7 @@ export function FinanceView({ task }: FinanceViewProps) {
             </div>
 
             {/* Mobile View Cards List */}
-            <div className="block md:hidden w-full min-w-0 space-y-2 max-h-[60vh] overflow-y-auto">
+            <div className="block md:hidden w-full min-w-0 space-y-2 pb-4">
               {entries.map((entry) => (
                 <div
                   key={entry.id}

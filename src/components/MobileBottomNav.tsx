@@ -2,6 +2,7 @@ import { NavLink, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { getTaskById } from '@/services/taskService';
 import { isProjectLeadTaskName } from '@/services/projectLeadService';
+import { isMetaAdsTaskName } from '@/services/metaAdsService';
 import { Home, Folder, Share2, Clock, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -41,6 +42,7 @@ export function MobileBottomNav() {
   const isProjectLeadRoute =
     location.pathname === '/project-lead' || location.pathname.startsWith('/project-lead/');
   const isProjectLeadTask = !!currentTask && isProjectLeadTaskName(currentTask.name);
+  const isMetaAdsTask = !!currentTask && isMetaAdsTaskName(currentTask.name);
 
   if (
     isSelectTaskPage ||
@@ -48,7 +50,8 @@ export function MobileBottomNav() {
     isTripoLeadTask ||
     isFreelanceLeadTask ||
     isMidDataTask ||
-    isProjectLeadTask
+    isProjectLeadTask ||
+    isMetaAdsTask
   ) {
     return null;
   }

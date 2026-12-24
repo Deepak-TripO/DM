@@ -24,7 +24,13 @@ export function Header({ title, onUploadClick, onLogoClick, sidebarOpen }: Heade
   };
 
   return (
-    <header className="flex h-[var(--header-height)] items-center justify-between gap-2 bg-[#0D0D0D] px-3 md:px-5 z-20 sticky top-0 border-b border-[#252525]">
+    <>
+      <header
+        className={cn(
+          'fixed top-0 right-0 z-30 flex h-[var(--header-height)] items-center justify-between gap-2 bg-[#0D0D0D] px-3 md:px-5 border-b border-[#252525] transition-[left] duration-200 left-0',
+          sidebarOpen && 'md:left-56'
+        )}
+      >
       <div className="flex items-center gap-2.5 min-w-0">
         {/* Mobile logo */}
         <button
@@ -108,5 +114,7 @@ export function Header({ title, onUploadClick, onLogoClick, sidebarOpen }: Heade
         </button>
       </div>
     </header>
+    <div className="h-[var(--header-height)] w-full shrink-0" aria-hidden="true" />
+    </>
   );
 }

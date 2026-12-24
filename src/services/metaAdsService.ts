@@ -70,6 +70,7 @@ export interface MetaCampaignRecord {
   media_type: 'image' | 'video' | null;
   media_name: string | null;
   campaign_status: MetaCampaignStatus;
+  is_active?: boolean;
   created_by: string | null;
   created_at: string;
   updated_at: string;
@@ -392,6 +393,7 @@ export async function getMetaAdsWorkspaceData(_taskId: string): Promise<MetaAdsW
     campaignBaseMap.set(c.id, {
       ...c,
       per_day_amount: Number(c.per_day_amount || 0),
+      is_active: c.is_active !== false,
       spentAmount,
       totalReach,
       totalLeads: 0,
@@ -604,6 +606,32 @@ export async function updateMetaCampaign(
 
   if ((updates.mediaFile || updates.clearMedia) && updates.previousMediaUrl) {
     await removeCampaignMedia(updates.previousMediaUrl);
+  }
+
+  return data as MetaCampaignRecord;
+}
+
+export async function toggleMetaCampaignActive(
+  campaignId: string,
+  isActive: boolean
+): Promise<MetaCampaignRecord> {
+  const { data, error } = await supabase
+    .from('meta_campaigns')
+    .update({
+      is_active: isActive,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', campaignId)
+    .select('*')
+    .single();
+
+  if (error) {
+    if (error.code === '42703' || (error.message || '').includes('is_active')) {
+      throw new Error(
+        'The Active/Inactive toggle column is missing. Run migration 060_meta_ads_active_toggle_and_vishal_access.sql in Supabase SQL Editor.'
+      );
+    }
+    throw formatSupabaseError(error, 'Failed to update campaign Active/Inactive status.');
   }
 
   return data as MetaCampaignRecord;

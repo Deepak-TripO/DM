@@ -5,6 +5,7 @@ import {
   getMetaAdsWorkspaceData,
   createMetaCampaign,
   updateMetaCampaign,
+  toggleMetaCampaignActive,
   deleteMetaCampaign,
   addMetaCampaignPerformance,
   updateMetaCampaignPerformance,
@@ -101,12 +102,16 @@ function CampaignSectionGrid({
   onSelect,
   onEdit,
   onDelete,
+  onToggleActive,
+  togglingCampaignId,
 }: {
   title: string;
   campaigns: MetaCampaignWithStats[];
   onSelect: (campaign: MetaCampaignWithStats) => void;
   onEdit: (campaign: MetaCampaignWithStats) => void;
   onDelete: (campaign: MetaCampaignWithStats) => void;
+  onToggleActive: (campaign: MetaCampaignWithStats, nextActive: boolean) => void;
+  togglingCampaignId: string | null;
 }) {
   return (
     <section className="space-y-3">
@@ -123,15 +128,14 @@ function CampaignSectionGrid({
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-          {campaigns.map((campaign) => (
-            <div
-              key={campaign.id}
-              className="rounded-xl bg-[#0D0D0D] border border-[#252525] hover:border-[#00E5F0] transition-colors overflow-hidden flex flex-col"
-            >
-              {/* Clickable Preview & Info */}
+          {campaigns.map((campaign) => {
+            const isActive = campaign.is_active !== false;
+            const isToggling = togglingCampaignId === campaign.id;
+            return (
               <div
+                key={campaign.id}
                 onClick={() => onSelect(campaign)}
-                className="cursor-pointer flex-1 flex flex-col"
+                className="rounded-xl bg-[#0D0D0D] border border-[#252525] hover:border-[#00E5F0] transition-colors overflow-hidden flex flex-col cursor-pointer"
               >
                 <div className="h-36 bg-black border-b border-[#252525] flex items-center justify-center overflow-hidden">
                   {campaign.signedMediaUrl ? (
@@ -157,7 +161,7 @@ function CampaignSectionGrid({
                   )}
                 </div>
 
-                <div className="p-3.5 space-y-2.5 flex-1">
+                <div className="p-3.5 space-y-2.5 flex-1 flex flex-col">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0 flex-1">
                       <h3 className="text-xs font-semibold text-white truncate">
@@ -201,41 +205,73 @@ function CampaignSectionGrid({
                       <p className="font-semibold text-[#00E676]">{campaign.totalLeads}</p>
                     </div>
                   </div>
+
+                  {/* Inside-card controls: Active/Inactive Toggle + View Details + Edit + Delete */}
+                  <div className="mt-auto pt-2.5 border-t border-[#252525] flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <button
+                      type="button"
+                      disabled={isToggling}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onToggleActive(campaign, !isActive);
+                      }}
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-semibold transition-colors cursor-pointer disabled:opacity-60 ${
+                        isActive
+                          ? 'bg-[#00E676]/15 border-[#00E676]/40 text-[#00E676]'
+                          : 'bg-black border-[#252525] text-[#BDBDBD]'
+                      }`}
+                      role="switch"
+                      aria-checked={isActive}
+                      aria-label={`Set ${campaign.campaign_name} ${isActive ? 'Inactive' : 'Active'}`}
+                    >
+                      <span
+                        className={`h-2 w-2 rounded-full ${
+                          isActive ? 'bg-[#00E676]' : 'bg-[#737373]'
+                        }`}
+                      />
+                      <span>{isActive ? 'Active' : 'Inactive'}</span>
+                    </button>
+
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onSelect(campaign);
+                        }}
+                        className="inline-flex items-center gap-1 rounded px-2 py-1 bg-black border border-[#252525] text-[#00E5F0] hover:border-[#00E5F0] text-[11px] font-medium cursor-pointer"
+                      >
+                        <Eye className="h-3 w-3" />
+                        <span>Details</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onEdit(campaign);
+                        }}
+                        className="inline-flex items-center gap-1 rounded px-2 py-1 bg-black border border-[#252525] text-[#BDBDBD] hover:text-white hover:border-[#00E5F0] text-[11px] cursor-pointer"
+                      >
+                        <Pencil className="h-3 w-3 text-[#00E5F0]" />
+                        <span>Edit</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onDelete(campaign);
+                        }}
+                        className="inline-flex items-center gap-1 rounded px-2 py-1 bg-black border border-[#252525] text-red-400 hover:border-red-500/40 text-[11px] cursor-pointer"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                        <span>Delete</span>
+                      </button>
+                    </div>
+                  </div>
                 </div>
               </div>
-
-              {/* Action Footer */}
-              <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 border-t border-[#252525] bg-black/40 text-xs">
-                <button
-                  type="button"
-                  onClick={() => onSelect(campaign)}
-                  className="inline-flex items-center gap-1 text-[#00E5F0] hover:underline font-medium cursor-pointer"
-                >
-                  <Eye className="h-3.5 w-3.5" />
-                  <span>View Details</span>
-                </button>
-
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => onEdit(campaign)}
-                    className="inline-flex items-center gap-1 rounded px-2 py-1 bg-black border border-[#252525] text-[#BDBDBD] hover:text-white hover:border-[#00E5F0] text-[11px] cursor-pointer"
-                  >
-                    <Pencil className="h-3 w-3 text-[#00E5F0]" />
-                    <span>Edit</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onDelete(campaign)}
-                    className="inline-flex items-center gap-1 rounded px-2 py-1 bg-black border border-[#252525] text-red-400 hover:border-red-500/40 text-[11px] cursor-pointer"
-                  >
-                    <Trash2 className="h-3 w-3" />
-                    <span>Delete</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </section>
@@ -357,6 +393,20 @@ export function MetaAdsView({ task }: MetaAdsViewProps) {
     },
   });
 
+  const toggleActiveMutation = useMutation({
+    mutationFn: ({ campaignId, nextActive }: { campaignId: string; nextActive: boolean }) =>
+      toggleMetaCampaignActive(campaignId, nextActive),
+    onSuccess: (_, vars) => {
+      invalidateAllMetaQueries();
+      toast.success(vars.nextActive ? 'Campaign set to Active' : 'Campaign set to Inactive');
+    },
+    onError: (err: unknown) => {
+      toast.error(
+        err instanceof Error ? err.message : 'Failed to update Active/Inactive status'
+      );
+    },
+  });
+
   const tripoCampaigns = useMemo(
     () =>
       (workspace?.campaigns || []).filter(
@@ -416,6 +466,16 @@ export function MetaAdsView({ task }: MetaAdsViewProps) {
               setCampaignModalOpen(true);
             }}
             onDeleteCampaign={() => setDeletingCampaign(selectedCampaign)}
+            onToggleActive={(nextActive) =>
+              toggleActiveMutation.mutate({
+                campaignId: selectedCampaign.id,
+                nextActive,
+              })
+            }
+            togglingActive={
+              toggleActiveMutation.isPending &&
+              toggleActiveMutation.variables?.campaignId === selectedCampaign.id
+            }
             onAddPerformance={async (values) => {
               await addMetaCampaignPerformance(selectedCampaign.id, values);
               invalidateAllMetaQueries();
@@ -488,6 +548,14 @@ export function MetaAdsView({ task }: MetaAdsViewProps) {
                   setCampaignModalOpen(true);
                 }}
                 onDelete={(c) => setDeletingCampaign(c)}
+                onToggleActive={(c, nextActive) =>
+                  toggleActiveMutation.mutate({ campaignId: c.id, nextActive })
+                }
+                togglingCampaignId={
+                  toggleActiveMutation.isPending
+                    ? toggleActiveMutation.variables?.campaignId || null
+                    : null
+                }
               />
 
               <CampaignSectionGrid
@@ -499,6 +567,14 @@ export function MetaAdsView({ task }: MetaAdsViewProps) {
                   setCampaignModalOpen(true);
                 }}
                 onDelete={(c) => setDeletingCampaign(c)}
+                onToggleActive={(c, nextActive) =>
+                  toggleActiveMutation.mutate({ campaignId: c.id, nextActive })
+                }
+                togglingCampaignId={
+                  toggleActiveMutation.isPending
+                    ? toggleActiveMutation.variables?.campaignId || null
+                    : null
+                }
               />
             </div>
           </>

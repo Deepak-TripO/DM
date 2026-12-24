@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router-dom';
 import { X, ExternalLink, Image as ImageIcon } from 'lucide-react';
 import { findRootTaskFolderByType, type MetaCampaignLeadItem } from '@/services/metaAdsService';
 import { useAdmin } from '@/hooks/useAdmin';
+import { useAuth } from '@/features/auth/AuthProvider';
 import { formatDate } from '@/utils';
 import { toast } from 'sonner';
 
@@ -25,6 +26,9 @@ export function MetaCampaignQuickDetailModal({
 }: MetaCampaignQuickDetailModalProps) {
   const navigate = useNavigate();
   const { isAdmin } = useAdmin();
+  const { user } = useAuth();
+  const canOpenMetaAds =
+    isAdmin || user?.email?.trim().toLowerCase() === 'vishal@gmail.com';
 
   if (!leadItem) return null;
 
@@ -116,7 +120,7 @@ export function MetaCampaignQuickDetailModal({
         <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#252525] text-[11px] text-[#BDBDBD]">
           <span>Created: {formatDate(leadItem.campaignCreatedAt)}</span>
           <div className="flex items-center gap-2">
-            {isAdmin && (
+            {canOpenMetaAds && (
               <button
                 type="button"
                 onClick={handleOpenMetaAdsTask}
