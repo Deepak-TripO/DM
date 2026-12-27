@@ -29,6 +29,10 @@ import {
   normalizeProjectStatus,
   type MidFinanceProject,
 } from '@/services/midFinanceProjectService';
+import {
+  getMaintenanceProjects,
+  type MaintenanceProjectRecord,
+} from '@/services/midDataMaintenanceService';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import {
@@ -48,6 +52,7 @@ import {
   Calendar,
   GraduationCap,
   FolderKanban,
+  Layers,
   CreditCard,
   Save,
   Printer,
@@ -135,6 +140,7 @@ function buildProjectSnapshot(
   projectType: MidDataInvoiceProjectType,
   studentProjects: StudentProjectEntry[],
   projects: MidFinanceProject[],
+  maintenanceProjects: MaintenanceProjectRecord[],
   projectId: string
 ): MidDataInvoiceProjectSnapshot | null {
   if (projectType === 'student_project') {
@@ -150,6 +156,22 @@ function buildProjectSnapshot(
       location: sp.location,
       mobile_number: sp.mobile_number,
       project_domain: sp.project_domain,
+    };
+  }
+
+  if (projectType === 'maintenance') {
+    const mnt = maintenanceProjects.find((item) => item.id === projectId);
+    if (!mnt) return null;
+    const sourceProj = projects.find((item) => item.id === mnt.original_project_id);
+    return {
+      project_type: 'maintenance',
+      project_id: mnt.id,
+      maintenance_id: mnt.id,
+      maintenance_code: mnt.maintenance_code,
+      primary_name: mnt.company_name,
+      secondary_name: undefined,
+      location: mnt.address || sourceProj?.address || undefined,
+      mobile_number: mnt.mobile_number || sourceProj?.mobile_number || undefined,
     };
   }
 
@@ -225,6 +247,11 @@ export function MidDataAdminSection({ taskId, resetSignal }: MidDataAdminSection
   const { data: regularProjects = [], isLoading: loadingProjects } = useQuery({
     queryKey: ['midFinanceProjects', taskId, ''],
     queryFn: () => getMidFinanceProjects(taskId),
+  });
+
+  const { data: maintenanceProjects = [], isLoading: loadingMaintenanceProjects } = useQuery({
+    queryKey: ['midDataMaintenanceProjects', taskId],
+    queryFn: () => getMaintenanceProjects(taskId),
   });
 
   const { data: savedTemplate, isLoading: loadingTemplate } = useQuery({
@@ -308,6 +335,7 @@ export function MidDataAdminSection({ taskId, resetSignal }: MidDataAdminSection
       projectType,
       studentProjects,
       regularProjects,
+      maintenanceProjects,
       effectiveSelectedProjectId
     );
     if (built) return built;
@@ -319,7 +347,14 @@ export function MidDataAdminSection({ taskId, resetSignal }: MidDataAdminSection
       return editingInvoice.project_snapshot;
     }
     return null;
-  }, [projectType, studentProjects, regularProjects, effectiveSelectedProjectId, editingInvoice]);
+  }, [
+    projectType,
+    studentProjects,
+    regularProjects,
+    maintenanceProjects,
+    effectiveSelectedProjectId,
+    editingInvoice,
+  ]);
 
   const resetInvoiceEntryForm = () => {
     setEditingInvoice(null);
@@ -360,6 +395,7 @@ export function MidDataAdminSection({ taskId, resetSignal }: MidDataAdminSection
         invoice_date: entryDate,
         project_type: projectType,
         project_id: effectiveSelectedProjectId,
+        maintenance_id: projectType === 'maintenance' ? effectiveSelectedProjectId : null,
         project_snapshot: selectedSnapshot,
         items: normalizedItems,
         description,
@@ -376,6 +412,7 @@ export function MidDataAdminSection({ taskId, resetSignal }: MidDataAdminSection
     },
     onSuccess: ({ action, record }) => {
       queryClient.invalidateQueries({ queryKey: ['midDataInvoices'] });
+      queryClient.invalidateQueries({ queryKey: ['midDataMaintenanceProjects'] });
       queryClient.invalidateQueries({ queryKey: ['midFinanceEntries'] });
       toast.success(
         action === 'updated'
@@ -422,6 +459,8 @@ export function MidDataAdminSection({ taskId, resetSignal }: MidDataAdminSection
     mutationFn: (invoiceId: string) => deleteMidDataInvoice(taskId, invoiceId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['midDataInvoices'] });
+      queryClient.invalidateQueries({ queryKey: ['midDataMaintenanceProjects'] });
+      queryClient.invalidateQueries({ queryKey: ['midFinanceEntries'] });
       setDeletingInvoice(null);
       toast.success('Invoice deleted');
     },
@@ -465,7 +504,11 @@ export function MidDataAdminSection({ taskId, resetSignal }: MidDataAdminSection
     if (!projectType) nextErrors.project_type = 'Project Type is required.';
     if (!effectiveSelectedProjectId || !selectedSnapshot) {
       nextErrors.project_id = `Please select a stored ${
-        projectType === 'student_project' ? 'Student Project' : 'Project'
+        projectType === 'student_project'
+          ? 'Student Project'
+          : projectType === 'maintenance'
+            ? 'Maintenance Project'
+            : 'Project'
       }.`;
     }
 
@@ -657,9 +700,17 @@ export function MidDataAdminSection({ taskId, resetSignal }: MidDataAdminSection
   // VIEW 2: ADMIN -> INVOICE (Entry & Template)
   // =====================================
   const currentProjectList =
-    projectType === 'student_project' ? studentProjects : activeRegularProjects;
+    projectType === 'student_project'
+      ? studentProjects
+      : projectType === 'maintenance'
+        ? maintenanceProjects
+        : activeRegularProjects;
   const loadingCurrentProjects =
-    projectType === 'student_project' ? loadingStudentProjects : loadingProjects;
+    projectType === 'student_project'
+      ? loadingStudentProjects
+      : projectType === 'maintenance'
+        ? loadingMaintenanceProjects
+        : loadingProjects;
 
   return (
     <div className="w-full min-w-0 space-y-4">
@@ -780,7 +831,7 @@ export function MidDataAdminSection({ taskId, resetSignal }: MidDataAdminSection
                 <span className="mb-1 block text-[#BDBDBD] font-medium">
                   2. Project Type *
                 </span>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:max-w-lg">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:max-w-2xl">
                   <button
                     type="button"
                     onClick={() => handleProjectTypeChange('student_project')}
@@ -807,6 +858,20 @@ export function MidDataAdminSection({ taskId, resetSignal }: MidDataAdminSection
                   >
                     <FolderKanban className="h-4 w-4 shrink-0" />
                     <span>Project</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleProjectTypeChange('maintenance')}
+                    className={cn(
+                      'flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition-colors cursor-pointer text-left border',
+                      projectType === 'maintenance'
+                        ? 'bg-[#00E5F0]/15 border-[#00E5F0] text-[#00E5F0]'
+                        : 'bg-black border-[#252525] text-[#BDBDBD] hover:text-white'
+                    )}
+                  >
+                    <Layers className="h-4 w-4 shrink-0" />
+                    <span>Maintenance</span>
                   </button>
                 </div>
                 {entryErrors.project_type && (
@@ -841,7 +906,13 @@ export function MidDataAdminSection({ taskId, resetSignal }: MidDataAdminSection
                   htmlFor="mid-data-stored-project"
                   className="mb-1 block text-[#BDBDBD] font-medium"
                 >
-                  3. Select Stored {projectType === 'student_project' ? 'Student Project' : 'Project'} *
+                  3. Select Stored{' '}
+                  {projectType === 'student_project'
+                    ? 'Student Project'
+                    : projectType === 'maintenance'
+                      ? 'Maintenance Project'
+                      : 'Project'}{' '}
+                  *
                 </label>
                 {loadingCurrentProjects ? (
                   <div className="flex items-center gap-2 text-xs text-[#BDBDBD] py-1.5">
@@ -859,11 +930,17 @@ export function MidDataAdminSection({ taskId, resetSignal }: MidDataAdminSection
                       {currentProjectList.length === 0
                         ? projectType === 'student_project'
                           ? 'No saved Student Project records found'
-                          : regularProjects.length === 0
-                            ? 'No saved Project records found'
-                            : 'No active Project records found'
+                          : projectType === 'maintenance'
+                            ? 'No saved Maintenance records found'
+                            : regularProjects.length === 0
+                              ? 'No saved Project records found'
+                              : 'No active Project records found'
                         : `Select a ${
-                            projectType === 'student_project' ? 'Student Project' : 'Project'
+                            projectType === 'student_project'
+                              ? 'Student Project'
+                              : projectType === 'maintenance'
+                                ? 'Maintenance Project'
+                                : 'Project'
                           }...`}
                     </option>
                     {projectType === 'student_project'
@@ -872,11 +949,17 @@ export function MidDataAdminSection({ taskId, resetSignal }: MidDataAdminSection
                             {sp.student_name} — {sp.project_title} ({sp.college_name} · {formatInr(sp.budget)})
                           </option>
                         ))
-                      : activeRegularProjects.map((proj) => (
-                          <option key={proj.id} value={proj.id}>
-                            {proj.company_name} — {proj.project_name} ({formatInr(proj.total_amount)})
-                          </option>
-                        ))}
+                      : projectType === 'maintenance'
+                        ? maintenanceProjects.map((mnt) => (
+                            <option key={mnt.id} value={mnt.id}>
+                              {mnt.company_name} ({mnt.maintenance_code} · {mnt.start_date} to {mnt.end_date})
+                            </option>
+                          ))
+                        : activeRegularProjects.map((proj) => (
+                            <option key={proj.id} value={proj.id}>
+                              {proj.company_name} — {proj.project_name} ({formatInr(proj.total_amount)})
+                            </option>
+                          ))}
                   </select>
                 )}
                 {entryErrors.project_id && (
@@ -889,9 +972,14 @@ export function MidDataAdminSection({ taskId, resetSignal }: MidDataAdminSection
                       <span className="font-semibold text-white">
                         {selectedSnapshot.primary_name}
                       </span>
-                      {selectedSnapshot.secondary_name && (
-                        <span> &middot; {selectedSnapshot.secondary_name}</span>
-                      )}
+                      {selectedSnapshot.project_type !== 'maintenance' &&
+                        selectedSnapshot.secondary_name && (
+                          <span> &middot; {selectedSnapshot.secondary_name}</span>
+                        )}
+                      {selectedSnapshot.project_type === 'maintenance' &&
+                        selectedSnapshot.location && (
+                          <span> &middot; {selectedSnapshot.location}</span>
+                        )}
                       {selectedSnapshot.college_name && (
                         <span> &middot; {selectedSnapshot.college_name}</span>
                       )}
@@ -1188,15 +1276,22 @@ export function MidDataAdminSection({ taskId, resetSignal }: MidDataAdminSection
                                 'inline-flex items-center rounded px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider',
                                 inv.project_type === 'student_project'
                                   ? 'bg-[#00E5F0]/15 text-[#00E5F0]'
-                                  : 'bg-[#0D0D0D] border border-[#252525] text-white'
+                                  : inv.project_type === 'maintenance'
+                                    ? 'bg-emerald-500/15 text-emerald-400'
+                                    : 'bg-[#0D0D0D] border border-[#252525] text-white'
                               )}
                             >
-                              {inv.project_type === 'student_project' ? 'Student Project' : 'Project'}
+                              {inv.project_type === 'student_project'
+                                ? 'Student Project'
+                                : inv.project_type === 'maintenance'
+                                  ? 'Maintenance'
+                                  : 'Project'}
                             </span>
                           </td>
                           <td className="py-2.5 px-3 font-medium text-white break-words">
                             {inv.project_snapshot?.primary_name}
-                            {inv.project_snapshot?.secondary_name
+                            {inv.project_type !== 'maintenance' &&
+                            inv.project_snapshot?.secondary_name
                               ? ` · ${inv.project_snapshot.secondary_name}`
                               : ''}
                           </td>

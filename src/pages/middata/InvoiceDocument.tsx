@@ -496,7 +496,8 @@ export const InvoiceDocument = forwardRef<HTMLDivElement, { data: InvoiceDocumen
                 <h3 className="text-[18px] font-extrabold text-[#0F172A] leading-tight break-words">
                   {project_snapshot.primary_name}
                 </h3>
-                {project_snapshot.secondary_name && (
+                {project_snapshot.project_type !== 'maintenance' &&
+                  project_snapshot.secondary_name && (
                   <p className="text-[12.5px] font-medium text-[#1E293B] break-words">
                     {project_snapshot.secondary_name}
                     {project_snapshot.college_name ? ` · ${project_snapshot.college_name}` : ''}

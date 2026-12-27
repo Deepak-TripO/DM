@@ -78,10 +78,12 @@ export function MidDataProjectsSection({
       next.delete('projectId');
       if (nextTab === 'maintenance') {
         next.set('projectTab', 'maintenance');
+        next.delete('maintenanceId');
         next.delete('metaSection');
         next.delete('metaProjectId');
       } else {
         next.delete('projectTab');
+        next.delete('maintenanceId');
         next.delete('metaSection');
         next.delete('metaProjectId');
       }
@@ -526,16 +528,6 @@ export function MidDataProjectsSection({
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() => switchProjectTab('maintenance')}
-              className="flex flex-1 sm:flex-none items-center justify-center gap-1.5 rounded-lg bg-black border border-[#00E5F0] text-[#00E5F0] hover:bg-[#00E5F0]/10 px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer"
-              title="Open Maintenance page inside Project section"
-            >
-              <Layers className="h-3.5 w-3.5" />
-              <span>Project to Maintenance</span>
-            </button>
-
-            <button
-              type="button"
               onClick={() => {
                 resetForm();
                 setCreateModalOpen(true);
@@ -557,11 +549,7 @@ export function MidDataProjectsSection({
             </div>
           }
         >
-          <MidDataMaintenanceSection
-            taskId={taskId || ''}
-            resetSignal={resetSignal}
-            onBackToProject={() => switchProjectTab('project')}
-          />
+          <MidDataMaintenanceSection taskId={taskId || ''} />
         </Suspense>
       ) : (
         <>

@@ -4,9 +4,11 @@ import {
   getMidFinanceEntries,
   createMidFinanceEntry,
   updateMidFinanceEntry,
+  deleteMidFinanceEntry,
 } from '@/services/midFinanceService';
 
-export type MidDataInvoiceProjectType = 'student_project' | 'project';
+export type MidDataInvoiceProjectType = 'student_project' | 'project' | 'maintenance';
+export type MidDataInvoiceStatus = 'Paid' | 'Partial' | 'Unpaid';
 
 export const INVOICE_PAYMENT_METHODS = [
   'Cash',
@@ -57,6 +59,10 @@ export interface MidDataInvoiceProjectSnapshot {
   items?: MidDataInvoiceItem[];
   finance_description?: string;
   finance_entry_id?: string;
+  maintenance_id?: string;
+  maintenance_code?: string;
+  paid_amount?: number;
+  invoice_status?: MidDataInvoiceStatus;
 }
 
 export interface MidDataInvoiceRecord {
@@ -66,6 +72,9 @@ export interface MidDataInvoiceRecord {
   invoice_date: string;
   project_type: MidDataInvoiceProjectType;
   project_id: string;
+  maintenance_id?: string | null;
+  paid_amount?: number | null;
+  invoice_status?: MidDataInvoiceStatus;
   project_snapshot: MidDataInvoiceProjectSnapshot;
   item_name: string;
   amount: number;
@@ -83,6 +92,9 @@ export interface CreateMidDataInvoiceInput {
   invoice_date: string;
   project_type: MidDataInvoiceProjectType;
   project_id: string;
+  maintenance_id?: string | null;
+  paid_amount?: number | null;
+  invoice_status?: MidDataInvoiceStatus;
   project_snapshot: MidDataInvoiceProjectSnapshot;
   items: MidDataInvoiceItem[];
   description?: string;
@@ -370,9 +382,32 @@ function normalizeInvoiceRow(row: MidDataInvoiceRecord): MidDataInvoiceRecord {
         ? row.project_snapshot.finance_description
         : '';
 
+  const totalAmt = Number(row.amount || 0);
+  const rawPaid =
+    row.paid_amount != null
+      ? Number(row.paid_amount)
+      : row.project_snapshot?.paid_amount != null
+        ? Number(row.project_snapshot.paid_amount)
+        : totalAmt;
+  const clampedPaid = Math.max(0, Math.min(totalAmt, Number.isFinite(rawPaid) ? rawPaid : 0));
+  const derivedStatus: MidDataInvoiceStatus =
+    row.invoice_status ||
+    row.project_snapshot?.invoice_status ||
+    (totalAmt <= 0 || clampedPaid >= totalAmt
+      ? 'Paid'
+      : clampedPaid > 0
+        ? 'Partial'
+        : 'Unpaid');
+
   return {
     ...row,
-    amount: Number(row.amount || 0),
+    maintenance_id:
+      row.maintenance_id ??
+      row.project_snapshot?.maintenance_id ??
+      (row.project_type === 'maintenance' ? row.project_id : null),
+    paid_amount: clampedPaid,
+    invoice_status: derivedStatus,
+    amount: totalAmt,
     items,
     description: extractedDescription,
     template_snapshot: normalizedSnapshot,
@@ -579,11 +614,21 @@ async function syncInvoiceToMidDataFinance(
   const runSync = async (): Promise<string | null> => {
     const linkCategory = getInvoiceFinanceLinkCategory(invoice.id);
     const companyName = (invoice.project_snapshot?.primary_name || '').trim() || 'General';
-    const descriptionText = (
+    const rawDesc = (
       invoice.description ??
       invoice.project_snapshot?.finance_description ??
       ''
     ).trim();
+    const isMaintenance = invoice.project_type === 'maintenance';
+    const mntCode = invoice.project_snapshot?.maintenance_code;
+    const descriptionText = isMaintenance
+      ? [
+          mntCode ? `[Maintenance ${mntCode}]` : '[Maintenance]',
+          rawDesc,
+        ]
+          .filter(Boolean)
+          .join(' ')
+      : rawDesc;
     const finalAmount = Number(invoice.amount || 0);
 
     const existingEntries = await getMidFinanceEntries(taskId);
@@ -660,10 +705,27 @@ export async function createMidDataInvoice(
       ? normalizedItems[0].item_name
       : normalizedItems.map((it) => it.item_name).join(', ');
   const descriptionText = (input.description || '').trim();
+  const maintenanceId =
+    input.maintenance_id ??
+    (input.project_type === 'maintenance' ? input.project_id : null);
+  const resolvedPaid =
+    input.paid_amount != null
+      ? Math.max(0, Math.min(totalAmount, Number(input.paid_amount)))
+      : totalAmount;
+  const resolvedStatus: MidDataInvoiceStatus =
+    input.invoice_status ||
+    (totalAmount <= 0 || resolvedPaid >= totalAmount
+      ? 'Paid'
+      : resolvedPaid > 0
+        ? 'Partial'
+        : 'Unpaid');
   const snapshotWithItems: MidDataInvoiceProjectSnapshot = {
     ...input.project_snapshot,
     items: normalizedItems,
     finance_description: descriptionText,
+    ...(maintenanceId ? { maintenance_id: maintenanceId } : {}),
+    paid_amount: resolvedPaid,
+    invoice_status: resolvedStatus,
   };
 
   let record: MidDataInvoiceRecord = {
@@ -673,6 +735,9 @@ export async function createMidDataInvoice(
     invoice_date: input.invoice_date,
     project_type: input.project_type,
     project_id: input.project_id,
+    maintenance_id: maintenanceId,
+    paid_amount: resolvedPaid,
+    invoice_status: resolvedStatus,
     project_snapshot: snapshotWithItems,
     item_name: primaryItemSummary,
     amount: totalAmount,
@@ -692,25 +757,44 @@ export async function createMidDataInvoice(
 
   if (isUUID(taskId) && isUUID(input.project_id)) {
     try {
-      const { data, error } = await supabase
+      const insertPayload: Record<string, unknown> = {
+        id: record.id,
+        task_id: taskId,
+        invoice_number: record.invoice_number,
+        invoice_date: record.invoice_date,
+        project_type: record.project_type,
+        project_id: record.project_id,
+        maintenance_id: maintenanceId,
+        paid_amount: resolvedPaid,
+        invoice_status: resolvedStatus,
+        project_snapshot: snapshotWithItems,
+        item_name: record.item_name,
+        amount: record.amount,
+        payment_method: record.payment_method,
+        payment_method_custom: record.payment_method_custom,
+        template_snapshot: record.template_snapshot,
+        created_by: record.created_by,
+      };
+
+      let { data, error } = await supabase
         .from('mid_data_invoices')
-        .insert({
-          id: record.id,
-          task_id: taskId,
-          invoice_number: record.invoice_number,
-          invoice_date: record.invoice_date,
-          project_type: record.project_type,
-          project_id: record.project_id,
-          project_snapshot: snapshotWithItems,
-          item_name: record.item_name,
-          amount: record.amount,
-          payment_method: record.payment_method,
-          payment_method_custom: record.payment_method_custom,
-          template_snapshot: record.template_snapshot,
-          created_by: record.created_by,
-        })
+        .insert(insertPayload)
         .select('*')
         .single();
+
+      // Fallback cleanly if optional migration columns aren't added yet
+      if (error && (error.code === '42703' || error.code === 'PGRST204')) {
+        delete insertPayload.maintenance_id;
+        delete insertPayload.paid_amount;
+        delete insertPayload.invoice_status;
+        const retry = await supabase
+          .from('mid_data_invoices')
+          .insert(insertPayload)
+          .select('*')
+          .single();
+        data = retry.data;
+        error = retry.error;
+      }
 
       if (!error && data) {
         record = normalizeInvoiceRow({
@@ -783,11 +867,30 @@ export async function updateMidDataInvoice(
       ? normalizedItems[0].item_name
       : normalizedItems.map((it) => it.item_name).join(', ');
   const descriptionText = (input.description || '').trim();
+  const maintenanceId =
+    input.maintenance_id ??
+    (input.project_type === 'maintenance' ? input.project_id : null);
+  const resolvedPaid =
+    input.paid_amount != null
+      ? Math.max(0, Math.min(totalAmount, Number(input.paid_amount)))
+      : previous.paid_amount != null
+        ? Math.max(0, Math.min(totalAmount, Number(previous.paid_amount)))
+        : totalAmount;
+  const resolvedStatus: MidDataInvoiceStatus =
+    input.invoice_status ||
+    (totalAmount <= 0 || resolvedPaid >= totalAmount
+      ? 'Paid'
+      : resolvedPaid > 0
+        ? 'Partial'
+        : 'Unpaid');
   const snapshotWithItems: MidDataInvoiceProjectSnapshot = {
     ...input.project_snapshot,
     items: normalizedItems,
     finance_description: descriptionText,
     finance_entry_id: previous.project_snapshot?.finance_entry_id,
+    ...(maintenanceId ? { maintenance_id: maintenanceId } : {}),
+    paid_amount: resolvedPaid,
+    invoice_status: resolvedStatus,
   };
 
   let updatedRecord: MidDataInvoiceRecord = {
@@ -795,6 +898,9 @@ export async function updateMidDataInvoice(
     invoice_date: input.invoice_date,
     project_type: input.project_type,
     project_id: input.project_id,
+    maintenance_id: maintenanceId,
+    paid_amount: resolvedPaid,
+    invoice_status: resolvedStatus,
     project_snapshot: snapshotWithItems,
     item_name: primaryItemSummary,
     amount: totalAmount,
@@ -812,23 +918,42 @@ export async function updateMidDataInvoice(
 
   if (isUUID(taskId) && isUUID(invoiceId)) {
     try {
-      const { data, error } = await supabase
+      const updatePayload: Record<string, unknown> = {
+        invoice_date: updatedRecord.invoice_date,
+        project_type: updatedRecord.project_type,
+        project_id: updatedRecord.project_id,
+        maintenance_id: maintenanceId,
+        paid_amount: resolvedPaid,
+        invoice_status: resolvedStatus,
+        project_snapshot: snapshotWithItems,
+        item_name: updatedRecord.item_name,
+        amount: updatedRecord.amount,
+        payment_method: updatedRecord.payment_method,
+        payment_method_custom: updatedRecord.payment_method_custom,
+        template_snapshot: updatedRecord.template_snapshot,
+        updated_at: now,
+      };
+
+      let { data, error } = await supabase
         .from('mid_data_invoices')
-        .update({
-          invoice_date: updatedRecord.invoice_date,
-          project_type: updatedRecord.project_type,
-          project_id: updatedRecord.project_id,
-          project_snapshot: snapshotWithItems,
-          item_name: updatedRecord.item_name,
-          amount: updatedRecord.amount,
-          payment_method: updatedRecord.payment_method,
-          payment_method_custom: updatedRecord.payment_method_custom,
-          template_snapshot: updatedRecord.template_snapshot,
-          updated_at: now,
-        })
+        .update(updatePayload)
         .eq('id', invoiceId)
         .select('*')
         .single();
+
+      if (error && (error.code === '42703' || error.code === 'PGRST204')) {
+        delete updatePayload.maintenance_id;
+        delete updatePayload.paid_amount;
+        delete updatePayload.invoice_status;
+        const retry = await supabase
+          .from('mid_data_invoices')
+          .update(updatePayload)
+          .eq('id', invoiceId)
+          .select('*')
+          .single();
+        data = retry.data;
+        error = retry.error;
+      }
 
       if (!error && data) {
         updatedRecord = normalizeInvoiceRow({
@@ -879,7 +1004,70 @@ export async function updateMidDataInvoice(
 }
 
 /**
- * Deletes an invoice record from MID DATA Admin invoices only (does not touch source project records).
+ * Updates the recorded paid amount and derived status on an existing Maintenance invoice.
+ */
+export async function updateMaintenanceInvoicePayment(
+  taskId: string,
+  invoiceId: string,
+  paidAmount: number,
+  userId?: string
+): Promise<MidDataInvoiceRecord> {
+  const existing = await getMidDataInvoices(taskId);
+  const target = existing.find((inv) => inv.id === invoiceId);
+  if (!target) throw new Error('Invoice not found.');
+
+  const totalAmt = Math.max(0, Number(target.amount || 0));
+  const clampedPaid = Math.max(0, Math.min(totalAmt, Number(paidAmount || 0)));
+  const status: MidDataInvoiceStatus =
+    totalAmt <= 0 || clampedPaid >= totalAmt
+      ? 'Paid'
+      : clampedPaid > 0
+        ? 'Partial'
+        : 'Unpaid';
+
+  const updatedSnapshot: MidDataInvoiceProjectSnapshot = {
+    ...target.project_snapshot,
+    paid_amount: clampedPaid,
+    invoice_status: status,
+  };
+  const updated: MidDataInvoiceRecord = {
+    ...target,
+    paid_amount: clampedPaid,
+    invoice_status: status,
+    project_snapshot: updatedSnapshot,
+    updated_at: new Date().toISOString(),
+  };
+
+  const nextList = existing.map((inv) => (inv.id === invoiceId ? updated : inv));
+  setLocalItem(`${INVOICES_KEY_PREFIX}${taskId}`, nextList);
+
+  if (isUUID(invoiceId)) {
+    const { error } = await supabase
+      .from('mid_data_invoices')
+      .update({
+        paid_amount: clampedPaid,
+        invoice_status: status,
+        project_snapshot: updatedSnapshot,
+        updated_at: updated.updated_at,
+      })
+      .eq('id', invoiceId);
+    if (error && (error.code === '42703' || error.code === 'PGRST204')) {
+      await supabase
+        .from('mid_data_invoices')
+        .update({
+          project_snapshot: updatedSnapshot,
+          updated_at: updated.updated_at,
+        })
+        .eq('id', invoiceId);
+    }
+  }
+
+  await syncInvoicesToUserSettings(taskId, nextList, userId);
+  return updated;
+}
+
+/**
+ * Deletes an invoice record from MID DATA Admin invoices and reconciles any linked Finance row.
  */
 export async function deleteMidDataInvoice(taskId: string, invoiceId: string): Promise<void> {
   const existing = getLocalItem<MidDataInvoiceRecord[]>(`${INVOICES_KEY_PREFIX}${taskId}`) || [];
@@ -893,5 +1081,16 @@ export async function deleteMidDataInvoice(taskId: string, invoiceId: string): P
     } catch {
       // Local removal already done
     }
+  }
+
+  try {
+    const linkCategory = getInvoiceFinanceLinkCategory(invoiceId);
+    const financeEntries = await getMidFinanceEntries(taskId);
+    const linked = financeEntries.find((e) => e.category === linkCategory);
+    if (linked) {
+      await deleteMidFinanceEntry(linked.id);
+    }
+  } catch {
+    // Non-blocking finance reconciliation
   }
 }
