@@ -1,59 +1,53 @@
 import { useState, useMemo, useRef, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
-  getMidFinanceProjects,
-  type MidFinanceProject,
-} from '@/services/midFinanceProjectService';
-import {
-  getMetaAdsRecords,
-  createMetaAdRecord,
-  updateMetaAdRecord,
-  deleteMetaAdRecord,
-  validateMetaAdInput,
-  findDuplicateMetaAdRecord,
-  normalizeExternalUrl,
-  META_CAMPAIGN_STATUSES,
-  META_MANAGEMENT_STATUSES,
-  META_CAMPAIGN_OBJECTIVES,
-  META_CAMPAIGN_TYPES,
-  type MidDataMetaAdRecord,
-  type UpsertMetaAdInput,
-  type MetaCampaignStatus,
-  type MetaManagementStatus,
-  type MetaAdValidationErrors,
-} from '@/services/midDataMetaAdsService';
-import { useAdmin } from '@/hooks/useAdmin';
+  MID_META_OBJECTIVES,
+  getMidDataMetaFolders,
+  createMidDataMetaFolder,
+  updateMidDataMetaFolder,
+  deleteMidDataMetaFolder,
+  getAllMidDataMetaEntries,
+  getMidDataMetaEntries,
+  createMidDataMetaEntry,
+  updateMidDataMetaEntry,
+  deleteMidDataMetaEntry,
+  normalizeMetaUrl,
+  isValidMobileNumber,
+  isValidOptionalUrl,
+  type MidDataMetaFolderRecord,
+  type MidDataMetaEntryRecord,
+  type MidMetaObjective,
+  type MidMetaEntryStatus,
+} from '@/services/midDataMetaFolderService';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
-import { cn } from '@/lib/utils';
+import { formatDate } from '@/utils';
 import {
   Megaphone,
   Plus,
   Search,
   Building2,
-  Eye,
+  MapPin,
+  Phone,
   Pencil,
   Trash2,
   Loader2,
   AlertTriangle,
   X,
+  ArrowLeft,
+  ArrowRight,
   ExternalLink,
-  Filter,
-  IndianRupee,
+  Upload,
+  Image as ImageIcon,
   Calendar,
-  UserCheck,
+  Eye,
+  FolderOpen,
+  Filter,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
 interface MidDataMetaAdsSectionProps {
   taskId: string;
   resetSignal?: number;
-}
-
-interface CompanyGroupOption {
-  key: string; // normalized company key or single project_id key
-  companyName: string;
-  projectIds: string[];
-  projects: MidFinanceProject[];
 }
 
 function formatInr(val: number): string {
@@ -64,67 +58,23 @@ function formatInr(val: number): string {
   }).format(Number(val) || 0);
 }
 
-function getCampaignStatusBadge(status: MetaCampaignStatus): string {
-  switch (status) {
-    case 'Active':
-      return 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30';
-    case 'Paused':
-      return 'bg-amber-500/15 text-amber-300 border-amber-500/30';
-    case 'Completed':
-      return 'bg-[#00E5F0]/15 text-[#00E5F0] border-[#00E5F0]/30';
-    case 'Draft':
-    default:
-      return 'bg-slate-500/20 text-[#BDBDBD] border-[#252525]';
-  }
+function formatNumber(val: number): string {
+  return new Intl.NumberFormat('en-IN').format(Number(val) || 0);
 }
 
-function getManagementStatusBadge(status: MetaManagementStatus): string {
+function getStatusBadge(status: MidMetaEntryStatus): string {
   return status === 'Active'
     ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
     : 'bg-rose-500/15 text-rose-400 border-rose-500/30';
 }
 
-function createEmptyFormState(): UpsertMetaAdInput {
-  return {
-    project_id: '',
-    company_name: '',
-    project_name: '',
-    contact_person: '',
-    contact_mobile: '',
-    contact_email: '',
-    meta_business_name: '',
-    business_manager_id: '',
-    meta_ad_account_name: '',
-    meta_ad_account_id: '',
-    facebook_page_name: '',
-    facebook_page_url: '',
-    instagram_account_name: '',
-    instagram_profile_url: '',
-    campaign_name: '',
-    campaign_objective: '',
-    campaign_type: '',
-    target_audience: '',
-    target_location: '',
-    daily_budget: 0,
-    monthly_budget: 0,
-    campaign_start_date: '',
-    campaign_end_date: '',
-    campaign_status: 'Draft',
-    assigned_person: '',
-    service_start_date: '',
-    service_end_date: '',
-    management_status: 'Active',
-    notes: '',
-  };
-}
-
-function DetailRow({ label, value, href }: { label: string; value?: string | null; href?: string }) {
+function DetailTile({ label, value, href }: { label: string; value?: string | null; href?: string }) {
   return (
     <div className="rounded-lg bg-black border border-[#252525] p-2.5">
       <div className="text-[10px] uppercase tracking-wider text-[#BDBDBD]">{label}</div>
       {href && value ? (
         <a
-          href={normalizeExternalUrl(href)}
+          href={normalizeMetaUrl(href)}
           target="_blank"
           rel="noopener noreferrer"
           className="mt-0.5 inline-flex items-center gap-1 text-xs font-medium text-[#00E5F0] hover:underline break-all"
@@ -141,1565 +91,1793 @@ function DetailRow({ label, value, href }: { label: string; value?: string | nul
   );
 }
 
+interface OverviewKpiStats {
+  totalCampaigns: number;
+  activeCampaigns: number;
+  activeManagement: number;
+  totalMonthlyBudget: number;
+}
+
+function computeOverviewStats(
+  entries: MidDataMetaEntryRecord[],
+  activeManagementCount: number
+): OverviewKpiStats {
+  const totalCampaigns = entries.length;
+  const activeCampaigns = entries.filter((e) => e.campaign_status === 'Active').length;
+  const totalMonthlyBudget = entries.reduce((sum, e) => {
+    const budget = Number(e.total_budget) > 0 ? Number(e.total_budget) : Number(e.daily_budget) * 30;
+    return sum + (Number.isFinite(budget) ? budget : 0);
+  }, 0);
+
+  return {
+    totalCampaigns,
+    activeCampaigns,
+    activeManagement: activeManagementCount,
+    totalMonthlyBudget,
+  };
+}
+
 /**
- * MID DATA -> Meta (formerly Trash):
- * Company-wise Meta Ads Management dashboard, form, filters, search, and detail view.
+ * Reusable Overview KPI + Filter Bar matching the MID DATA Meta dashboard design.
+ */
+function MetaOverviewSection({
+  title,
+  subtitle,
+  stats,
+  totalLabel = 'TOTAL CAMPAIGNS',
+}: {
+  title: string;
+  subtitle?: string;
+  stats: OverviewKpiStats;
+  totalLabel?: string;
+}) {
+  return (
+    <section className="space-y-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-baseline gap-2">
+          <h3 className="text-[11px] font-semibold uppercase tracking-wider text-white">
+            {title}
+          </h3>
+          {subtitle && <span className="text-[11px] text-[#BDBDBD]">{subtitle}</span>}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+        <div className="rounded-lg bg-[#0D0D0D] border border-[#252525] px-3 py-2">
+          <span className="text-[10px] font-semibold uppercase tracking-wider text-[#BDBDBD]">
+            {totalLabel}
+          </span>
+          <p className="mt-0.5 text-sm sm:text-base font-semibold text-white">
+            {stats.totalCampaigns}
+          </p>
+        </div>
+
+        <div className="rounded-lg bg-[#0D0D0D] border border-[#252525] px-3 py-2">
+          <span className="text-[10px] font-semibold uppercase tracking-wider text-[#BDBDBD]">
+            ACTIVE CAMPAIGNS
+          </span>
+          <p className="mt-0.5 text-sm sm:text-base font-semibold text-emerald-400">
+            {stats.activeCampaigns}
+          </p>
+        </div>
+
+        <div className="rounded-lg bg-[#0D0D0D] border border-[#252525] px-3 py-2">
+          <span className="text-[10px] font-semibold uppercase tracking-wider text-[#BDBDBD]">
+            ACTIVE MANAGEMENT
+          </span>
+          <p className="mt-0.5 text-sm sm:text-base font-semibold text-[#00E5F0]">
+            {stats.activeManagement}
+          </p>
+        </div>
+
+        <div className="rounded-lg bg-[#0D0D0D] border border-[#252525] px-3 py-2">
+          <span className="text-[10px] font-semibold uppercase tracking-wider text-[#BDBDBD]">
+            TOTAL MONTHLY BUDGET
+          </span>
+          <p className="mt-0.5 text-sm sm:text-base font-semibold text-[#00E5F0]">
+            {formatInr(stats.totalMonthlyBudget)}
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/**
+ * Campaign card media container with compact height, object-cover sizing, and placeholder.
+ */
+function CampaignCardMedia({
+  mediaUrl,
+  mediaType,
+  alt,
+}: {
+  mediaUrl?: string | null;
+  mediaType?: 'image' | 'video' | null;
+  alt: string;
+}) {
+  const [loadFailed, setLoadFailed] = useState(false);
+  const showMedia = Boolean(mediaUrl) && !loadFailed;
+
+  return (
+    <div className="h-28 w-full bg-black border-b border-[#252525] overflow-hidden flex items-center justify-center">
+      {showMedia ? (
+        mediaType === 'video' ? (
+          <video
+            src={mediaUrl || undefined}
+            className="h-full w-full object-cover"
+            muted
+            playsInline
+            preload="metadata"
+            onError={() => setLoadFailed(true)}
+          />
+        ) : (
+          <img
+            src={mediaUrl || undefined}
+            alt={alt}
+            className="h-full w-full object-cover object-center"
+            loading="lazy"
+            onError={() => setLoadFailed(true)}
+          />
+        )
+      ) : (
+        <div className="flex flex-col items-center justify-center gap-1 text-[#737373] p-2">
+          <ImageIcon className="h-5 w-5 text-[#00E5F0]/40" />
+          <span className="text-[10px]">No campaign image</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * MID DATA -> Meta:
+ * Two-step company-specific Meta Ads workflow:
+ *   Step 1: Overview + Add Meta Ads -> Company Information + Meta Business Information -> Create compact folder.
+ *   Step 2: Open folder -> Folder Overview + Add Entry -> Advertising Information -> Campaign cards with media preview.
  */
 export function MidDataMetaAdsSection({ taskId, resetSignal }: MidDataMetaAdsSectionProps) {
-  const { isAdmin } = useAdmin();
   const queryClient = useQueryClient();
 
-  const [selectedCompanyKey, setSelectedCompanyKey] = useState<string>('ALL');
+  const [openedFolderId, setOpenedFolderId] = useState<string>('');
+  const [selectedFolderFilter, setSelectedFolderFilter] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
-  const [campaignStatusFilter, setCampaignStatusFilter] = useState<'ALL' | MetaCampaignStatus>('ALL');
-  const [managementStatusFilter, setManagementStatusFilter] = useState<'ALL' | MetaManagementStatus>(
-    'ALL'
-  );
+  const [statusFilter, setStatusFilter] = useState<'ALL' | MidMetaEntryStatus>('ALL');
 
-  const [viewingRecord, setViewingRecord] = useState<MidDataMetaAdRecord | null>(null);
-  const [formModalOpen, setFormModalOpen] = useState(false);
-  const [editingRecord, setEditingRecord] = useState<MidDataMetaAdRecord | null>(null);
-  const [deletingRecord, setDeletingRecord] = useState<MidDataMetaAdRecord | null>(null);
+  // Step 1: Folder modal state
+  const [folderModalOpen, setFolderModalOpen] = useState(false);
+  const [editingFolder, setEditingFolder] = useState<MidDataMetaFolderRecord | null>(null);
+  const [deletingFolder, setDeletingFolder] = useState<MidDataMetaFolderRecord | null>(null);
 
-  // Form state & string budget inputs for smooth decimal editing
-  const [formState, setFormState] = useState<UpsertMetaAdInput>(createEmptyFormState);
-  const [selectedFormCompanyKey, setSelectedFormCompanyKey] = useState<string>('');
-  const [dailyBudgetInput, setDailyBudgetInput] = useState('');
-  const [monthlyBudgetInput, setMonthlyBudgetInput] = useState('');
-  const [formErrors, setFormErrors] = useState<MetaAdValidationErrors>({});
-  const [duplicateError, setDuplicateError] = useState<string | null>(null);
+  const [companyName, setCompanyName] = useState('');
+  const [companyAddress, setCompanyAddress] = useState('');
+  const [mobileNumber, setMobileNumber] = useState('');
+  const [logoFile, setLogoFile] = useState<File | null>(null);
+  const [logoPreviewUrl, setLogoPreviewUrl] = useState<string | null>(null);
+  const [existingLogoPath, setExistingLogoPath] = useState<string | null>(null);
 
-  const saveLockRef = useRef(false);
+  const [metaBusinessName, setMetaBusinessName] = useState('');
+  const [metaBusinessId, setMetaBusinessId] = useState('');
+  const [metaAdAccountName, setMetaAdAccountName] = useState('');
+  const [metaAdAccountId, setMetaAdAccountId] = useState('');
+  const [metaBusinessPageName, setMetaBusinessPageName] = useState('');
+  const [metaBusinessPageUrl, setMetaBusinessPageUrl] = useState('');
+
+  const [folderFormError, setFolderFormError] = useState<string | null>(null);
+  const logoInputRef = useRef<HTMLInputElement | null>(null);
+  const folderSaveLockRef = useRef(false);
   const prevResetSignalRef = useRef(resetSignal ?? 0);
 
-  // Reset detail/modal state when user re-clicks Meta in navigation
   useEffect(() => {
     const sig = resetSignal ?? 0;
     if (sig > 0 && sig !== prevResetSignalRef.current) {
       prevResetSignalRef.current = sig;
-      setViewingRecord(null);
-      setFormModalOpen(false);
-      setEditingRecord(null);
-      setDeletingRecord(null);
+      setOpenedFolderId('');
+      setFolderModalOpen(false);
+      setEditingFolder(null);
+      setDeletingFolder(null);
     } else {
       prevResetSignalRef.current = sig;
     }
   }, [resetSignal]);
 
-  // Load existing MID DATA companies/projects
-  const { data: existingProjects = [], isLoading: loadingProjects } = useQuery({
-    queryKey: ['midFinanceProjects', taskId, ''],
-    queryFn: () => getMidFinanceProjects(taskId, ''),
-    staleTime: 1000 * 30,
-  });
-
-  // Load Meta Ads records from Supabase
-  const {
-    data: metaAdsResult = { records: [], tableMissing: false },
-    isLoading: loadingMetaAds,
-    isError: isMetaError,
-    error: metaError,
-  } = useQuery({
-    queryKey: ['midDataMetaAds'],
-    queryFn: () => getMetaAdsRecords(),
-    staleTime: 1000 * 15,
-  });
-
-  // Build company options backed strictly by existing MID DATA project IDs
-  const companyGroups = useMemo<CompanyGroupOption[]>(() => {
-    const byName = new Map<string, CompanyGroupOption>();
-    for (const proj of existingProjects) {
-      const cleanName = (proj.company_name || proj.project_name || '').trim();
-      if (!cleanName) continue;
-      const norm = cleanName.toLowerCase();
-      const existingGroup = byName.get(norm);
-      if (existingGroup) {
-        existingGroup.projectIds.push(proj.id);
-        existingGroup.projects.push(proj);
-      } else {
-        byName.set(norm, {
-          key: norm,
-          companyName: cleanName,
-          projectIds: [proj.id],
-          projects: [proj],
-        });
+  useEffect(() => {
+    return () => {
+      if (logoPreviewUrl && logoPreviewUrl.startsWith('blob:')) {
+        URL.revokeObjectURL(logoPreviewUrl);
       }
-    }
-    return Array.from(byName.values()).sort((a, b) =>
-      a.companyName.localeCompare(b.companyName)
-    );
-  }, [existingProjects]);
+    };
+  }, [logoPreviewUrl]);
 
-  const activeCompanyGroup = useMemo(
-    () => companyGroups.find((g) => g.key === selectedCompanyKey) || null,
-    [companyGroups, selectedCompanyKey]
+  const {
+    data: foldersResult = { folders: [], tableMissing: false },
+    isLoading: loadingFolders,
+    isError: isFoldersError,
+    error: foldersError,
+  } = useQuery({
+    queryKey: ['midDataMetaFolders', taskId],
+    queryFn: () => getMidDataMetaFolders(taskId),
+  });
+
+  const { data: allEntries = [] } = useQuery({
+    queryKey: ['midDataMetaAllEntries', taskId],
+    queryFn: () => getAllMidDataMetaEntries(taskId),
+  });
+
+  const openedFolder = useMemo(
+    () => foldersResult.folders.find((f) => f.id === openedFolderId) || null,
+    [foldersResult.folders, openedFolderId]
   );
 
-  // Filter records strictly using company project IDs, status filters, and search query
-  const filteredRecords = useMemo(() => {
-    const allowedProjectIds = activeCompanyGroup
-      ? new Set(activeCompanyGroup.projectIds)
-      : null;
-
-    const q = searchQuery.trim().toLowerCase();
-
-    return metaAdsResult.records.filter((rec) => {
-      if (allowedProjectIds && !allowedProjectIds.has(rec.project_id)) {
+  // Scoped entries for main Overview based on Company Filter & Status Filter
+  const overviewScopedEntries = useMemo(() => {
+    return allEntries.filter((entry) => {
+      if (selectedFolderFilter !== 'ALL' && entry.folder_id !== selectedFolderFilter) {
         return false;
       }
-      if (campaignStatusFilter !== 'ALL' && rec.campaign_status !== campaignStatusFilter) {
+      if (statusFilter !== 'ALL' && entry.campaign_status !== statusFilter) {
         return false;
-      }
-      if (managementStatusFilter !== 'ALL' && rec.management_status !== managementStatusFilter) {
-        return false;
-      }
-      if (q) {
-        const haystack = [
-          rec.company_name,
-          rec.project_name,
-          rec.campaign_name,
-          rec.meta_ad_account_id,
-          rec.meta_ad_account_name,
-          rec.meta_business_name,
-          rec.campaign_objective,
-          rec.assigned_person,
-        ]
-          .join(' ')
-          .toLowerCase();
-        if (!haystack.includes(q)) return false;
       }
       return true;
     });
-  }, [
-    metaAdsResult.records,
-    activeCompanyGroup,
-    campaignStatusFilter,
-    managementStatusFilter,
-    searchQuery,
-  ]);
+  }, [allEntries, selectedFolderFilter, statusFilter]);
 
-  // Company-scoped summary KPIs (respects top selected company)
-  const companyBaseRecords = useMemo(() => {
-    if (!activeCompanyGroup) return metaAdsResult.records;
-    const allowedIds = new Set(activeCompanyGroup.projectIds);
-    return metaAdsResult.records.filter((r) => allowedIds.has(r.project_id));
-  }, [metaAdsResult.records, activeCompanyGroup]);
+  const mainOverviewStats = useMemo(() => {
+    const folderCount =
+      selectedFolderFilter === 'ALL'
+        ? foldersResult.folders.length
+        : foldersResult.folders.some((f) => f.id === selectedFolderFilter)
+          ? 1
+          : 0;
+    return computeOverviewStats(overviewScopedEntries, folderCount);
+  }, [overviewScopedEntries, foldersResult.folders, selectedFolderFilter]);
 
-  const summaryStats = useMemo(() => {
-    const total = companyBaseRecords.length;
-    const activeCampaigns = companyBaseRecords.filter(
-      (r) => r.campaign_status === 'Active'
-    ).length;
-    const activeManagement = companyBaseRecords.filter(
-      (r) => r.management_status === 'Active'
-    ).length;
-    const totalMonthlyBudget = companyBaseRecords.reduce(
-      (sum, r) => sum + (Number(r.monthly_budget) || 0),
-      0
-    );
-    return { total, activeCampaigns, activeManagement, totalMonthlyBudget };
-  }, [companyBaseRecords]);
-
-  // Form Company -> Projects cascading dropdown
-  const selectedFormCompanyGroup = useMemo(
-    () => companyGroups.find((g) => g.key === selectedFormCompanyKey) || null,
-    [companyGroups, selectedFormCompanyKey]
-  );
-
-  const handleSelectFormCompany = (companyKey: string) => {
-    setSelectedFormCompanyKey(companyKey);
-    const group = companyGroups.find((g) => g.key === companyKey);
-    if (!group || group.projects.length === 0) {
-      setFormState((prev) => ({
-        ...prev,
-        project_id: '',
-        company_name: '',
-        project_name: '',
-      }));
-      return;
+  // Entry count badge per folder
+  const entryCountByFolder = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const entry of allEntries) {
+      map.set(entry.folder_id, (map.get(entry.folder_id) || 0) + 1);
     }
+    return map;
+  }, [allEntries]);
 
-    const defaultProject = group.projects[0];
-    setFormState((prev) => ({
-      ...prev,
-      project_id: defaultProject.id,
-      company_name: group.companyName,
-      project_name: '',
-      contact_mobile:
-        prev.contact_mobile?.trim() || !defaultProject.mobile_number
-          ? prev.contact_mobile
-          : defaultProject.mobile_number,
-    }));
-    setFormErrors((prev) => ({ ...prev, project_id: undefined }));
-    setDuplicateError(null);
-  };
-
-  const handleSelectFormProject = (projectId: string) => {
-    if (!selectedFormCompanyGroup) return;
-    if (!projectId) {
-      const defaultProj = selectedFormCompanyGroup.projects[0];
-      setFormState((prev) => ({
-        ...prev,
-        project_id: defaultProj?.id || '',
-        project_name: '',
-      }));
-      setDuplicateError(null);
-      return;
-    }
-    const matched = selectedFormCompanyGroup.projects.find((p) => p.id === projectId);
-    if (matched) {
-      setFormState((prev) => ({
-        ...prev,
-        project_id: matched.id,
-        company_name: matched.company_name || selectedFormCompanyGroup.companyName,
-        project_name: matched.project_name,
-        contact_mobile:
-          prev.contact_mobile?.trim() || !matched.mobile_number
-            ? prev.contact_mobile
-            : matched.mobile_number,
-      }));
-      setDuplicateError(null);
-    }
-  };
-
-  const openAddModal = () => {
-    setEditingRecord(null);
-    const empty = createEmptyFormState();
-
-    // If a company filter is selected at the top, pre-select it conveniently
-    if (activeCompanyGroup && activeCompanyGroup.projects.length > 0) {
-      const defaultProj = activeCompanyGroup.projects[0];
-      setSelectedFormCompanyKey(activeCompanyGroup.key);
-      empty.project_id = defaultProj.id;
-      empty.company_name = activeCompanyGroup.companyName;
-      empty.contact_mobile = defaultProj.mobile_number || '';
-    } else {
-      setSelectedFormCompanyKey('');
-    }
-
-    setFormState(empty);
-    setDailyBudgetInput('');
-    setMonthlyBudgetInput('');
-    setFormErrors({});
-    setDuplicateError(null);
-    setFormModalOpen(true);
-  };
-
-  const openEditModal = (rec: MidDataMetaAdRecord) => {
-    setEditingRecord(rec);
-    const matchedGroup =
-      companyGroups.find((g) => g.projectIds.includes(rec.project_id)) ||
-      companyGroups.find((g) => g.companyName.toLowerCase() === rec.company_name.toLowerCase());
-    setSelectedFormCompanyKey(matchedGroup?.key || '');
-
-    setFormState({
-      task_id: rec.task_id || taskId,
-      project_id: rec.project_id,
-      company_name: rec.company_name,
-      project_name: rec.project_name,
-      contact_person: rec.contact_person,
-      contact_mobile: rec.contact_mobile,
-      contact_email: rec.contact_email,
-      meta_business_name: rec.meta_business_name,
-      business_manager_id: rec.business_manager_id,
-      meta_ad_account_name: rec.meta_ad_account_name,
-      meta_ad_account_id: rec.meta_ad_account_id,
-      facebook_page_name: rec.facebook_page_name,
-      facebook_page_url: rec.facebook_page_url,
-      instagram_account_name: rec.instagram_account_name,
-      instagram_profile_url: rec.instagram_profile_url,
-      campaign_name: rec.campaign_name,
-      campaign_objective: rec.campaign_objective,
-      campaign_type: rec.campaign_type,
-      target_audience: rec.target_audience,
-      target_location: rec.target_location,
-      daily_budget: rec.daily_budget,
-      monthly_budget: rec.monthly_budget,
-      campaign_start_date: rec.campaign_start_date || '',
-      campaign_end_date: rec.campaign_end_date || '',
-      campaign_status: rec.campaign_status,
-      assigned_person: rec.assigned_person,
-      service_start_date: rec.service_start_date || '',
-      service_end_date: rec.service_end_date || '',
-      management_status: rec.management_status,
-      notes: rec.notes,
-    });
-    setDailyBudgetInput(rec.daily_budget ? String(rec.daily_budget) : '');
-    setMonthlyBudgetInput(rec.monthly_budget ? String(rec.monthly_budget) : '');
-    setFormErrors({});
-    setDuplicateError(null);
-    setFormModalOpen(true);
-  };
-
-  const saveMutation = useMutation({
-    mutationFn: async (payload: UpsertMetaAdInput) => {
-      if (editingRecord) {
-        return updateMetaAdRecord(editingRecord.id, payload);
+  const filteredFolders = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return foldersResult.folders.filter((f) => {
+      if (selectedFolderFilter !== 'ALL' && f.id !== selectedFolderFilter) {
+        return false;
       }
-      return createMetaAdRecord({ ...payload, task_id: taskId });
+      if (!q) return true;
+      return (
+        f.company_name.toLowerCase().includes(q) ||
+        f.company_address.toLowerCase().includes(q) ||
+        f.mobile_number.toLowerCase().includes(q) ||
+        f.meta_business_name.toLowerCase().includes(q) ||
+        f.meta_ad_account_id.toLowerCase().includes(q)
+      );
+    });
+  }, [foldersResult.folders, selectedFolderFilter, searchQuery]);
+
+  const resetFolderForm = () => {
+    setCompanyName('');
+    setCompanyAddress('');
+    setMobileNumber('');
+    setLogoFile(null);
+    setLogoPreviewUrl(null);
+    setExistingLogoPath(null);
+    setMetaBusinessName('');
+    setMetaBusinessId('');
+    setMetaAdAccountName('');
+    setMetaAdAccountId('');
+    setMetaBusinessPageName('');
+    setMetaBusinessPageUrl('');
+    setFolderFormError(null);
+    folderSaveLockRef.current = false;
+    if (logoInputRef.current) logoInputRef.current.value = '';
+  };
+
+  const openCreateFolderModal = () => {
+    setEditingFolder(null);
+    resetFolderForm();
+    setFolderModalOpen(true);
+  };
+
+  const openEditFolderModal = (folder: MidDataMetaFolderRecord) => {
+    setEditingFolder(folder);
+    setCompanyName(folder.company_name);
+    setCompanyAddress(folder.company_address);
+    setMobileNumber(folder.mobile_number);
+    setLogoFile(null);
+    setLogoPreviewUrl(folder.company_logo_url || null);
+    setExistingLogoPath(folder.company_logo_path || null);
+    setMetaBusinessName(folder.meta_business_name);
+    setMetaBusinessId(folder.meta_business_id);
+    setMetaAdAccountName(folder.meta_ad_account_name);
+    setMetaAdAccountId(folder.meta_ad_account_id);
+    setMetaBusinessPageName(folder.meta_business_page_name);
+    setMetaBusinessPageUrl(folder.meta_business_page_url);
+    setFolderFormError(null);
+    folderSaveLockRef.current = false;
+    if (logoInputRef.current) logoInputRef.current.value = '';
+    setFolderModalOpen(true);
+  };
+
+  const handleLogoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setFolderFormError('Company Logo must be an image file (JPG, PNG, WebP, GIF, or SVG).');
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      setFolderFormError('Company Logo must be 10 MB or smaller.');
+      return;
+    }
+    setFolderFormError(null);
+    setLogoFile(file);
+    setLogoPreviewUrl(URL.createObjectURL(file));
+  };
+
+  const saveFolderMutation = useMutation({
+    mutationFn: async () => {
+      const payload = {
+        company_name: companyName,
+        company_address: companyAddress,
+        mobile_number: mobileNumber,
+        logo_file: logoFile,
+        existing_logo_path: existingLogoPath,
+        meta_business_name: metaBusinessName,
+        meta_business_id: metaBusinessId,
+        meta_ad_account_name: metaAdAccountName,
+        meta_ad_account_id: metaAdAccountId,
+        meta_business_page_name: metaBusinessPageName,
+        meta_business_page_url: metaBusinessPageUrl,
+      };
+      if (editingFolder) {
+        return updateMidDataMetaFolder(editingFolder.id, payload);
+      }
+      return createMidDataMetaFolder(taskId, payload);
     },
     onSuccess: (saved) => {
-      queryClient.invalidateQueries({ queryKey: ['midDataMetaAds'] });
-      if (viewingRecord && viewingRecord.id === saved.id) {
-        setViewingRecord(saved);
-      }
+      queryClient.invalidateQueries({ queryKey: ['midDataMetaFolders', taskId] });
+      setFolderModalOpen(false);
+      setEditingFolder(null);
+      resetFolderForm();
       toast.success(
-        editingRecord
-          ? `Meta Ads record "${saved.campaign_name}" updated`
-          : `Meta Ads record "${saved.campaign_name}" saved`
+        editingFolder
+          ? `Updated Meta folder for ${saved.company_name}`
+          : `Created Meta folder for ${saved.company_name}`
       );
-      setFormModalOpen(false);
-      setEditingRecord(null);
     },
     onError: (err: unknown) => {
-      const msg = err instanceof Error ? err.message : 'Failed to save Meta Ads record';
-      if (msg.toLowerCase().includes('duplicate')) {
-        setDuplicateError(msg);
-      }
-      toast.error(msg);
+      setFolderFormError(err instanceof Error ? err.message : 'Failed to save Meta folder.');
     },
     onSettled: () => {
-      saveLockRef.current = false;
+      folderSaveLockRef.current = false;
     },
   });
 
-  const deleteMutation = useMutation({
-    mutationFn: (id: string) => deleteMetaAdRecord(id),
-    onSuccess: (_, deletedId) => {
-      queryClient.invalidateQueries({ queryKey: ['midDataMetaAds'] });
-      if (viewingRecord?.id === deletedId) {
-        setViewingRecord(null);
-      }
-      setDeletingRecord(null);
-      toast.success('Meta Ads record deleted');
+  const deleteFolderMutation = useMutation({
+    mutationFn: (folder: MidDataMetaFolderRecord) => deleteMidDataMetaFolder(folder),
+    onSuccess: (_, deleted) => {
+      queryClient.invalidateQueries({ queryKey: ['midDataMetaFolders', taskId] });
+      queryClient.invalidateQueries({ queryKey: ['midDataMetaAllEntries', taskId] });
+      setDeletingFolder(null);
+      if (openedFolderId === deleted.id) setOpenedFolderId('');
+      if (selectedFolderFilter === deleted.id) setSelectedFolderFilter('ALL');
+      toast.success('Meta folder deleted');
     },
     onError: (err: unknown) => {
-      toast.error(err instanceof Error ? err.message : 'Failed to delete Meta Ads record');
+      toast.error(err instanceof Error ? err.message : 'Failed to delete Meta folder.');
     },
   });
 
-  const handleFormSubmit = (e: React.FormEvent) => {
+  const handleFolderSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (saveLockRef.current || saveMutation.isPending) return;
+    if (folderSaveLockRef.current || saveFolderMutation.isPending) return;
+    setFolderFormError(null);
 
-    const payload: UpsertMetaAdInput = {
-      ...formState,
-      task_id: taskId,
-      daily_budget: dailyBudgetInput.trim() ? Number(dailyBudgetInput) : 0,
-      monthly_budget: monthlyBudgetInput.trim() ? Number(monthlyBudgetInput) : 0,
-    };
-
-    const errors = validateMetaAdInput(payload);
-    if (Object.keys(errors).length > 0) {
-      setFormErrors(errors);
-      toast.error('Please fix the highlighted fields before saving.');
+    if (!companyName.trim()) {
+      setFolderFormError('Company Name is required.');
+      return;
+    }
+    if (!companyAddress.trim()) {
+      setFolderFormError('Company Address is required.');
+      return;
+    }
+    if (!mobileNumber.trim() || !isValidMobileNumber(mobileNumber)) {
+      setFolderFormError('Please enter a valid Mobile Number (10–15 digits).');
+      return;
+    }
+    if (!metaBusinessName.trim()) {
+      setFolderFormError('Meta Business Name is required.');
+      return;
+    }
+    if (!isValidOptionalUrl(metaBusinessPageUrl)) {
+      setFolderFormError('Please enter a valid Meta Business Page URL.');
       return;
     }
 
-    const dup = findDuplicateMetaAdRecord(
-      metaAdsResult.records,
-      payload.project_id,
-      payload.campaign_name,
-      payload.meta_ad_account_id || '',
-      editingRecord?.id
-    );
-    if (dup) {
-      const msg =
-        'Duplicate campaign: This company already has a Meta Ads record with the same Campaign Name and Ad Account ID.';
-      setDuplicateError(msg);
-      toast.error(msg);
-      return;
-    }
-
-    setFormErrors({});
-    setDuplicateError(null);
-    saveLockRef.current = true;
-    saveMutation.mutate(payload);
+    folderSaveLockRef.current = true;
+    saveFolderMutation.mutate();
   };
 
+  // STEP 2: Inside Opened Company-Specific Meta Folder
+  if (openedFolder) {
+    return (
+      <>
+        <MetaFolderWorkspace
+          taskId={taskId}
+          folder={openedFolder}
+          onBack={() => setOpenedFolderId('')}
+          onEditFolder={() => openEditFolderModal(openedFolder)}
+          onDeleteFolder={() => setDeletingFolder(openedFolder)}
+        />
+        {folderModalOpen && (
+          <FolderFormModal
+            editing={Boolean(editingFolder)}
+            companyName={companyName}
+            setCompanyName={setCompanyName}
+            companyAddress={companyAddress}
+            setCompanyAddress={setCompanyAddress}
+            mobileNumber={mobileNumber}
+            setMobileNumber={setMobileNumber}
+            logoPreviewUrl={logoPreviewUrl}
+            onLogoChange={handleLogoChange}
+            onRemoveLogo={() => {
+              setLogoFile(null);
+              setLogoPreviewUrl(null);
+              setExistingLogoPath(null);
+              if (logoInputRef.current) logoInputRef.current.value = '';
+            }}
+            logoInputRef={logoInputRef}
+            metaBusinessName={metaBusinessName}
+            setMetaBusinessName={setMetaBusinessName}
+            metaBusinessId={metaBusinessId}
+            setMetaBusinessId={setMetaBusinessId}
+            metaAdAccountName={metaAdAccountName}
+            setMetaAdAccountName={setMetaAdAccountName}
+            metaAdAccountId={metaAdAccountId}
+            setMetaAdAccountId={setMetaAdAccountId}
+            metaBusinessPageName={metaBusinessPageName}
+            setMetaBusinessPageName={setMetaBusinessPageName}
+            metaBusinessPageUrl={metaBusinessPageUrl}
+            setMetaBusinessPageUrl={setMetaBusinessPageUrl}
+            error={folderFormError}
+            saving={saveFolderMutation.isPending}
+            onClose={() => !saveFolderMutation.isPending && setFolderModalOpen(false)}
+            onSubmit={handleFolderSubmit}
+          />
+        )}
+        <ConfirmDialog
+          open={Boolean(deletingFolder)}
+          onClose={() => !deleteFolderMutation.isPending && setDeletingFolder(null)}
+          onConfirm={() => deletingFolder && deleteFolderMutation.mutate(deletingFolder)}
+          title="Delete Meta Folder"
+          description={`Are you sure you want to delete "${deletingFolder?.company_name || ''}" and all advertising entries inside it?`}
+          confirmLabel="Delete"
+          confirmVariant="danger"
+          loading={deleteFolderMutation.isPending}
+        />
+      </>
+    );
+  }
+
   return (
-    <div className="w-full min-w-0 space-y-4">
-      {/* Top Header, Company Selector & Primary Action */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 w-full">
+    <div className="w-full min-w-0 space-y-3">
+      {/* Top Header, Search & + Add Meta Ads matching reference layout */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5 w-full">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#0D0D0D] border border-[#252525] text-[#00E5F0] shrink-0">
             <Megaphone className="h-4 w-4" />
           </div>
           <div className="min-w-0">
-            <h1 className="text-lg font-semibold tracking-tight text-white">Meta</h1>
+            <h1 className="text-base sm:text-lg font-semibold tracking-tight text-white">Meta</h1>
             <p className="text-[11px] text-[#BDBDBD] truncate">
-              Company-wise Meta Ads Management
+              Company-specific Meta folders &amp; advertising entries
             </p>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {/* Top Company Selection Dropdown */}
-          <div className="flex items-center gap-1.5 rounded-lg bg-[#0D0D0D] border border-[#252525] px-2.5 py-1.5 flex-1 sm:flex-none min-w-[200px]">
-            <Building2 className="h-3.5 w-3.5 text-[#00E5F0] shrink-0" />
-            <select
-              aria-label="Select Company"
-              value={selectedCompanyKey}
-              onChange={(e) => setSelectedCompanyKey(e.target.value)}
-              disabled={loadingProjects}
-              className="w-full bg-transparent text-xs font-medium text-white focus:outline-none cursor-pointer"
-            >
-              <option value="ALL" className="bg-[#0D0D0D] text-white">
-                All Companies ({companyGroups.length})
-              </option>
-              {companyGroups.map((group) => (
-                <option key={group.key} value={group.key} className="bg-[#0D0D0D] text-white">
-                  {group.companyName}
-                </option>
-              ))}
-            </select>
+          <div className="relative flex-1 sm:flex-none sm:w-56">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#BDBDBD]" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search company folders..."
+              className="w-full rounded-lg bg-[#0D0D0D] border border-[#252525] py-1.5 pl-8 pr-3 text-xs text-white placeholder:text-[#BDBDBD] focus:border-[#00E5F0] focus:outline-none"
+            />
           </div>
 
-          {isAdmin && (
-            <button
-              type="button"
-              onClick={openAddModal}
-              className="flex items-center justify-center gap-1.5 rounded-lg bg-[#00E5F0] text-black hover:bg-[#00E5F0]/90 px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer shrink-0"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              <span>Add Meta Ads</span>
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={openCreateFolderModal}
+            className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#00E5F0] text-black hover:bg-[#00E5F0]/90 px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer shrink-0"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            <span>Add Meta Ads</span>
+          </button>
         </div>
       </div>
 
-      {/* Missing Migration Warning */}
-      {metaAdsResult.tableMissing && (
-        <div className="rounded-xl bg-amber-500/10 border border-amber-500/30 p-3.5 text-xs text-amber-200 flex items-start gap-2.5">
+      {/* Table Missing Banner */}
+      {foldersResult.tableMissing && (
+        <div className="rounded-xl bg-amber-500/10 border border-amber-500/30 p-3.5 flex items-start gap-2.5 text-xs text-amber-200">
           <AlertTriangle className="h-4 w-4 text-amber-400 shrink-0 mt-0.5" />
-          <div className="space-y-1">
-            <p className="font-semibold text-amber-300">
-              Database Setup Required for Meta Ads Management
-            </p>
-            <p className="text-[11px] text-amber-200/90">
-              Run <code className="text-amber-100">supabase/migrations/058_mid_data_meta_ads.sql</code> in Supabase SQL Editor to store and manage Meta Ads records.
+          <div>
+            <p className="font-semibold text-amber-300">Supabase Migration Required</p>
+            <p className="mt-0.5">
+              Run <code className="font-mono text-white">supabase/migrations/064_mid_data_meta_folders.sql</code>{' '}
+              in Supabase Dashboard → SQL Editor to enable company-specific Meta folders and campaign media storage.
             </p>
           </div>
         </div>
       )}
 
-      {isMetaError && (
-        <div className="rounded-xl bg-red-500/10 border border-red-500/30 p-3 text-xs text-red-300">
-          {metaError instanceof Error ? metaError.message : 'Failed to load Meta Ads data.'}
-        </div>
-      )}
+      {/* 1. OVERVIEW SECTION (Before Folder Creation / Listing) */}
+      <MetaOverviewSection
+        title="Overview"
+        stats={mainOverviewStats}
+        totalLabel={
+          selectedFolderFilter !== 'ALL'
+            ? `${foldersResult.folders.find((f) => f.id === selectedFolderFilter)?.company_name || 'COMPANY'} CAMPAIGNS`
+            : 'TOTAL CAMPAIGNS'
+        }
+      />
 
-      {/* Company-Scoped KPI Summary Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
-        <div className="rounded-xl bg-[#0D0D0D] border border-[#252525] p-3">
-          <span className="text-[10px] font-semibold uppercase tracking-wider text-[#BDBDBD]">
-            {activeCompanyGroup ? `${activeCompanyGroup.companyName} Campaigns` : 'Total Campaigns'}
-          </span>
-          <p className="mt-1 text-base font-semibold text-white">{summaryStats.total}</p>
-        </div>
-
-        <div className="rounded-xl bg-[#0D0D0D] border border-[#252525] p-3">
-          <span className="text-[10px] font-semibold uppercase tracking-wider text-[#BDBDBD]">
-            Active Campaigns
-          </span>
-          <p className="mt-1 text-base font-semibold text-emerald-400">
-            {summaryStats.activeCampaigns}
-          </p>
-        </div>
-
-        <div className="rounded-xl bg-[#0D0D0D] border border-[#252525] p-3">
-          <span className="text-[10px] font-semibold uppercase tracking-wider text-[#BDBDBD]">
-            Active Management
-          </span>
-          <p className="mt-1 text-base font-semibold text-[#00E5F0]">
-            {summaryStats.activeManagement}
-          </p>
-        </div>
-
-        <div className="rounded-xl bg-[#0D0D0D] border border-[#252525] p-3">
-          <span className="text-[10px] font-semibold uppercase tracking-wider text-[#BDBDBD]">
-            Total Monthly Budget
-          </span>
-          <p className="mt-1 text-base font-semibold text-[#00E5F0]">
-            {formatInr(summaryStats.totalMonthlyBudget)}
-          </p>
-        </div>
-      </div>
-
-      {/* Search & Filter Controls */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 w-full">
-        <div className="relative sm:col-span-2 lg:col-span-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#BDBDBD]" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search campaign, company, ID..."
-            className="w-full rounded-lg bg-[#0D0D0D] border border-[#252525] py-1.5 pl-8 pr-3 text-xs text-white placeholder:text-[#BDBDBD] focus:border-[#00E5F0] focus:outline-none"
-          />
-        </div>
-
-        {/* Company Filter (synchronized with top selector) */}
+      {/* Compact Filter Bar */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full">
         <div className="flex items-center gap-1.5 rounded-lg bg-[#0D0D0D] border border-[#252525] px-2.5 py-1.5">
           <Building2 className="h-3.5 w-3.5 text-[#00E5F0] shrink-0" />
           <select
-            aria-label="Filter by Company"
-            value={selectedCompanyKey}
-            onChange={(e) => setSelectedCompanyKey(e.target.value)}
+            aria-label="Company Filter"
+            value={selectedFolderFilter}
+            onChange={(e) => setSelectedFolderFilter(e.target.value)}
+            disabled={loadingFolders}
             className="w-full bg-transparent text-xs text-white focus:outline-none cursor-pointer"
           >
             <option value="ALL" className="bg-[#0D0D0D]">
-              Company Filter: All
+              Company Filter: All ({foldersResult.folders.length})
             </option>
-            {companyGroups.map((group) => (
-              <option key={group.key} value={group.key} className="bg-[#0D0D0D]">
-                {group.companyName}
+            {foldersResult.folders.map((folder) => (
+              <option key={folder.id} value={folder.id} className="bg-[#0D0D0D]">
+                {folder.company_name}
               </option>
             ))}
           </select>
         </div>
 
-        {/* Campaign Status Filter */}
         <div className="flex items-center gap-1.5 rounded-lg bg-[#0D0D0D] border border-[#252525] px-2.5 py-1.5">
           <Filter className="h-3.5 w-3.5 text-[#00E5F0] shrink-0" />
           <select
-            aria-label="Filter by Campaign Status"
-            value={campaignStatusFilter}
-            onChange={(e) =>
-              setCampaignStatusFilter(e.target.value as 'ALL' | MetaCampaignStatus)
-            }
+            aria-label="Campaign Status Filter"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value as 'ALL' | MidMetaEntryStatus)}
             className="w-full bg-transparent text-xs text-white focus:outline-none cursor-pointer"
           >
             <option value="ALL" className="bg-[#0D0D0D]">
               Campaign Status: All
             </option>
-            {META_CAMPAIGN_STATUSES.map((st) => (
-              <option key={st} value={st} className="bg-[#0D0D0D]">
-                {st}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        {/* Management Status Filter */}
-        <div className="flex items-center gap-1.5 rounded-lg bg-[#0D0D0D] border border-[#252525] px-2.5 py-1.5">
-          <UserCheck className="h-3.5 w-3.5 text-[#00E5F0] shrink-0" />
-          <select
-            aria-label="Filter by Management Status"
-            value={managementStatusFilter}
-            onChange={(e) =>
-              setManagementStatusFilter(e.target.value as 'ALL' | MetaManagementStatus)
-            }
-            className="w-full bg-transparent text-xs text-white focus:outline-none cursor-pointer"
-          >
-            <option value="ALL" className="bg-[#0D0D0D]">
-              Management Status: All
+            <option value="Active" className="bg-[#0D0D0D]">
+              Active
             </option>
-            {META_MANAGEMENT_STATUSES.map((st) => (
-              <option key={st} value={st} className="bg-[#0D0D0D]">
-                {st}
-              </option>
-            ))}
+            <option value="Inactive" className="bg-[#0D0D0D]">
+              Inactive
+            </option>
           </select>
         </div>
       </div>
 
-      {/* Meta Ads Records Table / Cards */}
-      <div className="rounded-xl bg-[#0D0D0D] border border-[#252525] w-full overflow-hidden">
-        {loadingMetaAds || loadingProjects ? (
-          <div className="flex h-44 items-center justify-center">
-            <Loader2 className="h-6 w-6 animate-spin text-[#00E5F0]" />
-          </div>
-        ) : filteredRecords.length === 0 ? (
-          <div className="p-8 text-center flex flex-col items-center justify-center space-y-2.5 min-h-[200px]">
-            <Megaphone className="h-8 w-8 text-[#00E5F0]" />
-            <h3 className="text-sm font-semibold text-white">
-              {metaAdsResult.records.length === 0
-                ? 'No Meta Ads records yet'
-                : 'No matching Meta Ads records found'}
-            </h3>
-            <p className="text-xs text-[#BDBDBD] max-w-md">
-              {activeCompanyGroup
-                ? `Maintain separate Meta business, ad account, budget, and campaign details for ${activeCompanyGroup.companyName}.`
-                : 'Add Meta Ads management details linked to existing MID DATA companies.'}
-            </p>
-            {isAdmin && companyGroups.length > 0 && (
-              <button
-                type="button"
-                onClick={openAddModal}
-                className="mt-1 flex items-center gap-1.5 rounded-lg bg-[#00E5F0] text-black hover:bg-[#00E5F0]/90 px-3.5 py-1.5 text-xs font-semibold cursor-pointer"
+      {/* Company Meta Folders Grid (Compact Card Size) */}
+      {loadingFolders ? (
+        <div className="flex h-40 items-center justify-center rounded-xl bg-[#0D0D0D] border border-[#252525]">
+          <Loader2 className="h-6 w-6 animate-spin text-[#00E5F0]" />
+        </div>
+      ) : isFoldersError ? (
+        <div className="rounded-xl bg-[#0D0D0D] border border-red-500/30 p-5 text-center space-y-2">
+          <AlertTriangle className="mx-auto h-5 w-5 text-red-400" />
+          <p className="text-xs text-red-300">
+            {foldersError instanceof Error ? foldersError.message : 'Failed to load Meta folders.'}
+          </p>
+        </div>
+      ) : filteredFolders.length === 0 ? (
+        <div className="rounded-xl bg-[#0D0D0D] border border-[#252525] p-8 text-center space-y-2">
+          <FolderOpen className="mx-auto h-7 w-7 text-[#00E5F0]/70" />
+          <p className="text-sm font-semibold text-white">No Meta folders yet</p>
+          <p className="text-xs text-[#BDBDBD]">
+            Click &quot;Add Meta Ads&quot; to create a company-specific Meta folder.
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5">
+          {filteredFolders.map((folder) => {
+            const entriesCount = entryCountByFolder.get(folder.id) || 0;
+            return (
+              <div
+                key={folder.id}
+                onClick={() => setOpenedFolderId(folder.id)}
+                className="rounded-xl bg-[#0D0D0D] border border-[#252525] hover:border-[#00E5F0] p-2.5 space-y-1.5 transition-colors cursor-pointer flex flex-col justify-between"
               >
-                <Plus className="h-3.5 w-3.5" />
-                <span>Add Meta Ads</span>
-              </button>
-            )}
-          </div>
-        ) : (
-          <>
-            {/* Desktop & Tablet Full-Width Table */}
-            <div className="hidden md:block w-full overflow-x-auto">
-              <table className="w-full min-w-[1020px] text-left text-xs border-collapse">
-                <thead>
-                  <tr className="bg-black text-[#BDBDBD] uppercase tracking-wider font-semibold text-[11px] border-b border-[#252525]">
-                    <th className="py-2.5 px-3">Company Name</th>
-                    <th className="py-2.5 px-3">Campaign Name</th>
-                    <th className="py-2.5 px-3">Ad Account ID</th>
-                    <th className="py-2.5 px-3">Campaign Objective</th>
-                    <th className="py-2.5 px-3 text-right whitespace-nowrap">Daily Budget</th>
-                    <th className="py-2.5 px-3 text-right whitespace-nowrap">Monthly Budget</th>
-                    <th className="py-2.5 px-3 whitespace-nowrap">Campaign Status</th>
-                    <th className="py-2.5 px-3">Assigned Person</th>
-                    <th className="py-2.5 px-3 whitespace-nowrap">Management Status</th>
-                    <th className="py-2.5 px-3 text-center whitespace-nowrap">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#252525] text-white">
-                  {filteredRecords.map((rec) => (
-                    <tr key={rec.id} className="hover:bg-black/60 transition-colors align-middle">
-                      <td className="py-2.5 px-3">
-                        <div className="font-semibold text-white">{rec.company_name}</div>
-                        {rec.project_name && (
-                          <div className="text-[10px] text-[#BDBDBD]">{rec.project_name}</div>
-                        )}
-                      </td>
-                      <td className="py-2.5 px-3">
-                        <div className="font-medium text-white">{rec.campaign_name}</div>
-                        {rec.campaign_type && (
-                          <div className="text-[10px] text-[#BDBDBD]">{rec.campaign_type}</div>
-                        )}
-                      </td>
-                      <td className="py-2.5 px-3 font-mono text-[11px] text-[#BDBDBD]">
-                        {rec.meta_ad_account_id || '—'}
-                      </td>
-                      <td className="py-2.5 px-3 text-[#BDBDBD]">
-                        {rec.campaign_objective || '—'}
-                      </td>
-                      <td className="py-2.5 px-3 text-right font-medium text-white whitespace-nowrap">
-                        {formatInr(rec.daily_budget)}
-                      </td>
-                      <td className="py-2.5 px-3 text-right font-semibold text-[#00E5F0] whitespace-nowrap">
-                        {formatInr(rec.monthly_budget)}
-                      </td>
-                      <td className="py-2.5 px-3 whitespace-nowrap">
-                        <span
-                          className={cn(
-                            'inline-block rounded px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider border',
-                            getCampaignStatusBadge(rec.campaign_status)
-                          )}
-                        >
-                          {rec.campaign_status}
-                        </span>
-                      </td>
-                      <td className="py-2.5 px-3 text-[#BDBDBD]">
-                        {rec.assigned_person || '—'}
-                      </td>
-                      <td className="py-2.5 px-3 whitespace-nowrap">
-                        <span
-                          className={cn(
-                            'inline-block rounded px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider border',
-                            getManagementStatusBadge(rec.management_status)
-                          )}
-                        >
-                          {rec.management_status}
-                        </span>
-                      </td>
-                      <td className="py-2.5 px-3 text-center whitespace-nowrap">
-                        <div className="flex items-center justify-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => setViewingRecord(rec)}
-                            className="rounded p-1 bg-black border border-[#252525] text-[#00E5F0] hover:border-[#00E5F0] transition-colors cursor-pointer"
-                            title="View details"
-                            aria-label="View details"
-                          >
-                            <Eye className="h-3.5 w-3.5" />
-                          </button>
-
-                          {isAdmin && (
-                            <>
-                              <button
-                                type="button"
-                                onClick={() => openEditModal(rec)}
-                                className="rounded p-1 bg-black border border-[#252525] text-[#00E5F0] hover:border-[#00E5F0] transition-colors cursor-pointer"
-                                title="Edit Meta Ads record"
-                                aria-label="Edit Meta Ads record"
-                              >
-                                <Pencil className="h-3.5 w-3.5" />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setDeletingRecord(rec)}
-                                className="rounded p-1 bg-black border border-[#252525] text-red-400 hover:border-red-500/40 transition-colors cursor-pointer"
-                                title="Delete Meta Ads record"
-                                aria-label="Delete Meta Ads record"
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </button>
-                            </>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            {/* Mobile Card List (< md) */}
-            <div className="md:hidden divide-y divide-[#252525]">
-              {filteredRecords.map((rec) => (
-                <div key={rec.id} className="p-3.5 space-y-2.5">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="text-[11px] font-medium text-[#00E5F0] truncate">
-                        {rec.company_name}
-                        {rec.project_name ? ` · ${rec.project_name}` : ''}
-                      </div>
-                      <h4 className="text-sm font-semibold text-white truncate">
-                        {rec.campaign_name}
-                      </h4>
-                    </div>
-                    <span
-                      className={cn(
-                        'inline-block rounded px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider border shrink-0',
-                        getCampaignStatusBadge(rec.campaign_status)
-                      )}
-                    >
-                      {rec.campaign_status}
-                    </span>
+                <div className="flex items-start gap-2">
+                  <div className="h-8 w-8 rounded-lg bg-black border border-[#252525] flex items-center justify-center overflow-hidden shrink-0">
+                    {folder.company_logo_url ? (
+                      <img
+                        src={folder.company_logo_url}
+                        alt={folder.company_name}
+                        className="h-full w-full object-contain p-0.5"
+                      />
+                    ) : (
+                      <Building2 className="h-4 w-4 text-[#00E5F0]" />
+                    )}
                   </div>
 
-                  <div className="grid grid-cols-2 gap-1.5 text-[11px] text-[#BDBDBD]">
-                    <div>
-                      <span className="text-[#888]">Ad Account ID: </span>
-                      <span className="font-mono text-white">{rec.meta_ad_account_id || '—'}</span>
-                    </div>
-                    <div>
-                      <span className="text-[#888]">Objective: </span>
-                      <span className="text-white">{rec.campaign_objective || '—'}</span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <IndianRupee className="h-3 w-3 text-[#00E5F0]" />
-                      <span>Daily: {formatInr(rec.daily_budget)}</span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <IndianRupee className="h-3 w-3 text-[#00E5F0]" />
-                      <strong className="text-[#00E5F0]">Monthly: {formatInr(rec.monthly_budget)}</strong>
-                    </div>
-                    <div>
-                      <span className="text-[#888]">Assigned: </span>
-                      <span className="text-white">{rec.assigned_person || '—'}</span>
-                    </div>
-                    <div>
-                      <span className="text-[#888]">Management: </span>
-                      <span
-                        className={cn(
-                          'font-semibold',
-                          rec.management_status === 'Active' ? 'text-emerald-400' : 'text-rose-400'
-                        )}
-                      >
-                        {rec.management_status}
+                  <div className="min-w-0 flex-1 space-y-0.5">
+                    <div className="flex items-center justify-between gap-1.5">
+                      <h3 className="text-xs font-semibold text-white truncate">
+                        {folder.company_name}
+                      </h3>
+                      <span className="rounded bg-[#00E5F0]/10 px-1.5 py-0.5 text-[9px] font-semibold text-[#00E5F0] shrink-0">
+                        {entriesCount}
                       </span>
                     </div>
+                    {folder.meta_business_name && (
+                      <p className="text-[10px] text-[#00E5F0] truncate">
+                        {folder.meta_business_name}
+                      </p>
+                    )}
+                    {folder.company_address && (
+                      <p className="flex items-center gap-1 text-[10px] text-[#BDBDBD] truncate">
+                        <MapPin className="h-2.5 w-2.5 shrink-0 text-[#00E5F0]" />
+                        <span className="truncate">{folder.company_address}</span>
+                      </p>
+                    )}
+                    {folder.mobile_number && (
+                      <p className="flex items-center gap-1 text-[10px] text-[#BDBDBD] truncate">
+                        <Phone className="h-2.5 w-2.5 shrink-0 text-[#00E5F0]" />
+                        <span>{folder.mobile_number}</span>
+                      </p>
+                    )}
                   </div>
+                </div>
 
-                  <div className="flex items-center justify-end gap-2 pt-1 border-t border-[#252525]">
+                <div className="flex items-center justify-between gap-1.5 pt-1.5 border-t border-[#252525] text-[10px]">
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setOpenedFolderId(folder.id);
+                    }}
+                    className="inline-flex items-center gap-1 text-[#00E5F0] hover:underline font-medium cursor-pointer"
+                  >
+                    <span>Open Folder</span>
+                    <ArrowRight className="h-3 w-3" />
+                  </button>
+
+                  <div className="flex items-center gap-1">
                     <button
                       type="button"
-                      onClick={() => setViewingRecord(rec)}
-                      className="flex items-center gap-1 rounded-lg bg-black border border-[#252525] px-2.5 py-1 text-[11px] font-medium text-[#00E5F0] cursor-pointer"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        openEditFolderModal(folder);
+                      }}
+                      className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 bg-black border border-[#252525] text-[#BDBDBD] hover:text-white hover:border-[#00E5F0] text-[10px] cursor-pointer"
+                      title="Edit folder"
                     >
-                      <Eye className="h-3 w-3" />
-                      <span>View</span>
+                      <Pencil className="h-2.5 w-2.5 text-[#00E5F0]" />
+                      <span>Edit</span>
                     </button>
-                    {isAdmin && (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => openEditModal(rec)}
-                          className="flex items-center gap-1 rounded-lg bg-black border border-[#252525] px-2.5 py-1 text-[11px] font-medium text-[#00E5F0] cursor-pointer"
-                        >
-                          <Pencil className="h-3 w-3" />
-                          <span>Edit</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setDeletingRecord(rec)}
-                          className="flex items-center gap-1 rounded-lg bg-black border border-[#252525] px-2.5 py-1 text-[11px] font-medium text-red-400 cursor-pointer"
-                        >
-                          <Trash2 className="h-3 w-3" />
-                          <span>Delete</span>
-                        </button>
-                      </>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </>
-        )}
-      </div>
-
-      {/* Detailed View Modal */}
-      {viewingRecord && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-4">
-          <div className="w-full max-w-3xl rounded-2xl bg-[#0D0D0D] border border-[#252525] p-5 space-y-4 max-h-[92vh] overflow-y-auto">
-            <div className="flex items-start justify-between gap-3 border-b border-[#252525] pb-3">
-              <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="text-base font-semibold text-white">
-                    {viewingRecord.campaign_name}
-                  </h3>
-                  <span
-                    className={cn(
-                      'inline-block rounded px-2 py-0.5 text-[10px] font-semibold uppercase border',
-                      getCampaignStatusBadge(viewingRecord.campaign_status)
-                    )}
-                  >
-                    {viewingRecord.campaign_status}
-                  </span>
-                  <span
-                    className={cn(
-                      'inline-block rounded px-2 py-0.5 text-[10px] font-semibold uppercase border',
-                      getManagementStatusBadge(viewingRecord.management_status)
-                    )}
-                  >
-                    Mgmt: {viewingRecord.management_status}
-                  </span>
-                </div>
-                <p className="text-xs text-[#00E5F0] mt-0.5">
-                  {viewingRecord.company_name}
-                  {viewingRecord.project_name ? ` — ${viewingRecord.project_name}` : ''}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setViewingRecord(null)}
-                className="rounded-lg p-1.5 text-[#BDBDBD] hover:text-white hover:bg-black cursor-pointer"
-                aria-label="Close"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <div className="space-y-4">
-              <div>
-                <h4 className="text-xs font-semibold uppercase tracking-wider text-[#00E5F0] mb-2">
-                  Company Information
-                </h4>
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
-                  <DetailRow label="Company Name" value={viewingRecord.company_name} />
-                  <DetailRow label="Project Name" value={viewingRecord.project_name} />
-                  <DetailRow label="Contact Person" value={viewingRecord.contact_person} />
-                  <DetailRow label="Contact Mobile" value={viewingRecord.contact_mobile} />
-                  <DetailRow label="Contact Email" value={viewingRecord.contact_email} />
-                </div>
-              </div>
-
-              <div>
-                <h4 className="text-xs font-semibold uppercase tracking-wider text-[#00E5F0] mb-2">
-                  Meta Business Information
-                </h4>
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
-                  <DetailRow label="Meta Business Name" value={viewingRecord.meta_business_name} />
-                  <DetailRow label="Business Manager ID" value={viewingRecord.business_manager_id} />
-                  <DetailRow label="Meta Ad Account Name" value={viewingRecord.meta_ad_account_name} />
-                  <DetailRow label="Meta Ad Account ID" value={viewingRecord.meta_ad_account_id} />
-                  <DetailRow label="Facebook Page Name" value={viewingRecord.facebook_page_name} />
-                  <DetailRow
-                    label="Facebook Page URL"
-                    value={viewingRecord.facebook_page_url}
-                    href={viewingRecord.facebook_page_url}
-                  />
-                  <DetailRow
-                    label="Instagram Account Name"
-                    value={viewingRecord.instagram_account_name}
-                  />
-                  <DetailRow
-                    label="Instagram Profile URL"
-                    value={viewingRecord.instagram_profile_url}
-                    href={viewingRecord.instagram_profile_url}
-                  />
-                </div>
-              </div>
-
-              <div>
-                <h4 className="text-xs font-semibold uppercase tracking-wider text-[#00E5F0] mb-2">
-                  Advertising Information
-                </h4>
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
-                  <DetailRow label="Campaign Name" value={viewingRecord.campaign_name} />
-                  <DetailRow label="Campaign Objective" value={viewingRecord.campaign_objective} />
-                  <DetailRow label="Campaign Type" value={viewingRecord.campaign_type} />
-                  <DetailRow label="Daily Budget" value={formatInr(viewingRecord.daily_budget)} />
-                  <DetailRow label="Monthly Budget" value={formatInr(viewingRecord.monthly_budget)} />
-                  <DetailRow label="Campaign Status" value={viewingRecord.campaign_status} />
-                  <DetailRow label="Target Audience" value={viewingRecord.target_audience} />
-                  <DetailRow label="Target Location" value={viewingRecord.target_location} />
-                  <DetailRow
-                    label="Campaign Dates"
-                    value={
-                      viewingRecord.campaign_start_date || viewingRecord.campaign_end_date
-                        ? `${viewingRecord.campaign_start_date || '—'} to ${viewingRecord.campaign_end_date || '—'}`
-                        : '—'
-                    }
-                  />
-                </div>
-              </div>
-
-              <div>
-                <h4 className="text-xs font-semibold uppercase tracking-wider text-[#00E5F0] mb-2">
-                  Management Information
-                </h4>
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
-                  <DetailRow label="Assigned Person" value={viewingRecord.assigned_person} />
-                  <DetailRow label="Management Status" value={viewingRecord.management_status} />
-                  <DetailRow
-                    label="Service Dates"
-                    value={
-                      viewingRecord.service_start_date || viewingRecord.service_end_date
-                        ? `${viewingRecord.service_start_date || '—'} to ${viewingRecord.service_end_date || '—'}`
-                        : '—'
-                    }
-                  />
-                  <div className="sm:col-span-2 md:col-span-3">
-                    <DetailRow label="Notes" value={viewingRecord.notes} />
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setDeletingFolder(folder);
+                      }}
+                      className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 bg-black border border-[#252525] text-red-400 hover:border-red-500/40 text-[10px] cursor-pointer"
+                      title="Delete folder"
+                    >
+                      <Trash2 className="h-2.5 w-2.5" />
+                      <span>Delete</span>
+                    </button>
                   </div>
                 </div>
               </div>
-            </div>
-
-            <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#252525]">
-              {isAdmin && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    const target = viewingRecord;
-                    setViewingRecord(null);
-                    openEditModal(target);
-                  }}
-                  className="flex items-center gap-1.5 rounded-lg bg-[#00E5F0] text-black hover:bg-[#00E5F0]/90 px-3.5 py-1.5 text-xs font-semibold cursor-pointer"
-                >
-                  <Pencil className="h-3.5 w-3.5" />
-                  <span>Edit Record</span>
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => setViewingRecord(null)}
-                className="rounded-lg bg-black border border-[#252525] px-3.5 py-1.5 text-xs font-medium text-[#BDBDBD] hover:text-white cursor-pointer"
-              >
-                Close
-              </button>
-            </div>
-          </div>
+            );
+          })}
         </div>
       )}
 
-      {/* Add / Edit Meta Ads Form Modal */}
-      {formModalOpen && isAdmin && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-4">
-          <div className="w-full max-w-4xl rounded-2xl bg-[#0D0D0D] border border-[#252525] p-5 space-y-4 max-h-[92vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-[#252525] pb-3">
+      {/* Step 1 Modal */}
+      {folderModalOpen && (
+        <FolderFormModal
+          editing={Boolean(editingFolder)}
+          companyName={companyName}
+          setCompanyName={setCompanyName}
+          companyAddress={companyAddress}
+          setCompanyAddress={setCompanyAddress}
+          mobileNumber={mobileNumber}
+          setMobileNumber={setMobileNumber}
+          logoPreviewUrl={logoPreviewUrl}
+          onLogoChange={handleLogoChange}
+          onRemoveLogo={() => {
+            setLogoFile(null);
+            setLogoPreviewUrl(null);
+            setExistingLogoPath(null);
+            if (logoInputRef.current) logoInputRef.current.value = '';
+          }}
+          logoInputRef={logoInputRef}
+          metaBusinessName={metaBusinessName}
+          setMetaBusinessName={setMetaBusinessName}
+          metaBusinessId={metaBusinessId}
+          setMetaBusinessId={setMetaBusinessId}
+          metaAdAccountName={metaAdAccountName}
+          setMetaAdAccountName={setMetaAdAccountName}
+          metaAdAccountId={metaAdAccountId}
+          setMetaAdAccountId={setMetaAdAccountId}
+          metaBusinessPageName={metaBusinessPageName}
+          setMetaBusinessPageName={setMetaBusinessPageName}
+          metaBusinessPageUrl={metaBusinessPageUrl}
+          setMetaBusinessPageUrl={setMetaBusinessPageUrl}
+          error={folderFormError}
+          saving={saveFolderMutation.isPending}
+          onClose={() => !saveFolderMutation.isPending && setFolderModalOpen(false)}
+          onSubmit={handleFolderSubmit}
+        />
+      )}
+
+      <ConfirmDialog
+        open={Boolean(deletingFolder)}
+        onClose={() => !deleteFolderMutation.isPending && setDeletingFolder(null)}
+        onConfirm={() => deletingFolder && deleteFolderMutation.mutate(deletingFolder)}
+        title="Delete Meta Folder"
+        description={`Are you sure you want to delete "${deletingFolder?.company_name || ''}" and all advertising entries inside it?`}
+        confirmLabel="Delete"
+        confirmVariant="danger"
+        loading={deleteFolderMutation.isPending}
+      />
+    </div>
+  );
+}
+
+// =====================================================================
+// STEP 1 FORM MODAL: Company Information + Meta Business Information
+// =====================================================================
+function FolderFormModal({
+  editing,
+  companyName,
+  setCompanyName,
+  companyAddress,
+  setCompanyAddress,
+  mobileNumber,
+  setMobileNumber,
+  logoPreviewUrl,
+  onLogoChange,
+  onRemoveLogo,
+  logoInputRef,
+  metaBusinessName,
+  setMetaBusinessName,
+  metaBusinessId,
+  setMetaBusinessId,
+  metaAdAccountName,
+  setMetaAdAccountName,
+  metaAdAccountId,
+  setMetaAdAccountId,
+  metaBusinessPageName,
+  setMetaBusinessPageName,
+  metaBusinessPageUrl,
+  setMetaBusinessPageUrl,
+  error,
+  saving,
+  onClose,
+  onSubmit,
+}: {
+  editing: boolean;
+  companyName: string;
+  setCompanyName: (v: string) => void;
+  companyAddress: string;
+  setCompanyAddress: (v: string) => void;
+  mobileNumber: string;
+  setMobileNumber: (v: string) => void;
+  logoPreviewUrl: string | null;
+  onLogoChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  onRemoveLogo: () => void;
+  logoInputRef: React.RefObject<HTMLInputElement | null>;
+  metaBusinessName: string;
+  setMetaBusinessName: (v: string) => void;
+  metaBusinessId: string;
+  setMetaBusinessId: (v: string) => void;
+  metaAdAccountName: string;
+  setMetaAdAccountName: (v: string) => void;
+  metaAdAccountId: string;
+  setMetaAdAccountId: (v: string) => void;
+  metaBusinessPageName: string;
+  setMetaBusinessPageName: (v: string) => void;
+  metaBusinessPageUrl: string;
+  setMetaBusinessPageUrl: (v: string) => void;
+  error: string | null;
+  saving: boolean;
+  onClose: () => void;
+  onSubmit: (e: React.FormEvent) => void;
+}) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4">
+      <div className="absolute inset-0 bg-black/80" onClick={onClose} />
+      <div className="relative z-10 w-full max-w-2xl max-h-[92vh] rounded-xl bg-[#0D0D0D] border border-[#252525] flex flex-col overflow-hidden">
+        <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#252525]">
+          <h2 className="text-sm font-semibold text-white">
+            {editing ? 'Edit Meta Folder' : 'Add Meta Ads'}
+          </h2>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg p-1.5 bg-black border border-[#252525] text-[#BDBDBD] hover:text-white cursor-pointer"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+
+        <form onSubmit={onSubmit} className="overflow-y-auto p-5 space-y-5 text-xs">
+          {/* A. Company Information */}
+          <section className="space-y-3 rounded-xl bg-black/60 border border-[#252525] p-4">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-[#00E5F0]">
+              A. Company Information
+            </h3>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <label className="block text-[11px] text-[#BDBDBD]">
+                  Company Name <span className="text-red-400">*</span>
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={companyName}
+                  onChange={(e) => setCompanyName(e.target.value)}
+                  placeholder="Enter company name"
+                  className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs text-white focus:border-[#00E5F0] focus:outline-none"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="block text-[11px] text-[#BDBDBD]">
+                  Mobile Number <span className="text-red-400">*</span>
+                </label>
+                <input
+                  type="tel"
+                  required
+                  value={mobileNumber}
+                  onChange={(e) => setMobileNumber(e.target.value)}
+                  placeholder="e.g. 9876543210"
+                  className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs text-white focus:border-[#00E5F0] focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1">
+              <label className="block text-[11px] text-[#BDBDBD]">
+                Company Address <span className="text-red-400">*</span>
+              </label>
+              <textarea
+                rows={2}
+                required
+                value={companyAddress}
+                onChange={(e) => setCompanyAddress(e.target.value)}
+                placeholder="Enter full company address"
+                className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs text-white focus:border-[#00E5F0] focus:outline-none resize-none"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label className="block text-[11px] text-[#BDBDBD]">Company Logo</label>
+              <div className="flex items-center gap-3">
+                <div className="h-12 w-12 rounded-lg bg-black border border-[#252525] flex items-center justify-center overflow-hidden shrink-0">
+                  {logoPreviewUrl ? (
+                    <img
+                      src={logoPreviewUrl}
+                      alt="Company logo preview"
+                      className="h-full w-full object-contain p-1"
+                    />
+                  ) : (
+                    <Building2 className="h-5 w-5 text-[#737373]" />
+                  )}
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    ref={logoInputRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={onLogoChange}
+                    className="hidden"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => logoInputRef.current?.click()}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-black border border-[#252525] hover:border-[#00E5F0] px-3 py-1.5 text-xs text-white cursor-pointer"
+                  >
+                    <Upload className="h-3.5 w-3.5 text-[#00E5F0]" />
+                    <span>{logoPreviewUrl ? 'Change Logo' : 'Upload Logo'}</span>
+                  </button>
+                  {logoPreviewUrl && (
+                    <button
+                      type="button"
+                      onClick={onRemoveLogo}
+                      className="rounded-lg bg-black border border-[#252525] hover:border-red-500/40 px-2.5 py-1.5 text-xs text-red-400 cursor-pointer"
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* B. Meta Business Information */}
+          <section className="space-y-3 rounded-xl bg-black/60 border border-[#252525] p-4">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-[#00E5F0]">
+              B. Meta Business Information
+            </h3>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <label className="block text-[11px] text-[#BDBDBD]">
+                  Meta Business Name <span className="text-red-400">*</span>
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={metaBusinessName}
+                  onChange={(e) => setMetaBusinessName(e.target.value)}
+                  placeholder="Enter Meta Business name"
+                  className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs text-white focus:border-[#00E5F0] focus:outline-none"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="block text-[11px] text-[#BDBDBD]">Meta Business ID</label>
+                <input
+                  type="text"
+                  value={metaBusinessId}
+                  onChange={(e) => setMetaBusinessId(e.target.value)}
+                  placeholder="e.g. 123456789012345"
+                  className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs text-white focus:border-[#00E5F0] focus:outline-none"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="block text-[11px] text-[#BDBDBD]">Meta Ad Account Name</label>
+                <input
+                  type="text"
+                  value={metaAdAccountName}
+                  onChange={(e) => setMetaAdAccountName(e.target.value)}
+                  placeholder="Enter Ad Account name"
+                  className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs text-white focus:border-[#00E5F0] focus:outline-none"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="block text-[11px] text-[#BDBDBD]">Meta Ad Account ID</label>
+                <input
+                  type="text"
+                  value={metaAdAccountId}
+                  onChange={(e) => setMetaAdAccountId(e.target.value)}
+                  placeholder="e.g. act_123456789"
+                  className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs text-white focus:border-[#00E5F0] focus:outline-none"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="block text-[11px] text-[#BDBDBD]">Meta Business Page Name</label>
+                <input
+                  type="text"
+                  value={metaBusinessPageName}
+                  onChange={(e) => setMetaBusinessPageName(e.target.value)}
+                  placeholder="Enter Facebook/Meta page name"
+                  className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs text-white focus:border-[#00E5F0] focus:outline-none"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="block text-[11px] text-[#BDBDBD]">Meta Business Page URL</label>
+                <input
+                  type="text"
+                  value={metaBusinessPageUrl}
+                  onChange={(e) => setMetaBusinessPageUrl(e.target.value)}
+                  placeholder="https://facebook.com/yourpage"
+                  className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs text-white focus:border-[#00E5F0] focus:outline-none"
+                />
+              </div>
+            </div>
+          </section>
+
+          {error && (
+            <div className="flex items-start gap-2 rounded-lg bg-red-500/10 border border-red-500/30 p-2.5 text-xs text-red-400">
+              <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+              <span>{error}</span>
+            </div>
+          )}
+
+          <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#252525]">
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-lg bg-black border border-[#252525] px-4 py-2 text-xs text-[#BDBDBD] hover:text-white cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={saving}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#00E5F0] text-black hover:bg-[#00E5F0]/90 px-4 py-2 text-xs font-semibold cursor-pointer disabled:opacity-50"
+            >
+              {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+              <span>{saving ? 'Saving...' : editing ? 'Save Changes' : 'Create'}</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+// =====================================================================
+// STEP 2 WORKSPACE: Inside Individual Company-Specific Meta Folder
+// =====================================================================
+function MetaFolderWorkspace({
+  taskId,
+  folder,
+  onBack,
+  onEditFolder,
+  onDeleteFolder,
+}: {
+  taskId: string;
+  folder: MidDataMetaFolderRecord;
+  onBack: () => void;
+  onEditFolder: () => void;
+  onDeleteFolder: () => void;
+}) {
+  const queryClient = useQueryClient();
+  const mediaInputRef = useRef<HTMLInputElement | null>(null);
+  const entrySaveLockRef = useRef(false);
+
+  const [entrySearch, setEntrySearch] = useState('');
+  const [objectiveFilter, setObjectiveFilter] = useState<'ALL' | MidMetaObjective>('ALL');
+
+  const [entryModalOpen, setEntryModalOpen] = useState(false);
+  const [editingEntry, setEditingEntry] = useState<MidDataMetaEntryRecord | null>(null);
+  const [viewingEntry, setViewingEntry] = useState<MidDataMetaEntryRecord | null>(null);
+  const [deletingEntry, setDeletingEntry] = useState<MidDataMetaEntryRecord | null>(null);
+
+  // Advertising Information form state
+  const [campaignName, setCampaignName] = useState('');
+  const [campaignObjective, setCampaignObjective] = useState<MidMetaObjective>('Leads');
+  const [campaignStatus, setCampaignStatus] = useState<MidMetaEntryStatus>('Active');
+  const [campaignStartDate, setCampaignStartDate] = useState('');
+  const [campaignEndDate, setCampaignEndDate] = useState('');
+  const [dailyBudget, setDailyBudget] = useState('');
+  const [totalBudget, setTotalBudget] = useState('');
+  const [amountSpent, setAmountSpent] = useState('');
+  const [totalReach, setTotalReach] = useState('');
+  const [totalImpressions, setTotalImpressions] = useState('');
+  const [totalLeads, setTotalLeads] = useState('');
+  const [notes, setNotes] = useState('');
+
+  const [mediaFile, setMediaFile] = useState<File | null>(null);
+  const [mediaPreviewUrl, setMediaPreviewUrl] = useState<string | null>(null);
+  const [mediaPreviewType, setMediaPreviewType] = useState<'image' | 'video' | null>(null);
+  const [existingMediaPath, setExistingMediaPath] = useState<string | null>(null);
+  const [existingMediaName, setExistingMediaName] = useState<string | null>(null);
+  const [removeMedia, setRemoveMedia] = useState(false);
+  const [entryFormError, setEntryFormError] = useState<string | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (mediaPreviewUrl && mediaPreviewUrl.startsWith('blob:')) {
+        URL.revokeObjectURL(mediaPreviewUrl);
+      }
+    };
+  }, [mediaPreviewUrl]);
+
+  const { data: entries = [], isLoading: loadingEntries } = useQuery({
+    queryKey: ['midDataMetaEntries', folder.id],
+    queryFn: () => getMidDataMetaEntries(folder.id),
+  });
+
+  // Scoped Folder Overview KPIs (strictly for this company folder)
+  const folderOverviewStats = useMemo(
+    () => computeOverviewStats(entries, 1),
+    [entries]
+  );
+
+  const filteredEntries = useMemo(() => {
+    const q = entrySearch.trim().toLowerCase();
+    return entries.filter((entry) => {
+      if (objectiveFilter !== 'ALL' && entry.campaign_objective !== objectiveFilter) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        entry.campaign_objective.toLowerCase().includes(q) ||
+        entry.campaign_name.toLowerCase().includes(q) ||
+        entry.notes.toLowerCase().includes(q)
+      );
+    });
+  }, [entries, entrySearch, objectiveFilter]);
+
+  const resetEntryForm = () => {
+    setCampaignName('');
+    setCampaignObjective('Leads');
+    setCampaignStatus('Active');
+    setCampaignStartDate('');
+    setCampaignEndDate('');
+    setDailyBudget('');
+    setTotalBudget('');
+    setAmountSpent('');
+    setTotalReach('');
+    setTotalImpressions('');
+    setTotalLeads('');
+    setNotes('');
+    setMediaFile(null);
+    setMediaPreviewUrl(null);
+    setMediaPreviewType(null);
+    setExistingMediaPath(null);
+    setExistingMediaName(null);
+    setRemoveMedia(false);
+    setEntryFormError(null);
+    entrySaveLockRef.current = false;
+    if (mediaInputRef.current) mediaInputRef.current.value = '';
+  };
+
+  const openAddEntry = () => {
+    setEditingEntry(null);
+    resetEntryForm();
+    setEntryModalOpen(true);
+  };
+
+  const openEditEntry = (entry: MidDataMetaEntryRecord) => {
+    setEditingEntry(entry);
+    setCampaignName(entry.campaign_name || '');
+    setCampaignObjective(entry.campaign_objective);
+    setCampaignStatus(entry.campaign_status === 'Inactive' ? 'Inactive' : 'Active');
+    setCampaignStartDate(entry.campaign_start_date || '');
+    setCampaignEndDate(entry.campaign_end_date || '');
+    setDailyBudget(entry.daily_budget ? String(entry.daily_budget) : '');
+    setTotalBudget(entry.total_budget ? String(entry.total_budget) : '');
+    setAmountSpent(entry.amount_spent ? String(entry.amount_spent) : '');
+    setTotalReach(entry.total_reach ? String(entry.total_reach) : '');
+    setTotalImpressions(entry.total_impressions ? String(entry.total_impressions) : '');
+    setTotalLeads(entry.total_leads ? String(entry.total_leads) : '');
+    setNotes(entry.notes);
+    setMediaFile(null);
+    setMediaPreviewUrl(entry.media_url || null);
+    setMediaPreviewType(entry.media_type);
+    setExistingMediaPath(entry.media_path);
+    setExistingMediaName(entry.media_name);
+    setRemoveMedia(false);
+    setEntryFormError(null);
+    entrySaveLockRef.current = false;
+    if (mediaInputRef.current) mediaInputRef.current.value = '';
+    setViewingEntry(null);
+    setEntryModalOpen(true);
+  };
+
+  const handleMediaChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const isImage = file.type.startsWith('image/');
+    const isVideo = file.type.startsWith('video/');
+    if (!isImage && !isVideo) {
+      setEntryFormError('Please select a valid image or video file.');
+      return;
+    }
+    if (file.size > 50 * 1024 * 1024) {
+      setEntryFormError('Campaign media must be 50 MB or smaller.');
+      return;
+    }
+    setEntryFormError(null);
+    setRemoveMedia(false);
+    setMediaFile(file);
+    setMediaPreviewType(isVideo ? 'video' : 'image');
+    setMediaPreviewUrl(URL.createObjectURL(file));
+  };
+
+  const saveEntryMutation = useMutation({
+    mutationFn: async () => {
+      const payload = {
+        folder_id: folder.id,
+        company_name: folder.company_name,
+        campaign_name: campaignName,
+        campaign_objective: campaignObjective,
+        campaign_start_date: campaignStartDate || null,
+        campaign_end_date: campaignEndDate || null,
+        daily_budget: Number(dailyBudget || 0),
+        total_budget: Number(totalBudget || 0),
+        amount_spent: Number(amountSpent || 0),
+        total_reach: Number(totalReach || 0),
+        total_impressions: Number(totalImpressions || 0),
+        total_leads: Number(totalLeads || 0),
+        notes,
+        media_file: mediaFile,
+        existing_media_path: existingMediaPath,
+        existing_media_type: mediaPreviewType,
+        existing_media_name: existingMediaName,
+        remove_media: removeMedia,
+      };
+      if (editingEntry) {
+        return updateMidDataMetaEntry(editingEntry.id, {
+          ...payload,
+          campaign_status: campaignStatus,
+        });
+      }
+      return createMidDataMetaEntry(taskId, {
+        ...payload,
+        ad_account_name: folder.meta_ad_account_name || '',
+        campaign_status: 'Active',
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['midDataMetaEntries', folder.id] });
+      queryClient.invalidateQueries({ queryKey: ['midDataMetaAllEntries', taskId] });
+      setEntryModalOpen(false);
+      setEditingEntry(null);
+      resetEntryForm();
+      toast.success(editingEntry ? 'Advertising entry updated' : 'Advertising entry added');
+    },
+    onError: (err: unknown) => {
+      setEntryFormError(err instanceof Error ? err.message : 'Failed to save advertising entry.');
+    },
+    onSettled: () => {
+      entrySaveLockRef.current = false;
+    },
+  });
+
+  const deleteEntryMutation = useMutation({
+    mutationFn: (entry: MidDataMetaEntryRecord) => deleteMidDataMetaEntry(entry),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['midDataMetaEntries', folder.id] });
+      queryClient.invalidateQueries({ queryKey: ['midDataMetaAllEntries', taskId] });
+      setDeletingEntry(null);
+      setViewingEntry(null);
+      toast.success('Advertising entry deleted');
+    },
+    onError: (err: unknown) => {
+      toast.error(err instanceof Error ? err.message : 'Failed to delete advertising entry.');
+    },
+  });
+
+  const handleEntrySubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (entrySaveLockRef.current || saveEntryMutation.isPending) return;
+    setEntryFormError(null);
+
+    if (!campaignName.trim()) {
+      setEntryFormError('Campaign Name is required.');
+      return;
+    }
+    if (campaignStartDate && campaignEndDate && campaignEndDate < campaignStartDate) {
+      setEntryFormError('Campaign End Date cannot be before Start Date.');
+      return;
+    }
+    const numericFields = [
+      { label: 'Daily Budget', value: dailyBudget },
+      { label: 'Total Budget', value: totalBudget },
+      { label: 'Amount Spent', value: amountSpent },
+      { label: 'Total Reach', value: totalReach },
+      { label: 'Total Impressions', value: totalImpressions },
+      { label: 'Total Leads', value: totalLeads },
+    ];
+    for (const field of numericFields) {
+      if (field.value.trim() === '') continue;
+      const num = Number(field.value);
+      if (Number.isNaN(num) || num < 0) {
+        setEntryFormError(`${field.label} must be a valid non-negative number.`);
+        return;
+      }
+    }
+
+    entrySaveLockRef.current = true;
+    saveEntryMutation.mutate();
+  };
+
+  return (
+    <div className="w-full min-w-0 space-y-4">
+      {/* Folder Header (Company Info & Meta Business Info) */}
+      <div className="rounded-xl bg-[#0D0D0D] border border-[#252525] p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="flex items-start gap-3 min-w-0">
+          <button
+            type="button"
+            onClick={onBack}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-black border border-[#252525] hover:border-[#00E5F0] px-3 py-1.5 text-xs font-medium text-[#BDBDBD] hover:text-white cursor-pointer shrink-0"
+          >
+            <ArrowLeft className="h-3.5 w-3.5 text-[#00E5F0]" />
+            <span>Back</span>
+          </button>
+
+          <div className="h-11 w-11 rounded-lg bg-black border border-[#252525] flex items-center justify-center overflow-hidden shrink-0">
+            {folder.company_logo_url ? (
+              <img
+                src={folder.company_logo_url}
+                alt={folder.company_name}
+                className="h-full w-full object-contain p-1"
+              />
+            ) : (
+              <Building2 className="h-5 w-5 text-[#00E5F0]" />
+            )}
+          </div>
+
+          <div className="min-w-0 space-y-0.5">
+            <h2 className="text-sm sm:text-base font-semibold text-white truncate">
+              {folder.company_name}
+            </h2>
+            <p className="text-xs text-[#00E5F0] truncate">
+              {folder.meta_business_name}
+              {folder.meta_business_id ? ` · ID: ${folder.meta_business_id}` : ''}
+              {folder.meta_ad_account_name ? ` · Ad Account: ${folder.meta_ad_account_name}` : ''}
+            </p>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-[#BDBDBD]">
+              {folder.company_address && <span>{folder.company_address}</span>}
+              {folder.mobile_number && <span>{folder.mobile_number}</span>}
+              {folder.meta_business_page_url && (
+                <a
+                  href={normalizeMetaUrl(folder.meta_business_page_url)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-[#00E5F0] hover:underline"
+                >
+                  <span>{folder.meta_business_page_name || 'Meta Page'}</span>
+                  <ExternalLink className="h-3 w-3" />
+                </a>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={openAddEntry}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#00E5F0] text-black hover:bg-[#00E5F0]/90 px-3.5 py-2 text-xs font-semibold cursor-pointer"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            <span>Add Entry</span>
+          </button>
+          <button
+            type="button"
+            onClick={onEditFolder}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-black border border-[#252525] hover:border-[#00E5F0] px-3 py-2 text-xs text-white cursor-pointer"
+          >
+            <Pencil className="h-3.5 w-3.5 text-[#00E5F0]" />
+            <span>Edit</span>
+          </button>
+          <button
+            type="button"
+            onClick={onDeleteFolder}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-black border border-[#252525] hover:border-red-500/40 px-3 py-2 text-xs text-red-400 cursor-pointer"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+            <span>Delete</span>
+          </button>
+        </div>
+      </div>
+
+      {/* 2. OVERVIEW SECTION INSIDE EACH COMPANY FOLDER */}
+      <MetaOverviewSection
+        title="Overview"
+        subtitle={`${folder.company_name} performance summary`}
+        stats={folderOverviewStats}
+        totalLabel={`${folder.company_name.toUpperCase()} CAMPAIGNS`}
+      />
+
+      {/* Inside Folder Search & Objective Filter */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full">
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#BDBDBD]" />
+          <input
+            type="text"
+            value={entrySearch}
+            onChange={(e) => setEntrySearch(e.target.value)}
+            placeholder="Search entries by campaign name, objective, or notes..."
+            className="w-full rounded-lg bg-[#0D0D0D] border border-[#252525] py-1.5 pl-8 pr-3 text-xs text-white placeholder:text-[#BDBDBD] focus:border-[#00E5F0] focus:outline-none"
+          />
+        </div>
+        <div className="flex items-center gap-1.5 rounded-lg bg-[#0D0D0D] border border-[#252525] px-2.5 py-1.5">
+          <Filter className="h-3.5 w-3.5 text-[#00E5F0] shrink-0" />
+          <select
+            aria-label="Filter by Campaign Objective"
+            value={objectiveFilter}
+            onChange={(e) => setObjectiveFilter(e.target.value as 'ALL' | MidMetaObjective)}
+            className="w-full bg-transparent text-xs text-white focus:outline-none cursor-pointer"
+          >
+            <option value="ALL" className="bg-[#0D0D0D]">
+              Objective: All
+            </option>
+            {MID_META_OBJECTIVES.map((obj) => (
+              <option key={obj} value={obj} className="bg-[#0D0D0D]">
+                {obj}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      {/* Campaign Entries List */}
+      {loadingEntries ? (
+        <div className="flex h-44 items-center justify-center rounded-xl bg-[#0D0D0D] border border-[#252525]">
+          <Loader2 className="h-6 w-6 animate-spin text-[#00E5F0]" />
+        </div>
+      ) : filteredEntries.length === 0 ? (
+        <div className="rounded-xl bg-[#0D0D0D] border border-[#252525] p-8 text-center space-y-2">
+          <Megaphone className="mx-auto h-7 w-7 text-[#00E5F0]/70" />
+          <p className="text-sm font-semibold text-white">No advertising entries yet</p>
+          <p className="text-xs text-[#BDBDBD]">
+            Click &quot;Add Entry&quot; to log Advertising Information for {folder.company_name}.
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-2.5">
+          {filteredEntries.map((entry) => {
+            const cardTitle = entry.campaign_name?.trim() || entry.campaign_objective;
+            return (
+              <div
+                key={entry.id}
+                onClick={() => setViewingEntry(entry)}
+                className="rounded-xl bg-[#0D0D0D] border border-[#252525] hover:border-[#00E5F0] overflow-hidden cursor-pointer transition-colors flex flex-col justify-between"
+              >
+                {/* Compact Campaign Image/Media on outside card */}
+                <CampaignCardMedia
+                  mediaUrl={entry.media_url}
+                  mediaType={entry.media_type}
+                  alt={cardTitle}
+                />
+
+                <div className="p-2.5 space-y-2 flex-1">
+                  <div className="flex items-start justify-between gap-1.5">
+                    <div className="min-w-0">
+                      <h3 className="text-xs font-semibold text-white truncate">{cardTitle}</h3>
+                      <p className="text-[10px] font-medium text-[#00E5F0] truncate">
+                        {entry.campaign_objective}
+                      </p>
+                    </div>
+                    <span
+                      className={`rounded-full border px-1.5 py-0.5 text-[9px] font-semibold shrink-0 ${getStatusBadge(
+                        entry.campaign_status
+                      )}`}
+                    >
+                      {entry.campaign_status}
+                    </span>
+                  </div>
+
+                  {(entry.campaign_start_date || entry.campaign_end_date) && (
+                    <p className="flex items-center gap-1 text-[10px] text-[#BDBDBD] truncate">
+                      <Calendar className="h-2.5 w-2.5 text-[#00E5F0] shrink-0" />
+                      <span className="truncate">
+                        {entry.campaign_start_date ? formatDate(entry.campaign_start_date) : '—'} –{' '}
+                        {entry.campaign_end_date ? formatDate(entry.campaign_end_date) : '—'}
+                      </span>
+                    </p>
+                  )}
+
+                  <div className="grid grid-cols-2 gap-1.5 text-[10px]">
+                    <div className="rounded bg-black border border-[#252525] px-2 py-1">
+                      <span className="text-[#BDBDBD] block text-[9px]">Budget</span>
+                      <span className="font-semibold text-white truncate block">
+                        {formatInr(entry.total_budget || entry.daily_budget)}
+                      </span>
+                    </div>
+                    <div className="rounded bg-black border border-[#252525] px-2 py-1">
+                      <span className="text-[#BDBDBD] block text-[9px]">Spent</span>
+                      <span className="font-semibold text-amber-300 truncate block">
+                        {formatInr(entry.amount_spent)}
+                      </span>
+                    </div>
+                    <div className="rounded bg-black border border-[#252525] px-2 py-1">
+                      <span className="text-[#BDBDBD] block text-[9px]">Reach</span>
+                      <span className="font-semibold text-white truncate block">
+                        {formatNumber(entry.total_reach)}
+                      </span>
+                    </div>
+                    <div className="rounded bg-black border border-[#252525] px-2 py-1">
+                      <span className="text-[#BDBDBD] block text-[9px]">Leads</span>
+                      <span className="font-semibold text-emerald-400 truncate block">
+                        {formatNumber(entry.total_leads)}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between gap-1.5 px-2.5 py-1.5 border-t border-[#252525] text-[10px]">
+                  <span className="inline-flex items-center gap-1 text-[#00E5F0] font-medium">
+                    <Eye className="h-3 w-3" />
+                    <span>Details</span>
+                  </span>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        openEditEntry(entry);
+                      }}
+                      className="inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 bg-black border border-[#252525] text-[#BDBDBD] hover:text-white hover:border-[#00E5F0] text-[10px] cursor-pointer"
+                    >
+                      <Pencil className="h-2.5 w-2.5 text-[#00E5F0]" />
+                      <span>Edit</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setDeletingEntry(entry);
+                      }}
+                      className="inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 bg-black border border-[#252525] text-red-400 hover:border-red-500/40 text-[10px] cursor-pointer"
+                    >
+                      <Trash2 className="h-2.5 w-2.5" />
+                      <span>Delete</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Step 2 Modal: Advertising Information (WITHOUT Campaign Name, Campaign ID, Ad Account Name, Campaign Status) */}
+      {entryModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4">
+          <div
+            className="absolute inset-0 bg-black/80"
+            onClick={() => !saveEntryMutation.isPending && setEntryModalOpen(false)}
+          />
+          <div className="relative z-10 w-full max-w-2xl max-h-[92vh] rounded-xl bg-[#0D0D0D] border border-[#252525] flex flex-col overflow-hidden">
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#252525]">
               <div>
-                <h3 className="text-base font-semibold text-white">
-                  {editingRecord ? 'Edit Meta Ads Record' : 'Add Meta Ads'}
-                </h3>
-                <p className="text-[11px] text-[#BDBDBD] mt-0.5">
-                  Maintain company-wise Meta Business, Ad Account IDs, Campaign details, and Management notes.
-                </p>
+                <h2 className="text-sm font-semibold text-white">
+                  {editingEntry ? 'Edit Advertising Information' : 'Advertising Information'}
+                </h2>
+                <p className="text-[11px] text-[#BDBDBD]">{folder.company_name}</p>
               </div>
               <button
                 type="button"
-                onClick={() => setFormModalOpen(false)}
-                className="rounded-lg p-1.5 text-[#BDBDBD] hover:text-white hover:bg-black cursor-pointer"
-                aria-label="Close form"
+                onClick={() => !saveEntryMutation.isPending && setEntryModalOpen(false)}
+                className="rounded-lg p-1.5 bg-black border border-[#252525] text-[#BDBDBD] hover:text-white cursor-pointer"
               >
-                <X className="h-4 w-4" />
+                <X className="h-3.5 w-3.5" />
               </button>
             </div>
 
-            {duplicateError && (
-              <div className="rounded-lg bg-red-500/10 border border-red-500/30 p-3 text-xs text-red-300 flex items-start gap-2">
-                <AlertTriangle className="h-4 w-4 text-red-400 shrink-0 mt-0.5" />
-                <span>{duplicateError}</span>
-              </div>
-            )}
+            <form onSubmit={handleEntrySubmit} className="overflow-y-auto p-5 space-y-3 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className={`space-y-1 ${editingEntry ? '' : 'sm:col-span-2'}`}>
+                  <label className="block text-[11px] text-[#BDBDBD]">
+                    Campaign Name <span className="text-red-400">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={campaignName}
+                    onChange={(e) => setCampaignName(e.target.value)}
+                    placeholder="Enter campaign name"
+                    className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs text-white focus:border-[#00E5F0] focus:outline-none"
+                  />
+                </div>
 
-            <form onSubmit={handleFormSubmit} className="space-y-5 text-xs">
-              {/* SECTION 1: COMPANY INFORMATION */}
-              <div className="space-y-3 rounded-xl bg-black/50 border border-[#252525] p-3.5">
-                <h4 className="text-xs font-semibold uppercase tracking-wider text-[#00E5F0]">
-                  Company Information
-                </h4>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                  <div>
-                    <label className="mb-1 block text-[#BDBDBD] font-medium">
-                      Company Name *
-                    </label>
+                {editingEntry && (
+                  <div className="space-y-1">
+                    <label className="block text-[11px] text-[#BDBDBD]">Status</label>
                     <select
-                      value={selectedFormCompanyKey}
-                      onChange={(e) => handleSelectFormCompany(e.target.value)}
-                      className="w-full rounded-lg bg-black border border-[#252525] px-2.5 py-2 text-xs text-white focus:border-[#00E5F0] focus:outline-none cursor-pointer"
+                      value={campaignStatus}
+                      onChange={(e) => setCampaignStatus(e.target.value as MidMetaEntryStatus)}
+                      className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs text-white focus:border-[#00E5F0] focus:outline-none"
                     >
-                      <option value="">Select Existing Company...</option>
-                      {companyGroups.map((g) => (
-                        <option key={g.key} value={g.key}>
-                          {g.companyName}
-                        </option>
-                      ))}
-                    </select>
-                    {formErrors.project_id && (
-                      <p className="mt-1 text-[11px] text-red-400">{formErrors.project_id}</p>
-                    )}
-                  </div>
-
-                  <div>
-                    <label className="mb-1 block text-[#BDBDBD] font-medium">
-                      Project Name (Optional)
-                    </label>
-                    <select
-                      value={formState.project_name ? formState.project_id : ''}
-                      onChange={(e) => handleSelectFormProject(e.target.value)}
-                      disabled={!selectedFormCompanyGroup}
-                      className="w-full rounded-lg bg-black border border-[#252525] px-2.5 py-2 text-xs text-white focus:border-[#00E5F0] focus:outline-none cursor-pointer disabled:opacity-50"
-                    >
-                      <option value="">Company Default / Optional</option>
-                      {selectedFormCompanyGroup?.projects.map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.project_name}
-                        </option>
-                      ))}
+                      <option value="Active">Active</option>
+                      <option value="Inactive">Inactive</option>
                     </select>
                   </div>
+                )}
 
-                  <div>
-                    <label className="mb-1 block text-[#BDBDBD] font-medium">
-                      Contact Person
-                    </label>
-                    <input
-                      type="text"
-                      value={formState.contact_person || ''}
-                      onChange={(e) =>
-                        setFormState((prev) => ({ ...prev, contact_person: e.target.value }))
-                      }
-                      placeholder="Contact person name"
-                      className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs text-white placeholder:text-[#666] focus:border-[#00E5F0] focus:outline-none"
-                    />
-                  </div>
+                <div className="space-y-1 sm:col-span-2">
+                  <label className="block text-[11px] text-[#BDBDBD]">
+                    Campaign Objective <span className="text-red-400">*</span>
+                  </label>
+                  <select
+                    required
+                    value={campaignObjective}
+                    onChange={(e) => setCampaignObjective(e.target.value as MidMetaObjective)}
+                    className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs text-white focus:border-[#00E5F0] focus:outline-none"
+                  >
+                    {MID_META_OBJECTIVES.map((obj) => (
+                      <option key={obj} value={obj}>
+                        {obj}
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
-                  <div>
-                    <label className="mb-1 block text-[#BDBDBD] font-medium">
-                      Contact Mobile Number
-                    </label>
-                    <input
-                      type="tel"
-                      value={formState.contact_mobile || ''}
-                      onChange={(e) => {
-                        setFormState((prev) => ({ ...prev, contact_mobile: e.target.value }));
-                        if (formErrors.contact_mobile) {
-                          setFormErrors((prev) => ({ ...prev, contact_mobile: undefined }));
-                        }
-                      }}
-                      placeholder="10-digit mobile number"
-                      className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs text-white placeholder:text-[#666] focus:border-[#00E5F0] focus:outline-none"
-                    />
-                    {formErrors.contact_mobile && (
-                      <p className="mt-1 text-[11px] text-red-400">{formErrors.contact_mobile}</p>
-                    )}
-                  </div>
+                <div className="space-y-1">
+                  <label className="block text-[11px] text-[#BDBDBD]">Campaign Start Date</label>
+                  <input
+                    type="date"
+                    value={campaignStartDate}
+                    onChange={(e) => setCampaignStartDate(e.target.value)}
+                    className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs text-white focus:border-[#00E5F0] focus:outline-none"
+                  />
+                </div>
 
-                  <div>
-                    <label className="mb-1 block text-[#BDBDBD] font-medium">
-                      Contact Email
-                    </label>
-                    <input
-                      type="email"
-                      value={formState.contact_email || ''}
-                      onChange={(e) => {
-                        setFormState((prev) => ({ ...prev, contact_email: e.target.value }));
-                        if (formErrors.contact_email) {
-                          setFormErrors((prev) => ({ ...prev, contact_email: undefined }));
-                        }
-                      }}
-                      placeholder="contact@company.com"
-                      className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs text-white placeholder:text-[#666] focus:border-[#00E5F0] focus:outline-none"
-                    />
-                    {formErrors.contact_email && (
-                      <p className="mt-1 text-[11px] text-red-400">{formErrors.contact_email}</p>
-                    )}
-                  </div>
+                <div className="space-y-1">
+                  <label className="block text-[11px] text-[#BDBDBD]">Campaign End Date</label>
+                  <input
+                    type="date"
+                    min={campaignStartDate || undefined}
+                    value={campaignEndDate}
+                    onChange={(e) => setCampaignEndDate(e.target.value)}
+                    className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs text-white focus:border-[#00E5F0] focus:outline-none"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="block text-[11px] text-[#BDBDBD]">Daily Budget (₹)</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={dailyBudget}
+                    onChange={(e) => setDailyBudget(e.target.value)}
+                    placeholder="0.00"
+                    className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs text-white focus:border-[#00E5F0] focus:outline-none"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="block text-[11px] text-[#BDBDBD]">Total Budget (₹)</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={totalBudget}
+                    onChange={(e) => setTotalBudget(e.target.value)}
+                    placeholder="0.00"
+                    className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs text-white focus:border-[#00E5F0] focus:outline-none"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="block text-[11px] text-[#BDBDBD]">Amount Spent (₹)</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={amountSpent}
+                    onChange={(e) => setAmountSpent(e.target.value)}
+                    placeholder="0.00"
+                    className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs text-white focus:border-[#00E5F0] focus:outline-none"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="block text-[11px] text-[#BDBDBD]">Total Reach</label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    value={totalReach}
+                    onChange={(e) => setTotalReach(e.target.value)}
+                    placeholder="0"
+                    className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs text-white focus:border-[#00E5F0] focus:outline-none"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="block text-[11px] text-[#BDBDBD]">Total Impressions</label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    value={totalImpressions}
+                    onChange={(e) => setTotalImpressions(e.target.value)}
+                    placeholder="0"
+                    className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs text-white focus:border-[#00E5F0] focus:outline-none"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="block text-[11px] text-[#BDBDBD]">Total Leads</label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    value={totalLeads}
+                    onChange={(e) => setTotalLeads(e.target.value)}
+                    placeholder="0"
+                    className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs text-white focus:border-[#00E5F0] focus:outline-none"
+                  />
                 </div>
               </div>
 
-              {/* SECTION 2: META BUSINESS INFORMATION */}
-              <div className="space-y-3 rounded-xl bg-black/50 border border-[#252525] p-3.5">
-                <h4 className="text-xs font-semibold uppercase tracking-wider text-[#00E5F0]">
-                  Meta Business Information
-                </h4>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                  <div>
-                    <label className="mb-1 block text-[#BDBDBD] font-medium">
-                      Meta Business Name
-                    </label>
-                    <input
-                      type="text"
-                      value={formState.meta_business_name || ''}
-                      onChange={(e) =>
-                        setFormState((prev) => ({ ...prev, meta_business_name: e.target.value }))
-                      }
-                      placeholder="Business portfolio name"
-                      className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs text-white placeholder:text-[#666] focus:border-[#00E5F0] focus:outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="mb-1 block text-[#BDBDBD] font-medium">
-                      Business Manager ID
-                    </label>
-                    <input
-                      type="text"
-                      value={formState.business_manager_id || ''}
-                      onChange={(e) =>
-                        setFormState((prev) => ({ ...prev, business_manager_id: e.target.value }))
-                      }
-                      placeholder="e.g. 102938475610"
-                      className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs text-white placeholder:text-[#666] focus:border-[#00E5F0] focus:outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="mb-1 block text-[#BDBDBD] font-medium">
-                      Meta Ad Account Name
-                    </label>
-                    <input
-                      type="text"
-                      value={formState.meta_ad_account_name || ''}
-                      onChange={(e) =>
-                        setFormState((prev) => ({ ...prev, meta_ad_account_name: e.target.value }))
-                      }
-                      placeholder="Ad account name"
-                      className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs text-white placeholder:text-[#666] focus:border-[#00E5F0] focus:outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="mb-1 block text-[#BDBDBD] font-medium">
-                      Meta Ad Account ID
-                    </label>
-                    <input
-                      type="text"
-                      value={formState.meta_ad_account_id || ''}
-                      onChange={(e) => {
-                        setFormState((prev) => ({ ...prev, meta_ad_account_id: e.target.value }));
-                        setDuplicateError(null);
-                      }}
-                      placeholder="e.g. act_123456789"
-                      className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs text-white placeholder:text-[#666] focus:border-[#00E5F0] focus:outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="mb-1 block text-[#BDBDBD] font-medium">
-                      Facebook Page Name
-                    </label>
-                    <input
-                      type="text"
-                      value={formState.facebook_page_name || ''}
-                      onChange={(e) =>
-                        setFormState((prev) => ({ ...prev, facebook_page_name: e.target.value }))
-                      }
-                      placeholder="Facebook Page"
-                      className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs text-white placeholder:text-[#666] focus:border-[#00E5F0] focus:outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="mb-1 block text-[#BDBDBD] font-medium">
-                      Facebook Page URL
-                    </label>
-                    <input
-                      type="text"
-                      value={formState.facebook_page_url || ''}
-                      onChange={(e) => {
-                        setFormState((prev) => ({ ...prev, facebook_page_url: e.target.value }));
-                        if (formErrors.facebook_page_url) {
-                          setFormErrors((prev) => ({ ...prev, facebook_page_url: undefined }));
-                        }
-                      }}
-                      placeholder="https://facebook.com/..."
-                      className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs text-white placeholder:text-[#666] focus:border-[#00E5F0] focus:outline-none"
-                    />
-                    {formErrors.facebook_page_url && (
-                      <p className="mt-1 text-[11px] text-red-400">
-                        {formErrors.facebook_page_url}
-                      </p>
-                    )}
-                  </div>
-
-                  <div>
-                    <label className="mb-1 block text-[#BDBDBD] font-medium">
-                      Instagram Account Name
-                    </label>
-                    <input
-                      type="text"
-                      value={formState.instagram_account_name || ''}
-                      onChange={(e) =>
-                        setFormState((prev) => ({
-                          ...prev,
-                          instagram_account_name: e.target.value,
-                        }))
-                      }
-                      placeholder="@brandhandle"
-                      className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs text-white placeholder:text-[#666] focus:border-[#00E5F0] focus:outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="mb-1 block text-[#BDBDBD] font-medium">
-                      Instagram Profile URL
-                    </label>
-                    <input
-                      type="text"
-                      value={formState.instagram_profile_url || ''}
-                      onChange={(e) => {
-                        setFormState((prev) => ({
-                          ...prev,
-                          instagram_profile_url: e.target.value,
-                        }));
-                        if (formErrors.instagram_profile_url) {
-                          setFormErrors((prev) => ({
-                            ...prev,
-                            instagram_profile_url: undefined,
-                          }));
-                        }
-                      }}
-                      placeholder="https://instagram.com/..."
-                      className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs text-white placeholder:text-[#666] focus:border-[#00E5F0] focus:outline-none"
-                    />
-                    {formErrors.instagram_profile_url && (
-                      <p className="mt-1 text-[11px] text-red-400">
-                        {formErrors.instagram_profile_url}
-                      </p>
-                    )}
-                  </div>
-                </div>
+              <div className="space-y-1">
+                <label className="block text-[11px] text-[#BDBDBD]">
+                  Campaign Description / Notes
+                </label>
+                <textarea
+                  rows={3}
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  placeholder="Enter notes or campaign description..."
+                  className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs text-white focus:border-[#00E5F0] focus:outline-none resize-none"
+                />
               </div>
 
-              {/* SECTION 3: ADVERTISING INFORMATION */}
-              <div className="space-y-3 rounded-xl bg-black/50 border border-[#252525] p-3.5">
-                <h4 className="text-xs font-semibold uppercase tracking-wider text-[#00E5F0]">
-                  Advertising Information
-                </h4>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                  <div>
-                    <label className="mb-1 block text-[#BDBDBD] font-medium">
-                      Campaign Name *
-                    </label>
-                    <input
-                      type="text"
-                      value={formState.campaign_name}
-                      onChange={(e) => {
-                        setFormState((prev) => ({ ...prev, campaign_name: e.target.value }));
-                        if (formErrors.campaign_name) {
-                          setFormErrors((prev) => ({ ...prev, campaign_name: undefined }));
-                        }
-                        setDuplicateError(null);
+              <div className="space-y-1.5">
+                <label className="block text-[11px] text-[#BDBDBD]">
+                  Upload Campaign Image or Video
+                </label>
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    ref={mediaInputRef}
+                    type="file"
+                    accept="image/*,video/*"
+                    onChange={handleMediaChange}
+                    className="hidden"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => mediaInputRef.current?.click()}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-black border border-[#252525] hover:border-[#00E5F0] px-3 py-1.5 text-xs text-white cursor-pointer"
+                  >
+                    <Upload className="h-3.5 w-3.5 text-[#00E5F0]" />
+                    <span>{mediaPreviewUrl ? 'Change Media' : 'Upload Image / Video'}</span>
+                  </button>
+                  {mediaPreviewUrl && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMediaFile(null);
+                        setMediaPreviewUrl(null);
+                        setMediaPreviewType(null);
+                        setRemoveMedia(true);
+                        if (mediaInputRef.current) mediaInputRef.current.value = '';
                       }}
-                      placeholder="e.g. Q1 Lead Generation"
-                      className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs text-white placeholder:text-[#666] focus:border-[#00E5F0] focus:outline-none"
-                    />
-                    {formErrors.campaign_name && (
-                      <p className="mt-1 text-[11px] text-red-400">{formErrors.campaign_name}</p>
-                    )}
-                  </div>
-
-                  <div>
-                    <label className="mb-1 block text-[#BDBDBD] font-medium">
-                      Campaign Objective
-                    </label>
-                    <select
-                      value={formState.campaign_objective || ''}
-                      onChange={(e) =>
-                        setFormState((prev) => ({ ...prev, campaign_objective: e.target.value }))
-                      }
-                      className="w-full rounded-lg bg-black border border-[#252525] px-2.5 py-2 text-xs text-white focus:border-[#00E5F0] focus:outline-none cursor-pointer"
+                      className="rounded-lg bg-black border border-[#252525] hover:border-red-500/40 px-2.5 py-1.5 text-xs text-red-400 cursor-pointer"
                     >
-                      <option value="">Select Objective...</option>
-                      {META_CAMPAIGN_OBJECTIVES.map((obj) => (
-                        <option key={obj} value={obj}>
-                          {obj}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="mb-1 block text-[#BDBDBD] font-medium">
-                      Campaign Type
-                    </label>
-                    <select
-                      value={formState.campaign_type || ''}
-                      onChange={(e) =>
-                        setFormState((prev) => ({ ...prev, campaign_type: e.target.value }))
-                      }
-                      className="w-full rounded-lg bg-black border border-[#252525] px-2.5 py-2 text-xs text-white focus:border-[#00E5F0] focus:outline-none cursor-pointer"
-                    >
-                      <option value="">Select Type...</option>
-                      {META_CAMPAIGN_TYPES.map((tp) => (
-                        <option key={tp} value={tp}>
-                          {tp}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="mb-1 block text-[#BDBDBD] font-medium">
-                      Target Audience
-                    </label>
-                    <input
-                      type="text"
-                      value={formState.target_audience || ''}
-                      onChange={(e) =>
-                        setFormState((prev) => ({ ...prev, target_audience: e.target.value }))
-                      }
-                      placeholder="e.g. Business Owners 25-50"
-                      className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs text-white placeholder:text-[#666] focus:border-[#00E5F0] focus:outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="mb-1 block text-[#BDBDBD] font-medium">
-                      Target Location
-                    </label>
-                    <input
-                      type="text"
-                      value={formState.target_location || ''}
-                      onChange={(e) =>
-                        setFormState((prev) => ({ ...prev, target_location: e.target.value }))
-                      }
-                      placeholder="e.g. Coimbatore, Tamil Nadu"
-                      className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs text-white placeholder:text-[#666] focus:border-[#00E5F0] focus:outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="mb-1 block text-[#BDBDBD] font-medium">
-                      Campaign Status
-                    </label>
-                    <select
-                      value={formState.campaign_status || 'Draft'}
-                      onChange={(e) =>
-                        setFormState((prev) => ({
-                          ...prev,
-                          campaign_status: e.target.value as MetaCampaignStatus,
-                        }))
-                      }
-                      className="w-full rounded-lg bg-black border border-[#252525] px-2.5 py-2 text-xs text-white focus:border-[#00E5F0] focus:outline-none cursor-pointer"
-                    >
-                      {META_CAMPAIGN_STATUSES.map((st) => (
-                        <option key={st} value={st}>
-                          {st}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="mb-1 block text-[#BDBDBD] font-medium">
-                      Daily Budget (INR)
-                    </label>
-                    <input
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      value={dailyBudgetInput}
-                      onChange={(e) => setDailyBudgetInput(e.target.value)}
-                      placeholder="0.00"
-                      className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs text-white placeholder:text-[#666] focus:border-[#00E5F0] focus:outline-none"
-                    />
-                    {formErrors.daily_budget && (
-                      <p className="mt-1 text-[11px] text-red-400">{formErrors.daily_budget}</p>
-                    )}
-                  </div>
-
-                  <div>
-                    <label className="mb-1 block text-[#BDBDBD] font-medium">
-                      Monthly Budget (INR)
-                    </label>
-                    <input
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      value={monthlyBudgetInput}
-                      onChange={(e) => setMonthlyBudgetInput(e.target.value)}
-                      placeholder="0.00"
-                      className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs text-white placeholder:text-[#666] focus:border-[#00E5F0] focus:outline-none"
-                    />
-                    {formErrors.monthly_budget && (
-                      <p className="mt-1 text-[11px] text-red-400">{formErrors.monthly_budget}</p>
-                    )}
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2">
-                    <div>
-                      <label className="mb-1 flex items-center gap-1 text-[#BDBDBD] font-medium">
-                        <Calendar className="h-3 w-3" />
-                        <span>Start Date</span>
-                      </label>
-                      <input
-                        type="date"
-                        value={formState.campaign_start_date || ''}
-                        onChange={(e) =>
-                          setFormState((prev) => ({
-                            ...prev,
-                            campaign_start_date: e.target.value,
-                          }))
-                        }
-                        className="w-full rounded-lg bg-black border border-[#252525] px-2 py-2 text-xs text-white focus:border-[#00E5F0] focus:outline-none"
+                      Remove
+                    </button>
+                  )}
+                </div>
+                {mediaPreviewUrl && (
+                  <div className="mt-2 rounded-lg bg-black border border-[#252525] overflow-hidden max-h-56 flex items-center justify-center">
+                    {mediaPreviewType === 'video' ? (
+                      <video src={mediaPreviewUrl} controls className="max-h-56 w-full object-contain" />
+                    ) : (
+                      <img
+                        src={mediaPreviewUrl}
+                        alt="Campaign preview"
+                        className="max-h-56 w-full object-contain"
                       />
-                    </div>
-                    <div>
-                      <label className="mb-1 flex items-center gap-1 text-[#BDBDBD] font-medium">
-                        <Calendar className="h-3 w-3" />
-                        <span>End Date</span>
-                      </label>
-                      <input
-                        type="date"
-                        value={formState.campaign_end_date || ''}
-                        onChange={(e) => {
-                          setFormState((prev) => ({
-                            ...prev,
-                            campaign_end_date: e.target.value,
-                          }));
-                          if (formErrors.campaign_end_date) {
-                            setFormErrors((prev) => ({ ...prev, campaign_end_date: undefined }));
-                          }
-                        }}
-                        className="w-full rounded-lg bg-black border border-[#252525] px-2 py-2 text-xs text-white focus:border-[#00E5F0] focus:outline-none"
-                      />
-                    </div>
-                    {formErrors.campaign_end_date && (
-                      <p className="col-span-2 text-[11px] text-red-400">
-                        {formErrors.campaign_end_date}
-                      </p>
                     )}
                   </div>
-                </div>
+                )}
               </div>
 
-              {/* SECTION 4: MANAGEMENT INFORMATION */}
-              <div className="space-y-3 rounded-xl bg-black/50 border border-[#252525] p-3.5">
-                <h4 className="text-xs font-semibold uppercase tracking-wider text-[#00E5F0]">
-                  Management Information
-                </h4>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                  <div>
-                    <label className="mb-1 block text-[#BDBDBD] font-medium">
-                      Assigned Person
-                    </label>
-                    <input
-                      type="text"
-                      value={formState.assigned_person || ''}
-                      onChange={(e) =>
-                        setFormState((prev) => ({ ...prev, assigned_person: e.target.value }))
-                      }
-                      placeholder="Manager name"
-                      className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs text-white placeholder:text-[#666] focus:border-[#00E5F0] focus:outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="mb-1 block text-[#BDBDBD] font-medium">
-                      Service Start Date
-                    </label>
-                    <input
-                      type="date"
-                      value={formState.service_start_date || ''}
-                      onChange={(e) =>
-                        setFormState((prev) => ({ ...prev, service_start_date: e.target.value }))
-                      }
-                      className="w-full rounded-lg bg-black border border-[#252525] px-2.5 py-2 text-xs text-white focus:border-[#00E5F0] focus:outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="mb-1 block text-[#BDBDBD] font-medium">
-                      Service End Date
-                    </label>
-                    <input
-                      type="date"
-                      value={formState.service_end_date || ''}
-                      onChange={(e) => {
-                        setFormState((prev) => ({ ...prev, service_end_date: e.target.value }));
-                        if (formErrors.service_end_date) {
-                          setFormErrors((prev) => ({ ...prev, service_end_date: undefined }));
-                        }
-                      }}
-                      className="w-full rounded-lg bg-black border border-[#252525] px-2.5 py-2 text-xs text-white focus:border-[#00E5F0] focus:outline-none"
-                    />
-                    {formErrors.service_end_date && (
-                      <p className="mt-1 text-[11px] text-red-400">
-                        {formErrors.service_end_date}
-                      </p>
-                    )}
-                  </div>
-
-                  <div>
-                    <label className="mb-1 block text-[#BDBDBD] font-medium">
-                      Management Status
-                    </label>
-                    <select
-                      value={formState.management_status || 'Active'}
-                      onChange={(e) =>
-                        setFormState((prev) => ({
-                          ...prev,
-                          management_status: e.target.value as MetaManagementStatus,
-                        }))
-                      }
-                      className="w-full rounded-lg bg-black border border-[#252525] px-2.5 py-2 text-xs text-white focus:border-[#00E5F0] focus:outline-none cursor-pointer"
-                    >
-                      {META_MANAGEMENT_STATUSES.map((st) => (
-                        <option key={st} value={st}>
-                          {st}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="sm:col-span-2 lg:col-span-4">
-                    <label className="mb-1 block text-[#BDBDBD] font-medium">Notes</label>
-                    <textarea
-                      rows={3}
-                      value={formState.notes || ''}
-                      onChange={(e) =>
-                        setFormState((prev) => ({ ...prev, notes: e.target.value }))
-                      }
-                      placeholder="Campaign management notes, deliverables, reporting cadence, or special instructions"
-                      className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs text-white placeholder:text-[#666] focus:border-[#00E5F0] focus:outline-none"
-                    />
-                  </div>
+              {entryFormError && (
+                <div className="flex items-start gap-2 rounded-lg bg-red-500/10 border border-red-500/30 p-2.5 text-xs text-red-400">
+                  <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+                  <span>{entryFormError}</span>
                 </div>
-              </div>
+              )}
 
-              {/* Form Footer Actions */}
-              <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-[#252525]">
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#252525]">
                 <button
                   type="button"
-                  onClick={() => setFormModalOpen(false)}
-                  disabled={saveMutation.isPending}
-                  className="rounded-lg bg-black border border-[#252525] px-4 py-2 text-xs font-medium text-[#BDBDBD] hover:text-white cursor-pointer"
+                  onClick={() => !saveEntryMutation.isPending && setEntryModalOpen(false)}
+                  className="rounded-lg bg-black border border-[#252525] px-4 py-2 text-xs text-[#BDBDBD] hover:text-white cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  disabled={saveMutation.isPending}
-                  className="flex items-center gap-1.5 rounded-lg bg-[#00E5F0] text-black hover:bg-[#00E5F0]/90 px-4 py-2 text-xs font-semibold cursor-pointer disabled:opacity-60"
+                  disabled={saveEntryMutation.isPending}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#00E5F0] text-black hover:bg-[#00E5F0]/90 px-4 py-2 text-xs font-semibold cursor-pointer disabled:opacity-50"
                 >
-                  {saveMutation.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                  <span>{editingRecord ? 'Save Changes' : 'Save Meta Ads'}</span>
+                  {saveEntryMutation.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  <span>{saveEntryMutation.isPending ? 'Saving...' : 'Save Entry'}</span>
                 </button>
               </div>
             </form>
@@ -1707,20 +1885,111 @@ export function MidDataMetaAdsSection({ taskId, resetSignal }: MidDataMetaAdsSec
         </div>
       )}
 
-      {/* Permanent Delete Confirmation */}
+      {/* Detailed Advertising Information Modal */}
+      {viewingEntry && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4">
+          <div className="absolute inset-0 bg-black/80" onClick={() => setViewingEntry(null)} />
+          <div className="relative z-10 w-full max-w-2xl max-h-[92vh] rounded-xl bg-[#0D0D0D] border border-[#252525] flex flex-col overflow-hidden">
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#252525]">
+              <div>
+                <h2 className="text-sm font-semibold text-white">
+                  {viewingEntry.campaign_name || viewingEntry.campaign_objective}
+                </h2>
+                <p className="text-[11px] text-[#00E5F0]">{viewingEntry.campaign_objective}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setViewingEntry(null)}
+                className="rounded-lg p-1.5 bg-black border border-[#252525] text-[#BDBDBD] hover:text-white cursor-pointer"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+
+            <div className="overflow-y-auto p-5 space-y-4">
+              {viewingEntry.media_url && (
+                <div className="rounded-xl bg-black border border-[#252525] overflow-hidden max-h-72 flex items-center justify-center">
+                  {viewingEntry.media_type === 'video' ? (
+                    <video
+                      src={viewingEntry.media_url}
+                      controls
+                      className="max-h-72 w-full object-contain"
+                    />
+                  ) : (
+                    <img
+                      src={viewingEntry.media_url}
+                      alt={viewingEntry.campaign_name || viewingEntry.campaign_objective}
+                      className="max-h-72 w-full object-contain"
+                    />
+                  )}
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                <DetailTile label="Company" value={viewingEntry.company_name} />
+                <DetailTile label="Campaign Name" value={viewingEntry.campaign_name} />
+                <DetailTile label="Objective" value={viewingEntry.campaign_objective} />
+                <DetailTile label="Status" value={viewingEntry.campaign_status} />
+                <DetailTile
+                  label="Start Date"
+                  value={viewingEntry.campaign_start_date ? formatDate(viewingEntry.campaign_start_date) : ''}
+                />
+                <DetailTile
+                  label="End Date"
+                  value={viewingEntry.campaign_end_date ? formatDate(viewingEntry.campaign_end_date) : ''}
+                />
+                <DetailTile label="Daily Budget" value={formatInr(viewingEntry.daily_budget)} />
+                <DetailTile label="Total Budget" value={formatInr(viewingEntry.total_budget)} />
+                <DetailTile label="Amount Spent" value={formatInr(viewingEntry.amount_spent)} />
+                <DetailTile label="Total Reach" value={formatNumber(viewingEntry.total_reach)} />
+                <DetailTile
+                  label="Total Impressions"
+                  value={formatNumber(viewingEntry.total_impressions)}
+                />
+                <DetailTile label="Total Leads" value={formatNumber(viewingEntry.total_leads)} />
+              </div>
+
+              {viewingEntry.notes && (
+                <div className="rounded-lg bg-black border border-[#252525] p-3">
+                  <div className="text-[10px] uppercase tracking-wider text-[#BDBDBD] mb-1">
+                    Campaign Description / Notes
+                  </div>
+                  <p className="text-xs text-white whitespace-pre-wrap">{viewingEntry.notes}</p>
+                </div>
+              )}
+
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#252525]">
+                <button
+                  type="button"
+                  onClick={() => openEditEntry(viewingEntry)}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-black border border-[#252525] hover:border-[#00E5F0] px-3.5 py-2 text-xs text-white cursor-pointer"
+                >
+                  <Pencil className="h-3.5 w-3.5 text-[#00E5F0]" />
+                  <span>Edit</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDeletingEntry(viewingEntry)}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-black border border-[#252525] hover:border-red-500/40 px-3.5 py-2 text-xs text-red-400 cursor-pointer"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  <span>Delete</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       <ConfirmDialog
-        open={Boolean(deletingRecord)}
-        title="Delete Meta Ads Record"
-        description={`Are you sure you want to permanently delete campaign "${deletingRecord?.campaign_name || ''}" for ${deletingRecord?.company_name || ''}?`}
+        open={Boolean(deletingEntry)}
+        onClose={() => !deleteEntryMutation.isPending && setDeletingEntry(null)}
+        onConfirm={() => deletingEntry && deleteEntryMutation.mutate(deletingEntry)}
+        title="Delete Advertising Entry"
+        description={`Are you sure you want to delete "${deletingEntry?.campaign_name || deletingEntry?.campaign_objective || ''}"?`}
         confirmLabel="Delete"
         confirmVariant="danger"
-        loading={deleteMutation.isPending}
-        onClose={() => setDeletingRecord(null)}
-        onConfirm={() => {
-          if (deletingRecord) {
-            deleteMutation.mutate(deletingRecord.id);
-          }
-        }}
+        loading={deleteEntryMutation.isPending}
       />
     </div>
   );
