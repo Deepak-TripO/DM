@@ -49,7 +49,7 @@ export interface MidDataMetaEntryRecord {
   campaign_start_date: string | null;
   campaign_end_date: string | null;
   daily_budget: number;
-  total_budget: number;
+  total_budget?: number;
   amount_spent: number;
   total_reach: number;
   total_impressions: number;
@@ -89,7 +89,7 @@ export interface UpsertMetaEntryInput {
   campaign_start_date?: string | null;
   campaign_end_date?: string | null;
   daily_budget: number;
-  total_budget: number;
+  total_budget?: number;
   amount_spent: number;
   total_reach: number;
   total_impressions: number;
@@ -519,7 +519,8 @@ export async function createMidDataMetaEntry(
   if (input.daily_budget < 0 || !Number.isFinite(input.daily_budget)) {
     throw new Error('Daily Budget must be a valid non-negative number.');
   }
-  if (input.total_budget < 0 || !Number.isFinite(input.total_budget)) {
+  const safeTotalBudget = Number(input.total_budget ?? 0);
+  if (safeTotalBudget < 0 || !Number.isFinite(safeTotalBudget)) {
     throw new Error('Total Budget must be a valid non-negative number.');
   }
   if (input.amount_spent < 0 || !Number.isFinite(input.amount_spent)) {
@@ -555,7 +556,7 @@ export async function createMidDataMetaEntry(
       campaign_start_date: input.campaign_start_date || null,
       campaign_end_date: input.campaign_end_date || null,
       daily_budget: Number(input.daily_budget.toFixed(2)),
-      total_budget: Number(input.total_budget.toFixed(2)),
+      total_budget: Number(safeTotalBudget.toFixed(2)),
       amount_spent: Number(input.amount_spent.toFixed(2)),
       total_reach: Math.max(0, Math.round(Number(input.total_reach) || 0)),
       total_impressions: Math.max(0, Math.round(Number(input.total_impressions) || 0)),
@@ -607,7 +608,10 @@ export async function updateMidDataMetaEntry(
   if (input.daily_budget < 0 || !Number.isFinite(input.daily_budget)) {
     throw new Error('Daily Budget must be a valid non-negative number.');
   }
-  if (input.total_budget < 0 || !Number.isFinite(input.total_budget)) {
+  if (
+    input.total_budget !== undefined &&
+    (input.total_budget < 0 || !Number.isFinite(input.total_budget))
+  ) {
     throw new Error('Total Budget must be a valid non-negative number.');
   }
   if (input.amount_spent < 0 || !Number.isFinite(input.amount_spent)) {
@@ -637,7 +641,6 @@ export async function updateMidDataMetaEntry(
     campaign_start_date: input.campaign_start_date || null,
     campaign_end_date: input.campaign_end_date || null,
     daily_budget: Number(input.daily_budget.toFixed(2)),
-    total_budget: Number(input.total_budget.toFixed(2)),
     amount_spent: Number(input.amount_spent.toFixed(2)),
     total_reach: Math.max(0, Math.round(Number(input.total_reach) || 0)),
     total_impressions: Math.max(0, Math.round(Number(input.total_impressions) || 0)),
@@ -648,6 +651,10 @@ export async function updateMidDataMetaEntry(
     media_name: mediaName,
     updated_at: new Date().toISOString(),
   };
+
+  if (input.total_budget !== undefined) {
+    updatePayload.total_budget = Number(input.total_budget.toFixed(2));
+  }
 
   // Preserve existing Campaign Name / ID / Ad Account / Status in DB unless explicitly supplied
   if (input.campaign_name !== undefined && input.campaign_name.trim()) {

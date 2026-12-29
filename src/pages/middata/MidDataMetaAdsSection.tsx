@@ -1154,7 +1154,6 @@ function MetaFolderWorkspace({
   const [campaignStartDate, setCampaignStartDate] = useState('');
   const [campaignEndDate, setCampaignEndDate] = useState('');
   const [dailyBudget, setDailyBudget] = useState('');
-  const [totalBudget, setTotalBudget] = useState('');
   const [amountSpent, setAmountSpent] = useState('');
   const [totalReach, setTotalReach] = useState('');
   const [totalImpressions, setTotalImpressions] = useState('');
@@ -1210,7 +1209,6 @@ function MetaFolderWorkspace({
     setCampaignStartDate('');
     setCampaignEndDate('');
     setDailyBudget('');
-    setTotalBudget('');
     setAmountSpent('');
     setTotalReach('');
     setTotalImpressions('');
@@ -1241,7 +1239,6 @@ function MetaFolderWorkspace({
     setCampaignStartDate(entry.campaign_start_date || '');
     setCampaignEndDate(entry.campaign_end_date || '');
     setDailyBudget(entry.daily_budget ? String(entry.daily_budget) : '');
-    setTotalBudget(entry.total_budget ? String(entry.total_budget) : '');
     setAmountSpent(entry.amount_spent ? String(entry.amount_spent) : '');
     setTotalReach(entry.total_reach ? String(entry.total_reach) : '');
     setTotalImpressions(entry.total_impressions ? String(entry.total_impressions) : '');
@@ -1290,7 +1287,6 @@ function MetaFolderWorkspace({
         campaign_start_date: campaignStartDate || null,
         campaign_end_date: campaignEndDate || null,
         daily_budget: Number(dailyBudget || 0),
-        total_budget: Number(totalBudget || 0),
         amount_spent: Number(amountSpent || 0),
         total_reach: Number(totalReach || 0),
         total_impressions: Number(totalImpressions || 0),
@@ -1359,7 +1355,6 @@ function MetaFolderWorkspace({
     }
     const numericFields = [
       { label: 'Daily Budget', value: dailyBudget },
-      { label: 'Total Budget', value: totalBudget },
       { label: 'Amount Spent', value: amountSpent },
       { label: 'Total Reach', value: totalReach },
       { label: 'Total Impressions', value: totalImpressions },
@@ -1558,9 +1553,9 @@ function MetaFolderWorkspace({
 
                   <div className="grid grid-cols-2 gap-1.5 text-[10px]">
                     <div className="rounded bg-black border border-[#252525] px-2 py-1">
-                      <span className="text-[#BDBDBD] block text-[9px]">Budget</span>
+                      <span className="text-[#BDBDBD] block text-[9px]">Daily Budget</span>
                       <span className="font-semibold text-white truncate block">
-                        {formatInr(entry.total_budget || entry.daily_budget)}
+                        {formatInr(entry.daily_budget)}
                       </span>
                     </div>
                     <div className="rounded bg-black border border-[#252525] px-2 py-1">
@@ -1721,19 +1716,6 @@ function MetaFolderWorkspace({
                     min="0"
                     value={dailyBudget}
                     onChange={(e) => setDailyBudget(e.target.value)}
-                    placeholder="0.00"
-                    className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs text-white focus:border-[#00E5F0] focus:outline-none"
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <label className="block text-[11px] text-[#BDBDBD]">Total Budget (₹)</label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    value={totalBudget}
-                    onChange={(e) => setTotalBudget(e.target.value)}
                     placeholder="0.00"
                     className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs text-white focus:border-[#00E5F0] focus:outline-none"
                   />
@@ -1939,7 +1921,6 @@ function MetaFolderWorkspace({
                   value={viewingEntry.campaign_end_date ? formatDate(viewingEntry.campaign_end_date) : ''}
                 />
                 <DetailTile label="Daily Budget" value={formatInr(viewingEntry.daily_budget)} />
-                <DetailTile label="Total Budget" value={formatInr(viewingEntry.total_budget)} />
                 <DetailTile label="Amount Spent" value={formatInr(viewingEntry.amount_spent)} />
                 <DetailTile label="Total Reach" value={formatNumber(viewingEntry.total_reach)} />
                 <DetailTile
