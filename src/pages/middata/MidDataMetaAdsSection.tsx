@@ -11,6 +11,7 @@ import {
   createMidDataMetaEntry,
   updateMidDataMetaEntry,
   deleteMidDataMetaEntry,
+  refreshMetaMediaUrl,
   normalizeMetaUrl,
   isValidMobileNumber,
   isValidOptionalUrl,
@@ -184,39 +185,108 @@ function MetaOverviewSection({
 }
 
 /**
- * Campaign card media container with compact height, object-cover sizing, and placeholder.
+ * Shared hook to auto-refresh an expired Supabase Storage signed URL once on 400/error.
+ */
+function useRecoverableSignedUrl(initialUrl?: string | null, storagePath?: string | null) {
+  const sourceKey = `${initialUrl || ''}::${storagePath || ''}`;
+  const [recovery, setRecovery] = useState<{
+    key: string;
+    url: string | null;
+    failed: boolean;
+  }>({ key: sourceKey, url: null, failed: false });
+  const retriedKeyRef = useRef('');
+
+  const isSameKey = recovery.key === sourceKey;
+  const resolvedUrl = isSameKey && recovery.url ? recovery.url : initialUrl || null;
+  const loadFailed = isSameKey ? recovery.failed : false;
+
+  const handleMediaError = async () => {
+    if (
+      retriedKeyRef.current !== sourceKey &&
+      storagePath &&
+      (typeof navigator === 'undefined' || navigator.onLine)
+    ) {
+      retriedKeyRef.current = sourceKey;
+      const freshUrl = await refreshMetaMediaUrl(storagePath);
+      if (freshUrl && freshUrl !== resolvedUrl) {
+        setRecovery({ key: sourceKey, url: freshUrl, failed: false });
+        return;
+      }
+    }
+    setRecovery({ key: sourceKey, url: null, failed: true });
+  };
+
+  return { resolvedUrl, loadFailed, handleMediaError };
+}
+
+/**
+ * Company logo thumbnail with expired-signed-URL auto-recovery and clean fallback icon.
+ */
+function MetaLogoImage({
+  logoUrl,
+  logoPath,
+  alt,
+  className,
+  iconClassName,
+}: {
+  logoUrl?: string | null;
+  logoPath?: string | null;
+  alt: string;
+  className: string;
+  iconClassName: string;
+}) {
+  const { resolvedUrl, loadFailed, handleMediaError } = useRecoverableSignedUrl(logoUrl, logoPath);
+
+  if (!resolvedUrl || loadFailed) {
+    return <Building2 className={iconClassName} />;
+  }
+
+  return (
+    <img
+      src={resolvedUrl}
+      alt={alt}
+      className={className}
+      onError={() => void handleMediaError()}
+    />
+  );
+}
+
+/**
+ * Campaign card media container with compact height, object-cover sizing, and signed-URL recovery.
  */
 function CampaignCardMedia({
   mediaUrl,
+  mediaPath,
   mediaType,
   alt,
 }: {
   mediaUrl?: string | null;
+  mediaPath?: string | null;
   mediaType?: 'image' | 'video' | null;
   alt: string;
 }) {
-  const [loadFailed, setLoadFailed] = useState(false);
-  const showMedia = Boolean(mediaUrl) && !loadFailed;
+  const { resolvedUrl, loadFailed, handleMediaError } = useRecoverableSignedUrl(mediaUrl, mediaPath);
+  const showMedia = Boolean(resolvedUrl) && !loadFailed;
 
   return (
     <div className="h-28 w-full bg-black border-b border-[#252525] overflow-hidden flex items-center justify-center">
       {showMedia ? (
         mediaType === 'video' ? (
           <video
-            src={mediaUrl || undefined}
+            src={resolvedUrl || undefined}
             className="h-full w-full object-cover"
             muted
             playsInline
             preload="metadata"
-            onError={() => setLoadFailed(true)}
+            onError={() => void handleMediaError()}
           />
         ) : (
           <img
-            src={mediaUrl || undefined}
+            src={resolvedUrl || undefined}
             alt={alt}
             className="h-full w-full object-cover object-center"
             loading="lazy"
-            onError={() => setLoadFailed(true)}
+            onError={() => void handleMediaError()}
           />
         )
       ) : (
@@ -224,6 +294,44 @@ function CampaignCardMedia({
           <ImageIcon className="h-5 w-5 text-[#00E5F0]/40" />
           <span className="text-[10px]">No campaign image</span>
         </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Full-width media preview inside the Details modal with expired-signed-URL recovery.
+ */
+function CampaignDetailMedia({
+  mediaUrl,
+  mediaPath,
+  mediaType,
+  alt,
+}: {
+  mediaUrl?: string | null;
+  mediaPath?: string | null;
+  mediaType?: 'image' | 'video' | null;
+  alt: string;
+}) {
+  const { resolvedUrl, loadFailed, handleMediaError } = useRecoverableSignedUrl(mediaUrl, mediaPath);
+  if (!resolvedUrl || loadFailed) return null;
+
+  return (
+    <div className="rounded-xl bg-black border border-[#252525] overflow-hidden max-h-72 flex items-center justify-center">
+      {mediaType === 'video' ? (
+        <video
+          src={resolvedUrl}
+          controls
+          className="max-h-72 w-full object-contain"
+          onError={() => void handleMediaError()}
+        />
+      ) : (
+        <img
+          src={resolvedUrl}
+          alt={alt}
+          className="max-h-72 w-full object-contain"
+          onError={() => void handleMediaError()}
+        />
       )}
     </div>
   );
@@ -296,11 +404,15 @@ export function MidDataMetaAdsSection({ taskId, resetSignal }: MidDataMetaAdsSec
   } = useQuery({
     queryKey: ['midDataMetaFolders', taskId],
     queryFn: () => getMidDataMetaFolders(taskId),
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
   });
 
   const { data: allEntries = [] } = useQuery({
     queryKey: ['midDataMetaAllEntries', taskId],
     queryFn: () => getAllMidDataMetaEntries(taskId),
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
   });
 
   const openedFolder = useMemo(
@@ -701,15 +813,13 @@ export function MidDataMetaAdsSection({ taskId, resetSignal }: MidDataMetaAdsSec
               >
                 <div className="flex items-start gap-2">
                   <div className="h-8 w-8 rounded-lg bg-black border border-[#252525] flex items-center justify-center overflow-hidden shrink-0">
-                    {folder.company_logo_url ? (
-                      <img
-                        src={folder.company_logo_url}
-                        alt={folder.company_name}
-                        className="h-full w-full object-contain p-0.5"
-                      />
-                    ) : (
-                      <Building2 className="h-4 w-4 text-[#00E5F0]" />
-                    )}
+                    <MetaLogoImage
+                      logoUrl={folder.company_logo_url}
+                      logoPath={folder.company_logo_path}
+                      alt={folder.company_name}
+                      className="h-full w-full object-contain p-0.5"
+                      iconClassName="h-4 w-4 text-[#00E5F0]"
+                    />
                   </div>
 
                   <div className="min-w-0 flex-1 space-y-0.5">
@@ -1179,6 +1289,8 @@ function MetaFolderWorkspace({
   const { data: entries = [], isLoading: loadingEntries } = useQuery({
     queryKey: ['midDataMetaEntries', folder.id],
     queryFn: () => getMidDataMetaEntries(folder.id),
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
   });
 
   // Scoped Folder Overview KPIs (strictly for this company folder)
@@ -1388,15 +1500,13 @@ function MetaFolderWorkspace({
           </button>
 
           <div className="h-11 w-11 rounded-lg bg-black border border-[#252525] flex items-center justify-center overflow-hidden shrink-0">
-            {folder.company_logo_url ? (
-              <img
-                src={folder.company_logo_url}
-                alt={folder.company_name}
-                className="h-full w-full object-contain p-1"
-              />
-            ) : (
-              <Building2 className="h-5 w-5 text-[#00E5F0]" />
-            )}
+            <MetaLogoImage
+              logoUrl={folder.company_logo_url}
+              logoPath={folder.company_logo_path}
+              alt={folder.company_name}
+              className="h-full w-full object-contain p-1"
+              iconClassName="h-5 w-5 text-[#00E5F0]"
+            />
           </div>
 
           <div className="min-w-0 space-y-0.5">
@@ -1520,6 +1630,7 @@ function MetaFolderWorkspace({
                 {/* Compact Campaign Image/Media on outside card */}
                 <CampaignCardMedia
                   mediaUrl={entry.media_url}
+                  mediaPath={entry.media_path}
                   mediaType={entry.media_type}
                   alt={cardTitle}
                 />
@@ -1889,23 +2000,12 @@ function MetaFolderWorkspace({
             </div>
 
             <div className="overflow-y-auto p-5 space-y-4">
-              {viewingEntry.media_url && (
-                <div className="rounded-xl bg-black border border-[#252525] overflow-hidden max-h-72 flex items-center justify-center">
-                  {viewingEntry.media_type === 'video' ? (
-                    <video
-                      src={viewingEntry.media_url}
-                      controls
-                      className="max-h-72 w-full object-contain"
-                    />
-                  ) : (
-                    <img
-                      src={viewingEntry.media_url}
-                      alt={viewingEntry.campaign_name || viewingEntry.campaign_objective}
-                      className="max-h-72 w-full object-contain"
-                    />
-                  )}
-                </div>
-              )}
+              <CampaignDetailMedia
+                mediaUrl={viewingEntry.media_url}
+                mediaPath={viewingEntry.media_path}
+                mediaType={viewingEntry.media_type}
+                alt={viewingEntry.campaign_name || viewingEntry.campaign_objective}
+              />
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
                 <DetailTile label="Company" value={viewingEntry.company_name} />

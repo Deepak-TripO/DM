@@ -4,7 +4,7 @@ import { getSessionUser } from '@/lib/supabase/authCache';
 export const MID_DATA_META_BUCKET = 'mid-data-meta-media';
 const MAX_LOGO_BYTES = 10 * 1024 * 1024; // 10 MB
 const MAX_MEDIA_BYTES = 50 * 1024 * 1024; // 50 MB
-const SIGNED_URL_EXPIRY_SECONDS = 3600; // 1 hour
+const SIGNED_URL_EXPIRY_SECONDS = 60 * 60 * 24 * 7; // 7 days so cached views survive laptop sleep
 
 export const MID_META_OBJECTIVES = [
   'Awareness',
@@ -174,11 +174,20 @@ function formatMetaFolderDbError(err: { code?: string; message?: string } | null
 
 async function getSignedMediaUrl(path?: string | null): Promise<string | null> {
   if (!path) return null;
-  const { data, error } = await supabase.storage
-    .from(MID_DATA_META_BUCKET)
-    .createSignedUrl(path, SIGNED_URL_EXPIRY_SECONDS);
-  if (error || !data?.signedUrl) return null;
-  return data.signedUrl;
+  if (typeof navigator !== 'undefined' && !navigator.onLine) return null;
+  try {
+    const { data, error } = await supabase.storage
+      .from(MID_DATA_META_BUCKET)
+      .createSignedUrl(path, SIGNED_URL_EXPIRY_SECONDS);
+    if (error || !data?.signedUrl) return null;
+    return data.signedUrl;
+  } catch {
+    return null;
+  }
+}
+
+export async function refreshMetaMediaUrl(path?: string | null): Promise<string | null> {
+  return getSignedMediaUrl(path);
 }
 
 async function uploadToMetaBucket(
