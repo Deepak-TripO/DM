@@ -9,6 +9,7 @@ import {
   getMidDataInvoiceTemplate,
   saveMidDataInvoiceTemplate,
   getMidDataInvoices,
+  buildNextInvoiceNumber,
   createMidDataInvoice,
   updateMidDataInvoice,
   deleteMidDataInvoice,
@@ -17,6 +18,7 @@ import {
   type MidDataInvoiceProjectSnapshot,
   type MidDataInvoiceProjectType,
   type MidDataInvoiceRecord,
+  type MidDataInvoiceStatus,
   type MidDataInvoiceTemplate,
 } from '@/services/midDataInvoiceService';
 import suppliedInvoiceTemplateImg from '@/assets/mid-data-invoice-template.jpg';
@@ -33,6 +35,10 @@ import {
   getMaintenanceProjects,
   type MaintenanceProjectRecord,
 } from '@/services/midDataMaintenanceService';
+import {
+  getMidDataMetaFolders,
+  type MidDataMetaFolderRecord,
+} from '@/services/midDataMetaFolderService';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import {
@@ -67,6 +73,8 @@ import {
   CheckCircle2,
   Mail,
   Globe,
+  FileEdit,
+  Megaphone,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -77,11 +85,15 @@ interface MidDataAdminSectionProps {
 
 interface EntryItemRow {
   item_name: string;
+  quantity: string;
+  rate: string;
   amount: string;
 }
 
 interface EntryItemError {
   item_name?: string;
+  quantity?: string;
+  rate?: string;
   amount?: string;
 }
 
@@ -89,6 +101,14 @@ interface EntryFormErrors {
   date?: string;
   project_type?: string;
   project_id?: string;
+  manual_company_name?: string;
+  manual_mobile?: string;
+  manual_email?: string;
+  manual_invoice_number?: string;
+  manual_due_date?: string;
+  manual_discount?: string;
+  manual_tax_percent?: string;
+  manual_amount_paid?: string;
   items?: EntryItemError[];
   payment_method?: string;
   payment_method_custom?: string;
@@ -141,6 +161,7 @@ function buildProjectSnapshot(
   studentProjects: StudentProjectEntry[],
   projects: MidFinanceProject[],
   maintenanceProjects: MaintenanceProjectRecord[],
+  metaFolders: MidDataMetaFolderRecord[],
   projectId: string
 ): MidDataInvoiceProjectSnapshot | null {
   if (projectType === 'student_project') {
@@ -172,6 +193,22 @@ function buildProjectSnapshot(
       secondary_name: undefined,
       location: mnt.address || sourceProj?.address || undefined,
       mobile_number: mnt.mobile_number || sourceProj?.mobile_number || undefined,
+    };
+  }
+
+  if (projectType === 'meta') {
+    const folder = metaFolders.find((item) => item.id === projectId);
+    if (!folder) return null;
+    return {
+      project_type: 'meta',
+      project_id: folder.id,
+      meta_folder_id: folder.id,
+      meta_project: folder.meta_project || undefined,
+      primary_name: folder.company_name,
+      secondary_name: folder.meta_project || folder.meta_business_name || undefined,
+      location: folder.company_address || undefined,
+      mobile_number: folder.mobile_number || undefined,
+      company_logo_url: folder.company_logo_url || undefined,
     };
   }
 
@@ -254,6 +291,14 @@ export function MidDataAdminSection({ taskId, resetSignal }: MidDataAdminSection
     queryFn: () => getMaintenanceProjects(taskId),
   });
 
+  const { data: metaFoldersResult = { folders: [], tableMissing: false }, isLoading: loadingMetaFolders } =
+    useQuery({
+      queryKey: ['midDataMetaFolders', taskId],
+      queryFn: () => getMidDataMetaFolders(taskId),
+    });
+
+  const metaFolders = metaFoldersResult.folders;
+
   const { data: savedTemplate, isLoading: loadingTemplate } = useQuery({
     queryKey: ['midDataInvoiceTemplate', taskId],
     queryFn: () => getMidDataInvoiceTemplate(taskId),
@@ -275,11 +320,29 @@ export function MidDataAdminSection({ taskId, resetSignal }: MidDataAdminSection
   const [projectType, setProjectType] = useState<MidDataInvoiceProjectType>('student_project');
   const [description, setDescription] = useState('');
   const [selectedProjectId, setSelectedProjectId] = useState('');
-  const [items, setItems] = useState<EntryItemRow[]>([{ item_name: '', amount: '' }]);
+  const [items, setItems] = useState<EntryItemRow[]>([
+    { item_name: '', quantity: '1', rate: '', amount: '' },
+  ]);
   const [paymentMethod, setPaymentMethod] = useState<InvoicePaymentMethod>('UPI');
   const [paymentMethodCustom, setPaymentMethodCustom] = useState('');
   const [entryErrors, setEntryErrors] = useState<EntryFormErrors>({});
   const [previewInvoiceData, setPreviewInvoiceData] = useState<InvoiceDocumentData | null>(null);
+
+  // Manual Invoice Form State
+  const [manualCompanyName, setManualCompanyName] = useState('');
+  const [manualAddress, setManualAddress] = useState('');
+  const [manualMobile, setManualMobile] = useState('');
+  const [manualEmail, setManualEmail] = useState('');
+  const [manualInvoiceNumber, setManualInvoiceNumber] = useState('');
+  const [manualDueDate, setManualDueDate] = useState('');
+  const [manualInvoiceTitle, setManualInvoiceTitle] = useState('');
+  const [manualDiscount, setManualDiscount] = useState('');
+  const [manualTaxPercent, setManualTaxPercent] = useState('');
+  const [manualPaymentTerms, setManualPaymentTerms] = useState('');
+  const [manualAdditionalNotes, setManualAdditionalNotes] = useState('');
+  const [manualPaymentStatus, setManualPaymentStatus] = useState<MidDataInvoiceStatus>('Paid');
+  const [manualAmountPaid, setManualAmountPaid] = useState('');
+  const [manualPaymentDate, setManualPaymentDate] = useState('');
 
   // Template Form State
   const [companyName, setCompanyName] = useState(activeTemplate.company_name);
@@ -330,12 +393,67 @@ export function MidDataAdminSection({ taskId, resetSignal }: MidDataAdminSection
       ? ''
       : selectedProjectId;
 
+  // Live Manual Invoice calculations
+  const manualTotals = useMemo(() => {
+    const subtotal = Number(
+      items.reduce((sum, r) => sum + (parseFloat(r.amount) || 0), 0).toFixed(2)
+    );
+    const discount = Math.max(0, Number((parseFloat(manualDiscount) || 0).toFixed(2)));
+    const taxable = Math.max(0, Number((subtotal - discount).toFixed(2)));
+    const taxPercent = Math.max(0, Number((parseFloat(manualTaxPercent) || 0).toFixed(2)));
+    const taxAmount = Number(((taxable * taxPercent) / 100).toFixed(2));
+    const grandTotal = Number((taxable + taxAmount).toFixed(2));
+    const resolvedPaid =
+      manualPaymentStatus === 'Paid'
+        ? grandTotal
+        : manualPaymentStatus === 'Unpaid'
+          ? 0
+          : Math.max(0, Math.min(grandTotal, Number((parseFloat(manualAmountPaid) || 0).toFixed(2))));
+    const remainingAmount = Math.max(0, Number((grandTotal - resolvedPaid).toFixed(2)));
+    return {
+      subtotal,
+      discount,
+      taxPercent,
+      taxAmount,
+      grandTotal,
+      paidAmount: resolvedPaid,
+      remainingAmount,
+    };
+  }, [items, manualDiscount, manualTaxPercent, manualPaymentStatus, manualAmountPaid]);
+
   const selectedSnapshot = useMemo(() => {
+    if (projectType === 'manual') {
+      const targetId =
+        editingInvoice?.project_type === 'manual' ? editingInvoice.project_id : 'manual';
+      return {
+        project_type: 'manual' as const,
+        project_id: targetId,
+        primary_name: manualCompanyName.trim(),
+        location: manualAddress.trim() || undefined,
+        mobile_number: manualMobile.trim() || undefined,
+        email: manualEmail.trim() || undefined,
+        due_date: manualDueDate.trim() || undefined,
+        invoice_title: manualInvoiceTitle.trim() || undefined,
+        discount: manualTotals.discount,
+        tax_percent: manualTotals.taxPercent,
+        tax_amount: manualTotals.taxAmount,
+        subtotal: manualTotals.subtotal,
+        grand_total: manualTotals.grandTotal,
+        paid_amount: manualTotals.paidAmount,
+        remaining_amount: manualTotals.remainingAmount,
+        invoice_status: manualPaymentStatus,
+        payment_terms: manualPaymentTerms.trim() || undefined,
+        additional_notes: manualAdditionalNotes.trim() || undefined,
+        payment_date: manualPaymentDate.trim() || undefined,
+      };
+    }
+
     const built = buildProjectSnapshot(
       projectType,
       studentProjects,
       regularProjects,
       maintenanceProjects,
+      metaFolders,
       effectiveSelectedProjectId
     );
     if (built) return built;
@@ -352,8 +470,20 @@ export function MidDataAdminSection({ taskId, resetSignal }: MidDataAdminSection
     studentProjects,
     regularProjects,
     maintenanceProjects,
+    metaFolders,
     effectiveSelectedProjectId,
     editingInvoice,
+    manualCompanyName,
+    manualAddress,
+    manualMobile,
+    manualEmail,
+    manualDueDate,
+    manualInvoiceTitle,
+    manualTotals,
+    manualPaymentStatus,
+    manualPaymentTerms,
+    manualAdditionalNotes,
+    manualPaymentDate,
   ]);
 
   const resetInvoiceEntryForm = () => {
@@ -362,9 +492,23 @@ export function MidDataAdminSection({ taskId, resetSignal }: MidDataAdminSection
     setProjectType('student_project');
     setDescription('');
     setSelectedProjectId('');
-    setItems([{ item_name: '', amount: '' }]);
+    setItems([{ item_name: '', quantity: '1', rate: '', amount: '' }]);
     setPaymentMethod('UPI');
     setPaymentMethodCustom('');
+    setManualCompanyName('');
+    setManualAddress('');
+    setManualMobile('');
+    setManualEmail('');
+    setManualInvoiceNumber('');
+    setManualDueDate('');
+    setManualInvoiceTitle('');
+    setManualDiscount('');
+    setManualTaxPercent('');
+    setManualPaymentTerms('');
+    setManualAdditionalNotes('');
+    setManualPaymentStatus('Paid');
+    setManualAmountPaid('');
+    setManualPaymentDate('');
     setEntryErrors({});
   };
 
@@ -376,9 +520,44 @@ export function MidDataAdminSection({ taskId, resetSignal }: MidDataAdminSection
     setSelectedProjectId(inv.project_id);
     setItems(
       inv.items && inv.items.length > 0
-        ? inv.items.map((it) => ({ item_name: it.item_name, amount: String(it.amount) }))
-        : [{ item_name: inv.item_name || '', amount: String(inv.amount || '') }]
+        ? inv.items.map((it) => ({
+            item_name: it.item_name,
+            quantity: String(it.quantity ?? 1),
+            rate: String(it.rate ?? it.amount ?? ''),
+            amount: String(it.amount),
+          }))
+        : [
+            {
+              item_name: inv.item_name || '',
+              quantity: '1',
+              rate: String(inv.amount || ''),
+              amount: String(inv.amount || ''),
+            },
+          ]
     );
+    if (inv.project_type === 'manual') {
+      const snap = inv.project_snapshot;
+      setManualCompanyName(snap?.primary_name || '');
+      setManualAddress(snap?.location || '');
+      setManualMobile(snap?.mobile_number || '');
+      setManualEmail(snap?.email || '');
+      setManualInvoiceNumber(inv.invoice_number || '');
+      setManualDueDate(snap?.due_date || '');
+      setManualInvoiceTitle(snap?.invoice_title || '');
+      setManualDiscount(snap?.discount ? String(snap.discount) : '');
+      setManualTaxPercent(snap?.tax_percent ? String(snap.tax_percent) : '');
+      setManualPaymentTerms(snap?.payment_terms || '');
+      setManualAdditionalNotes(snap?.additional_notes || '');
+      setManualPaymentStatus(inv.invoice_status || snap?.invoice_status || 'Paid');
+      setManualAmountPaid(
+        inv.paid_amount != null
+          ? String(inv.paid_amount)
+          : snap?.paid_amount != null
+            ? String(snap.paid_amount)
+            : String(inv.amount || '')
+      );
+      setManualPaymentDate(snap?.payment_date || '');
+    }
     setPaymentMethod(inv.payment_method);
     setPaymentMethodCustom(inv.payment_method_custom || '');
     setEntryErrors({});
@@ -388,14 +567,29 @@ export function MidDataAdminSection({ taskId, resetSignal }: MidDataAdminSection
   // Mutations
   const createInvoiceMutation = useMutation({
     mutationFn: async (normalizedItems: MidDataInvoiceItem[]) => {
-      if (!selectedSnapshot || !effectiveSelectedProjectId) {
+      if (projectType !== 'manual' && (!selectedSnapshot || !effectiveSelectedProjectId)) {
         throw new Error('Please select a stored project record.');
       }
+      if (!selectedSnapshot) {
+        throw new Error('Please fill required company details.');
+      }
+      const targetProjectId =
+        projectType === 'manual'
+          ? editingInvoice?.project_type === 'manual'
+            ? editingInvoice.project_id
+            : 'manual'
+          : effectiveSelectedProjectId;
       const payload = {
         invoice_date: entryDate,
+        custom_invoice_number:
+          projectType === 'manual' ? manualInvoiceNumber.trim() : undefined,
         project_type: projectType,
-        project_id: effectiveSelectedProjectId,
+        project_id: targetProjectId,
         maintenance_id: projectType === 'maintenance' ? effectiveSelectedProjectId : null,
+        meta_folder_id: projectType === 'meta' ? effectiveSelectedProjectId : null,
+        paid_amount: projectType === 'manual' ? manualTotals.paidAmount : undefined,
+        invoice_status: projectType === 'manual' ? manualPaymentStatus : undefined,
+        grand_total: projectType === 'manual' ? manualTotals.grandTotal : undefined,
         project_snapshot: selectedSnapshot,
         items: normalizedItems,
         description,
@@ -413,6 +607,9 @@ export function MidDataAdminSection({ taskId, resetSignal }: MidDataAdminSection
     onSuccess: ({ action, record }) => {
       queryClient.invalidateQueries({ queryKey: ['midDataInvoices'] });
       queryClient.invalidateQueries({ queryKey: ['midDataMaintenanceProjects'] });
+      queryClient.invalidateQueries({ queryKey: ['midDataMetaFolders'] });
+      queryClient.invalidateQueries({ queryKey: ['midDataMetaAllEntries'] });
+      queryClient.invalidateQueries({ queryKey: ['midDataMetaEntries'] });
       queryClient.invalidateQueries({ queryKey: ['midFinanceEntries'] });
       toast.success(
         action === 'updated'
@@ -460,6 +657,8 @@ export function MidDataAdminSection({ taskId, resetSignal }: MidDataAdminSection
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['midDataInvoices'] });
       queryClient.invalidateQueries({ queryKey: ['midDataMaintenanceProjects'] });
+      queryClient.invalidateQueries({ queryKey: ['midDataMetaFolders'] });
+      queryClient.invalidateQueries({ queryKey: ['midDataMetaEntries'] });
       queryClient.invalidateQueries({ queryKey: ['midFinanceEntries'] });
       setDeletingInvoice(null);
       toast.success('Invoice deleted');
@@ -470,15 +669,19 @@ export function MidDataAdminSection({ taskId, resetSignal }: MidDataAdminSection
   const handleProjectTypeChange = (nextType: MidDataInvoiceProjectType) => {
     setProjectType(nextType);
     setSelectedProjectId('');
-    setItems((prev) =>
-      prev.map((row, idx) => (idx === 0 ? { ...row, item_name: '' } : row))
-    );
-    setEntryErrors((prev) => ({
-      ...prev,
-      project_type: undefined,
-      project_id: undefined,
-      items: undefined,
-    }));
+    if (nextType === 'manual') {
+      if (!manualInvoiceNumber.trim()) {
+        setManualInvoiceNumber(buildNextInvoiceNumber(savedInvoices, entryDate));
+      }
+      if (!manualPaymentTerms.trim()) {
+        setManualPaymentTerms(activeTemplate.terms_and_conditions || '');
+      }
+    } else {
+      setItems((prev) =>
+        prev.map((row, idx) => (idx === 0 ? { ...row, item_name: '' } : row))
+      );
+    }
+    setEntryErrors({});
   };
 
   const handleSelectProjectChange = (nextId: string) => {
@@ -495,6 +698,14 @@ export function MidDataAdminSection({ taskId, resetSignal }: MidDataAdminSection
       setItems((prev) =>
         prev.map((row, idx) => (idx === 0 ? { ...row, item_name: autoItemName } : row))
       );
+    } else if (projectType === 'meta') {
+      const chosenMeta = metaFolders.find((f) => f.id === nextId);
+      const autoItemName = chosenMeta ? chosenMeta.meta_project || chosenMeta.company_name : '';
+      setItems((prev) =>
+        prev.map((row, idx) =>
+          idx === 0 && !row.item_name.trim() ? { ...row, item_name: autoItemName } : row
+        )
+      );
     }
   };
 
@@ -502,27 +713,106 @@ export function MidDataAdminSection({ taskId, resetSignal }: MidDataAdminSection
     const nextErrors: EntryFormErrors = {};
     if (!entryDate) nextErrors.date = 'Date is required.';
     if (!projectType) nextErrors.project_type = 'Project Type is required.';
-    if (!effectiveSelectedProjectId || !selectedSnapshot) {
-      nextErrors.project_id = `Please select a stored ${
-        projectType === 'student_project'
-          ? 'Student Project'
-          : projectType === 'maintenance'
-            ? 'Maintenance Project'
-            : 'Project'
-      }.`;
-    }
 
-    const itemErrors: EntryItemError[] = items.map((row) => {
-      const err: EntryItemError = {};
-      if (!row.item_name.trim()) err.item_name = 'Item Name is required.';
-      const parsedAmt = parseFloat(row.amount);
-      if (!row.amount.trim() || Number.isNaN(parsedAmt) || parsedAmt <= 0) {
-        err.amount = 'Please enter a valid positive amount.';
+    if (projectType === 'manual') {
+      if (!manualCompanyName.trim()) {
+        nextErrors.manual_company_name = 'Company Name is required.';
       }
-      return err;
-    });
-    if (itemErrors.some((err) => err.item_name || err.amount)) {
-      nextErrors.items = itemErrors;
+      if (manualMobile.trim()) {
+        const digits = manualMobile.replace(/\D/g, '');
+        if (digits.length < 10 || digits.length > 15) {
+          nextErrors.manual_mobile = 'Enter a valid 10–15 digit mobile number.';
+        }
+      }
+      if (manualEmail.trim() && !isValidEmail(manualEmail)) {
+        nextErrors.manual_email = 'Please enter a valid email address.';
+      }
+      const trimmedInvNo = manualInvoiceNumber.trim();
+      if (!trimmedInvNo) {
+        nextErrors.manual_invoice_number = 'Invoice Number is required.';
+      } else {
+        const dup = savedInvoices.find(
+          (inv) =>
+            inv.id !== editingInvoice?.id &&
+            inv.invoice_number.trim().toLowerCase() === trimmedInvNo.toLowerCase()
+        );
+        if (dup) {
+          nextErrors.manual_invoice_number = `Invoice Number "${trimmedInvNo}" is already used.`;
+        }
+      }
+      if (manualDueDate && entryDate && manualDueDate < entryDate) {
+        nextErrors.manual_due_date = 'Due Date cannot be before Invoice Date.';
+      }
+      if (manualDiscount.trim()) {
+        const disc = parseFloat(manualDiscount);
+        if (Number.isNaN(disc) || disc < 0 || disc > manualTotals.subtotal) {
+          nextErrors.manual_discount = 'Discount must be between 0 and Subtotal.';
+        }
+      }
+      if (manualTaxPercent.trim()) {
+        const tax = parseFloat(manualTaxPercent);
+        if (Number.isNaN(tax) || tax < 0 || tax > 100) {
+          nextErrors.manual_tax_percent = 'Tax / GST (%) must be between 0 and 100.';
+        }
+      }
+      if (manualPaymentStatus === 'Partial') {
+        const paid = parseFloat(manualAmountPaid);
+        if (!manualAmountPaid.trim() || Number.isNaN(paid) || paid < 0 || paid > manualTotals.grandTotal) {
+          nextErrors.manual_amount_paid = 'Amount Paid must be between 0 and Grand Total.';
+        }
+      }
+
+      const itemErrors: EntryItemError[] = items.map((row) => {
+        const err: EntryItemError = {};
+        if (!row.item_name.trim()) err.item_name = 'Description is required.';
+        const parsedQty = parseFloat(row.quantity);
+        if (!row.quantity.trim() || Number.isNaN(parsedQty) || parsedQty <= 0) {
+          err.quantity = 'Qty > 0';
+        }
+        const parsedRate = parseFloat(row.rate);
+        if (!row.rate.trim() || Number.isNaN(parsedRate) || parsedRate < 0) {
+          err.rate = 'Valid rate required';
+        }
+        const parsedAmt = parseFloat(row.amount);
+        if (!row.amount.trim() || Number.isNaN(parsedAmt) || parsedAmt <= 0) {
+          err.amount = 'Amount > 0';
+        }
+        return err;
+      });
+      if (itemErrors.some((err) => err.item_name || err.quantity || err.rate || err.amount)) {
+        nextErrors.items = itemErrors;
+      }
+    } else {
+      if (!effectiveSelectedProjectId || !selectedSnapshot) {
+        nextErrors.project_id = `Please select a stored ${
+          projectType === 'student_project'
+            ? 'Student Project'
+            : projectType === 'maintenance'
+              ? 'Maintenance Project'
+              : projectType === 'meta'
+                ? 'Meta Folder'
+                : 'Project'
+        }.`;
+      }
+
+      const itemErrors: EntryItemError[] = items.map((row) => {
+        const err: EntryItemError = {};
+        if (!row.item_name.trim()) err.item_name = 'Item Name is required.';
+        if (projectType === 'meta' && row.rate.trim()) {
+          const parsedRate = parseFloat(row.rate);
+          if (Number.isNaN(parsedRate) || parsedRate < 0) {
+            err.rate = 'Valid rate';
+          }
+        }
+        const parsedAmt = parseFloat(row.amount);
+        if (!row.amount.trim() || Number.isNaN(parsedAmt) || parsedAmt <= 0) {
+          err.amount = 'Please enter a valid positive amount.';
+        }
+        return err;
+      });
+      if (itemErrors.some((err) => err.item_name || err.rate || err.amount)) {
+        nextErrors.items = itemErrors;
+      }
     }
 
     if (!paymentMethod) nextErrors.payment_method = 'Payment Method is required.';
@@ -537,6 +827,21 @@ export function MidDataAdminSection({ taskId, resetSignal }: MidDataAdminSection
     }
 
     setEntryErrors({});
+    if (projectType === 'manual') {
+      return items.map((row) => ({
+        item_name: row.item_name.trim(),
+        quantity: parseFloat(row.quantity) || 1,
+        rate: row.rate.trim() ? parseFloat(row.rate) : parseFloat(row.amount),
+        amount: parseFloat(row.amount),
+      }));
+    }
+    if (projectType === 'meta') {
+      return items.map((row) => ({
+        item_name: row.item_name.trim(),
+        rate: row.rate.trim() ? parseFloat(row.rate) : parseFloat(row.amount),
+        amount: parseFloat(row.amount),
+      }));
+    }
     return items.map((row) => ({
       item_name: row.item_name.trim(),
       amount: parseFloat(row.amount),
@@ -561,13 +866,21 @@ export function MidDataAdminSection({ taskId, resetSignal }: MidDataAdminSection
     const normalizedItems = validateEntryForm();
     if (!normalizedItems || !selectedSnapshot) return;
 
-    const totalAmount = normalizedItems.reduce((sum, item) => sum + item.amount, 0);
+    const previewTotal =
+      projectType === 'manual'
+        ? manualTotals.grandTotal
+        : normalizedItems.reduce((sum, item) => sum + item.amount, 0);
     setPreviewInvoiceData({
-      invoice_number: editingInvoice ? editingInvoice.invoice_number : 'PREVIEW',
+      invoice_number:
+        projectType === 'manual'
+          ? manualInvoiceNumber.trim() || 'PREVIEW'
+          : editingInvoice
+            ? editingInvoice.invoice_number
+            : 'PREVIEW',
       invoice_date: entryDate,
       items: normalizedItems,
       item_name: normalizedItems[0]?.item_name,
-      amount: totalAmount,
+      amount: previewTotal,
       payment_method: paymentMethod,
       payment_method_custom: paymentMethod === 'Other' ? paymentMethodCustom.trim() : undefined,
       project_snapshot: selectedSnapshot,
@@ -704,13 +1017,17 @@ export function MidDataAdminSection({ taskId, resetSignal }: MidDataAdminSection
       ? studentProjects
       : projectType === 'maintenance'
         ? maintenanceProjects
-        : activeRegularProjects;
+        : projectType === 'meta'
+          ? metaFolders
+          : activeRegularProjects;
   const loadingCurrentProjects =
     projectType === 'student_project'
       ? loadingStudentProjects
       : projectType === 'maintenance'
         ? loadingMaintenanceProjects
-        : loadingProjects;
+        : projectType === 'meta'
+          ? loadingMetaFolders
+          : loadingProjects;
 
   return (
     <div className="w-full min-w-0 space-y-4">
@@ -831,7 +1148,7 @@ export function MidDataAdminSection({ taskId, resetSignal }: MidDataAdminSection
                 <span className="mb-1 block text-[#BDBDBD] font-medium">
                   2. Project Type *
                 </span>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:max-w-2xl">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 sm:max-w-4xl">
                   <button
                     type="button"
                     onClick={() => handleProjectTypeChange('student_project')}
@@ -873,13 +1190,41 @@ export function MidDataAdminSection({ taskId, resetSignal }: MidDataAdminSection
                     <Layers className="h-4 w-4 shrink-0" />
                     <span>Maintenance</span>
                   </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleProjectTypeChange('meta')}
+                    className={cn(
+                      'flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition-colors cursor-pointer text-left border',
+                      projectType === 'meta'
+                        ? 'bg-[#00E5F0]/15 border-[#00E5F0] text-[#00E5F0]'
+                        : 'bg-black border-[#252525] text-[#BDBDBD] hover:text-white'
+                    )}
+                  >
+                    <Megaphone className="h-4 w-4 shrink-0" />
+                    <span>Meta</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleProjectTypeChange('manual')}
+                    className={cn(
+                      'flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition-colors cursor-pointer text-left border',
+                      projectType === 'manual'
+                        ? 'bg-[#00E5F0]/15 border-[#00E5F0] text-[#00E5F0]'
+                        : 'bg-black border-[#252525] text-[#BDBDBD] hover:text-white'
+                    )}
+                  >
+                    <FileEdit className="h-4 w-4 shrink-0" />
+                    <span>Manual</span>
+                  </button>
                 </div>
                 {entryErrors.project_type && (
                   <p className="mt-1 text-[11px] text-red-400">{entryErrors.project_type}</p>
                 )}
               </div>
 
-              {/* Description (3rd row — internal MID DATA -> Finance storage only) */}
+              {/* Description (internal MID DATA -> Finance storage only) */}
               <div>
                 <label
                   htmlFor="mid-data-invoice-description"
@@ -892,7 +1237,7 @@ export function MidDataAdminSection({ taskId, resetSignal }: MidDataAdminSection
                 </label>
                 <textarea
                   id="mid-data-invoice-description"
-                  rows={3}
+                  rows={2}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="Enter purpose or details of the invoice (stored in MID DATA Finance only)"
@@ -900,226 +1245,901 @@ export function MidDataAdminSection({ taskId, resetSignal }: MidDataAdminSection
                 />
               </div>
 
-              {/* 3. Select Stored Project */}
-              <div>
-                <label
-                  htmlFor="mid-data-stored-project"
-                  className="mb-1 block text-[#BDBDBD] font-medium"
-                >
-                  3. Select Stored{' '}
-                  {projectType === 'student_project'
-                    ? 'Student Project'
-                    : projectType === 'maintenance'
-                      ? 'Maintenance Project'
-                      : 'Project'}{' '}
-                  *
-                </label>
-                {loadingCurrentProjects ? (
-                  <div className="flex items-center gap-2 text-xs text-[#BDBDBD] py-1.5">
-                    <Loader2 className="h-4 w-4 animate-spin text-[#00E5F0]" />
-                    <span>Loading stored records...</span>
-                  </div>
-                ) : (
-                  <select
-                    id="mid-data-stored-project"
-                    value={effectiveSelectedProjectId}
-                    onChange={(e) => handleSelectProjectChange(e.target.value)}
-                    className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs font-medium text-white focus:border-[#00E5F0] focus:outline-none"
-                  >
-                    <option value="">
-                      {currentProjectList.length === 0
-                        ? projectType === 'student_project'
-                          ? 'No saved Student Project records found'
-                          : projectType === 'maintenance'
-                            ? 'No saved Maintenance records found'
-                            : regularProjects.length === 0
-                              ? 'No saved Project records found'
-                              : 'No active Project records found'
-                        : `Select a ${
-                            projectType === 'student_project'
-                              ? 'Student Project'
-                              : projectType === 'maintenance'
-                                ? 'Maintenance Project'
-                                : 'Project'
-                          }...`}
-                    </option>
-                    {projectType === 'student_project'
-                      ? studentProjects.map((sp) => (
-                          <option key={sp.id} value={sp.id}>
-                            {sp.student_name} — {sp.project_title} ({sp.college_name} · {formatInr(sp.budget)})
-                          </option>
-                        ))
-                      : projectType === 'maintenance'
-                        ? maintenanceProjects.map((mnt) => (
-                            <option key={mnt.id} value={mnt.id}>
-                              {mnt.company_name} ({mnt.maintenance_code} · {mnt.start_date} to {mnt.end_date})
-                            </option>
-                          ))
-                        : activeRegularProjects.map((proj) => (
-                            <option key={proj.id} value={proj.id}>
-                              {proj.company_name} — {proj.project_name} ({formatInr(proj.total_amount)})
-                            </option>
-                          ))}
-                  </select>
-                )}
-                {entryErrors.project_id && (
-                  <p className="mt-1 text-[11px] text-red-400">{entryErrors.project_id}</p>
-                )}
-
-                {selectedSnapshot && (
-                  <div className="mt-2 rounded-lg bg-black border border-[#252525] p-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#BDBDBD]">
-                    <div>
-                      <span className="font-semibold text-white">
-                        {selectedSnapshot.primary_name}
-                      </span>
-                      {selectedSnapshot.project_type !== 'maintenance' &&
-                        selectedSnapshot.secondary_name && (
-                          <span> &middot; {selectedSnapshot.secondary_name}</span>
-                        )}
-                      {selectedSnapshot.project_type === 'maintenance' &&
-                        selectedSnapshot.location && (
-                          <span> &middot; {selectedSnapshot.location}</span>
-                        )}
-                      {selectedSnapshot.college_name && (
-                        <span> &middot; {selectedSnapshot.college_name}</span>
-                      )}
-                    </div>
-                    {selectedSnapshot.mobile_number && (
-                      <span className="font-medium text-emerald-400">{selectedSnapshot.mobile_number}</span>
-                    )}
-                  </div>
-                )}
-              </div>
-
-              {/* 4. Item Name & 5. Amount */}
-              <div className="space-y-2.5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-[#BDBDBD] font-medium">
-                    4. Item Name &amp; 5. Amount (₹) *
-                  </span>
-                  <div className="flex items-center gap-3">
-                    {items.length > 1 && (
-                      <span className="text-[11px] font-semibold text-[#00E5F0]">
-                        Total:{' '}
-                        {formatInr(
-                          items.reduce((sum, row) => sum + (parseFloat(row.amount) || 0), 0)
-                        )}
-                      </span>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setItems((prev) => [...prev, { item_name: '', amount: '' }])
-                      }
-                      className="flex items-center gap-1 rounded-lg bg-black border border-[#00E5F0] text-[#00E5F0] hover:bg-[#00E5F0]/10 px-2.5 py-1 text-[11px] font-medium cursor-pointer transition-colors"
-                    >
-                      <Plus className="h-3.5 w-3.5" />
-                      <span>Add Item</span>
-                    </button>
-                  </div>
-                </div>
-
-                {items.map((row, idx) => {
-                  const rowError = entryErrors.items?.[idx];
-                  return (
-                    <div
-                      key={idx}
-                      className="grid grid-cols-1 sm:grid-cols-[1fr_180px_auto] gap-2.5 items-start"
-                    >
+              {projectType === 'manual' ? (
+                <div className="space-y-4">
+                  {/* A. COMPANY / CLIENT INFORMATION */}
+                  <div className="rounded-xl bg-black/50 border border-[#252525] p-3.5 space-y-3">
+                    <h3 className="text-xs font-semibold uppercase tracking-wider text-[#00E5F0]">
+                      A. Company / Client Information
+                    </h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                       <div>
                         <label
-                          htmlFor={`mid-data-invoice-item-${idx}`}
+                          htmlFor="manual-company-name"
                           className="mb-1 block text-[#BDBDBD] font-medium"
                         >
-                          {items.length > 1 ? `Item ${idx + 1} Name *` : '4. Item Name *'}
+                          Company Name *
                         </label>
                         <input
-                          id={`mid-data-invoice-item-${idx}`}
+                          id="manual-company-name"
                           type="text"
-                          value={row.item_name}
+                          value={manualCompanyName}
                           onChange={(e) => {
-                            const nextVal = e.target.value;
-                            setItems((prev) =>
-                              prev.map((item, i) =>
-                                i === idx ? { ...item, item_name: nextVal } : item
-                              )
-                            );
-                            setEntryErrors((prev) => {
-                              if (!prev.items) return prev;
-                              const nextItemErrs = prev.items.map((err, i) =>
-                                i === idx ? { ...err, item_name: undefined } : err
-                              );
-                              return { ...prev, items: nextItemErrs };
-                            });
+                            setManualCompanyName(e.target.value);
+                            setEntryErrors((prev) => ({
+                              ...prev,
+                              manual_company_name: undefined,
+                            }));
                           }}
-                          placeholder="e.g. Website Development Services"
+                          placeholder="Enter company or client name"
                           className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs text-white placeholder:text-[#BDBDBD] focus:border-[#00E5F0] focus:outline-none"
                         />
-                        {rowError?.item_name && (
+                        {entryErrors.manual_company_name && (
                           <p className="mt-1 text-[11px] text-red-400">
-                            {rowError.item_name}
+                            {entryErrors.manual_company_name}
                           </p>
                         )}
                       </div>
 
                       <div>
                         <label
-                          htmlFor={`mid-data-invoice-amount-${idx}`}
+                          htmlFor="manual-mobile-number"
                           className="mb-1 block text-[#BDBDBD] font-medium"
                         >
-                          {items.length > 1 ? `Amount (₹) *` : '5. Amount (₹) *'}
+                          Mobile Number
                         </label>
                         <input
-                          id={`mid-data-invoice-amount-${idx}`}
-                          type="number"
-                          step="0.01"
-                          min="0.01"
-                          value={row.amount}
+                          id="manual-mobile-number"
+                          type="tel"
+                          value={manualMobile}
                           onChange={(e) => {
-                            const nextVal = e.target.value;
-                            setItems((prev) =>
-                              prev.map((item, i) =>
-                                i === idx ? { ...item, amount: nextVal } : item
-                              )
-                            );
-                            setEntryErrors((prev) => {
-                              if (!prev.items) return prev;
-                              const nextItemErrs = prev.items.map((err, i) =>
-                                i === idx ? { ...err, amount: undefined } : err
-                              );
-                              return { ...prev, items: nextItemErrs };
-                            });
+                            setManualMobile(e.target.value);
+                            setEntryErrors((prev) => ({ ...prev, manual_mobile: undefined }));
                           }}
-                          placeholder="0.00"
-                          className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs font-semibold text-white placeholder:text-[#BDBDBD] focus:border-[#00E5F0] focus:outline-none"
+                          placeholder="e.g. +91 9876543210"
+                          className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs text-white placeholder:text-[#BDBDBD] focus:border-[#00E5F0] focus:outline-none"
                         />
-                        {rowError?.amount && (
+                        {entryErrors.manual_mobile && (
                           <p className="mt-1 text-[11px] text-red-400">
-                            {rowError.amount}
+                            {entryErrors.manual_mobile}
                           </p>
                         )}
                       </div>
 
-                      {items.length > 1 && (
-                        <div className="sm:pt-5">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setItems((prev) => prev.filter((_, i) => i !== idx));
-                              setEntryErrors((prev) => ({ ...prev, items: undefined }));
-                            }}
-                            aria-label={`Remove item ${idx + 1}`}
-                            className="rounded-lg bg-black border border-[#252525] p-2 text-red-400 hover:border-red-500/40 cursor-pointer"
-                            title="Remove item"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
-                      )}
+                      <div>
+                        <label
+                          htmlFor="manual-email"
+                          className="mb-1 block text-[#BDBDBD] font-medium"
+                        >
+                          Email Address
+                        </label>
+                        <input
+                          id="manual-email"
+                          type="email"
+                          value={manualEmail}
+                          onChange={(e) => {
+                            setManualEmail(e.target.value);
+                            setEntryErrors((prev) => ({ ...prev, manual_email: undefined }));
+                          }}
+                          placeholder="client@company.com"
+                          className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs text-white placeholder:text-[#BDBDBD] focus:border-[#00E5F0] focus:outline-none"
+                        />
+                        {entryErrors.manual_email && (
+                          <p className="mt-1 text-[11px] text-red-400">
+                            {entryErrors.manual_email}
+                          </p>
+                        )}
+                      </div>
                     </div>
-                  );
-                })}
-              </div>
+
+                    <div>
+                      <label
+                        htmlFor="manual-address"
+                        className="mb-1 block text-[#BDBDBD] font-medium"
+                      >
+                        Address
+                      </label>
+                      <textarea
+                        id="manual-address"
+                        rows={2}
+                        value={manualAddress}
+                        onChange={(e) => setManualAddress(e.target.value)}
+                        placeholder="Enter client billing address"
+                        className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs text-white placeholder:text-[#BDBDBD] focus:border-[#00E5F0] focus:outline-none resize-y"
+                      />
+                    </div>
+                  </div>
+
+                  {/* B. INVOICE INFORMATION */}
+                  <div className="rounded-xl bg-black/50 border border-[#252525] p-3.5 space-y-3">
+                    <h3 className="text-xs font-semibold uppercase tracking-wider text-[#00E5F0]">
+                      B. Invoice Information
+                    </h3>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div>
+                        <label
+                          htmlFor="manual-invoice-number"
+                          className="mb-1 block text-[#BDBDBD] font-medium"
+                        >
+                          Invoice Number *
+                        </label>
+                        <input
+                          id="manual-invoice-number"
+                          type="text"
+                          value={manualInvoiceNumber}
+                          onChange={(e) => {
+                            setManualInvoiceNumber(e.target.value);
+                            setEntryErrors((prev) => ({
+                              ...prev,
+                              manual_invoice_number: undefined,
+                            }));
+                          }}
+                          placeholder="e.g. MID-INV-2026-001"
+                          className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs font-mono text-white placeholder:text-[#BDBDBD] focus:border-[#00E5F0] focus:outline-none"
+                        />
+                        {entryErrors.manual_invoice_number && (
+                          <p className="mt-1 text-[11px] text-red-400">
+                            {entryErrors.manual_invoice_number}
+                          </p>
+                        )}
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="manual-due-date"
+                          className="mb-1 block text-[#BDBDBD] font-medium"
+                        >
+                          Due Date
+                        </label>
+                        <input
+                          id="manual-due-date"
+                          type="date"
+                          min={entryDate || undefined}
+                          value={manualDueDate}
+                          onChange={(e) => {
+                            setManualDueDate(e.target.value);
+                            setEntryErrors((prev) => ({ ...prev, manual_due_date: undefined }));
+                          }}
+                          className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs text-white focus:border-[#00E5F0] focus:outline-none"
+                        />
+                        {entryErrors.manual_due_date && (
+                          <p className="mt-1 text-[11px] text-red-400">
+                            {entryErrors.manual_due_date}
+                          </p>
+                        )}
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="manual-invoice-title"
+                          className="mb-1 block text-[#BDBDBD] font-medium"
+                        >
+                          Invoice Title / Description
+                        </label>
+                        <input
+                          id="manual-invoice-title"
+                          type="text"
+                          value={manualInvoiceTitle}
+                          onChange={(e) => setManualInvoiceTitle(e.target.value)}
+                          placeholder="e.g. Annual Maintenance Retainer"
+                          className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs text-white placeholder:text-[#BDBDBD] focus:border-[#00E5F0] focus:outline-none"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Service / Item Rows with Quantity, Rate & Amount */}
+                    <div className="space-y-2.5 pt-1">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-[#BDBDBD] font-medium">
+                          Service / Item Rows *
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setItems((prev) => [
+                              ...prev,
+                              { item_name: '', quantity: '1', rate: '', amount: '' },
+                            ])
+                          }
+                          className="flex items-center gap-1 rounded-lg bg-black border border-[#00E5F0] text-[#00E5F0] hover:bg-[#00E5F0]/10 px-2.5 py-1 text-[11px] font-medium cursor-pointer transition-colors"
+                        >
+                          <Plus className="h-3.5 w-3.5" />
+                          <span>Add Item</span>
+                        </button>
+                      </div>
+
+                      {items.map((row, idx) => {
+                        const rowError = entryErrors.items?.[idx];
+                        return (
+                          <div
+                            key={idx}
+                            className="grid grid-cols-1 sm:grid-cols-[1fr_90px_130px_140px_auto] gap-2 items-start"
+                          >
+                            <div>
+                              <label
+                                htmlFor={`manual-item-desc-${idx}`}
+                                className="mb-1 block text-[11px] text-[#BDBDBD]"
+                              >
+                                Service / Item Description *
+                              </label>
+                              <input
+                                id={`manual-item-desc-${idx}`}
+                                type="text"
+                                value={row.item_name}
+                                onChange={(e) => {
+                                  const nextVal = e.target.value;
+                                  setItems((prev) =>
+                                    prev.map((item, i) =>
+                                      i === idx ? { ...item, item_name: nextVal } : item
+                                    )
+                                  );
+                                }}
+                                placeholder="e.g. Web Design Services"
+                                className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs text-white placeholder:text-[#BDBDBD] focus:border-[#00E5F0] focus:outline-none"
+                              />
+                              {rowError?.item_name && (
+                                <p className="mt-1 text-[11px] text-red-400">
+                                  {rowError.item_name}
+                                </p>
+                              )}
+                            </div>
+
+                            <div>
+                              <label
+                                htmlFor={`manual-item-qty-${idx}`}
+                                className="mb-1 block text-[11px] text-[#BDBDBD]"
+                              >
+                                Quantity *
+                              </label>
+                              <input
+                                id={`manual-item-qty-${idx}`}
+                                type="number"
+                                step="any"
+                                min="0.01"
+                                value={row.quantity}
+                                onChange={(e) => {
+                                  const nextQty = e.target.value;
+                                  setItems((prev) =>
+                                    prev.map((item, i) => {
+                                      if (i !== idx) return item;
+                                      const q = parseFloat(nextQty);
+                                      const r = parseFloat(item.rate);
+                                      const calcAmt =
+                                        !Number.isNaN(q) && q > 0 && !Number.isNaN(r) && r >= 0
+                                          ? (q * r).toFixed(2)
+                                          : item.amount;
+                                      return { ...item, quantity: nextQty, amount: calcAmt };
+                                    })
+                                  );
+                                }}
+                                className="w-full rounded-lg bg-black border border-[#252525] px-2.5 py-2 text-xs text-white focus:border-[#00E5F0] focus:outline-none"
+                              />
+                              {rowError?.quantity && (
+                                <p className="mt-1 text-[11px] text-red-400">
+                                  {rowError.quantity}
+                                </p>
+                              )}
+                            </div>
+
+                            <div>
+                              <label
+                                htmlFor={`manual-item-rate-${idx}`}
+                                className="mb-1 block text-[11px] text-[#BDBDBD]"
+                              >
+                                Rate (₹) *
+                              </label>
+                              <input
+                                id={`manual-item-rate-${idx}`}
+                                type="number"
+                                step="0.01"
+                                min="0"
+                                value={row.rate}
+                                onChange={(e) => {
+                                  const nextRate = e.target.value;
+                                  setItems((prev) =>
+                                    prev.map((item, i) => {
+                                      if (i !== idx) return item;
+                                      const q = parseFloat(item.quantity);
+                                      const r = parseFloat(nextRate);
+                                      const calcAmt =
+                                        !Number.isNaN(q) && q > 0 && !Number.isNaN(r) && r >= 0
+                                          ? (q * r).toFixed(2)
+                                          : item.amount;
+                                      return { ...item, rate: nextRate, amount: calcAmt };
+                                    })
+                                  );
+                                }}
+                                placeholder="0.00"
+                                className="w-full rounded-lg bg-black border border-[#252525] px-2.5 py-2 text-xs text-white focus:border-[#00E5F0] focus:outline-none"
+                              />
+                              {rowError?.rate && (
+                                <p className="mt-1 text-[11px] text-red-400">{rowError.rate}</p>
+                              )}
+                            </div>
+
+                            <div>
+                              <label
+                                htmlFor={`manual-item-amount-${idx}`}
+                                className="mb-1 block text-[11px] text-[#BDBDBD]"
+                              >
+                                Amount (₹) *
+                              </label>
+                              <input
+                                id={`manual-item-amount-${idx}`}
+                                type="number"
+                                step="0.01"
+                                min="0.01"
+                                value={row.amount}
+                                onChange={(e) => {
+                                  const nextAmt = e.target.value;
+                                  setItems((prev) =>
+                                    prev.map((item, i) =>
+                                      i === idx ? { ...item, amount: nextAmt } : item
+                                    )
+                                  );
+                                }}
+                                placeholder="0.00"
+                                className="w-full rounded-lg bg-black border border-[#252525] px-2.5 py-2 text-xs font-semibold text-white focus:border-[#00E5F0] focus:outline-none"
+                              />
+                              {rowError?.amount && (
+                                <p className="mt-1 text-[11px] text-red-400">{rowError.amount}</p>
+                              )}
+                            </div>
+
+                            {items.length > 1 && (
+                              <div className="sm:pt-5">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setItems((prev) => prev.filter((_, i) => i !== idx));
+                                    setEntryErrors((prev) => ({ ...prev, items: undefined }));
+                                  }}
+                                  aria-label={`Remove item ${idx + 1}`}
+                                  className="rounded-lg bg-black border border-[#252525] p-2 text-red-400 hover:border-red-500/40 cursor-pointer"
+                                  title="Remove item"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {/* Discount, Tax/GST, Subtotal & Grand Total */}
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
+                      <div className="rounded-lg bg-black border border-[#252525] px-3 py-2">
+                        <span className="block text-[10px] uppercase tracking-wider text-[#BDBDBD]">
+                          Subtotal
+                        </span>
+                        <span className="mt-0.5 block text-sm font-semibold text-white tabular-nums">
+                          {formatInr(manualTotals.subtotal)}
+                        </span>
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="manual-discount"
+                          className="mb-1 block text-[#BDBDBD] font-medium"
+                        >
+                          Discount (₹)
+                        </label>
+                        <input
+                          id="manual-discount"
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          value={manualDiscount}
+                          onChange={(e) => {
+                            setManualDiscount(e.target.value);
+                            setEntryErrors((prev) => ({ ...prev, manual_discount: undefined }));
+                          }}
+                          placeholder="0.00"
+                          className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs text-white focus:border-[#00E5F0] focus:outline-none"
+                        />
+                        {entryErrors.manual_discount && (
+                          <p className="mt-1 text-[11px] text-red-400">
+                            {entryErrors.manual_discount}
+                          </p>
+                        )}
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="manual-tax-percent"
+                          className="mb-1 block text-[#BDBDBD] font-medium"
+                        >
+                          Tax / GST (%)
+                        </label>
+                        <input
+                          id="manual-tax-percent"
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          max="100"
+                          value={manualTaxPercent}
+                          onChange={(e) => {
+                            setManualTaxPercent(e.target.value);
+                            setEntryErrors((prev) => ({
+                              ...prev,
+                              manual_tax_percent: undefined,
+                            }));
+                          }}
+                          placeholder="0"
+                          className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs text-white focus:border-[#00E5F0] focus:outline-none"
+                        />
+                        {manualTotals.taxAmount > 0 && (
+                          <span className="mt-0.5 block text-[10px] text-[#BDBDBD]">
+                            Tax: {formatInr(manualTotals.taxAmount)}
+                          </span>
+                        )}
+                        {entryErrors.manual_tax_percent && (
+                          <p className="mt-1 text-[11px] text-red-400">
+                            {entryErrors.manual_tax_percent}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="rounded-lg bg-black border border-[#00E5F0]/40 px-3 py-2">
+                        <span className="block text-[10px] uppercase tracking-wider text-[#BDBDBD]">
+                          Grand Total
+                        </span>
+                        <span className="mt-0.5 block text-sm font-semibold text-[#00E5F0] tabular-nums">
+                          {formatInr(manualTotals.grandTotal)}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label
+                          htmlFor="manual-payment-terms"
+                          className="mb-1 block text-[#BDBDBD] font-medium"
+                        >
+                          Payment Terms
+                        </label>
+                        <textarea
+                          id="manual-payment-terms"
+                          rows={2}
+                          value={manualPaymentTerms}
+                          onChange={(e) => setManualPaymentTerms(e.target.value)}
+                          placeholder="Payment terms (optional)"
+                          className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs text-white placeholder:text-[#BDBDBD] focus:border-[#00E5F0] focus:outline-none resize-y"
+                        />
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="manual-additional-notes"
+                          className="mb-1 block text-[#BDBDBD] font-medium"
+                        >
+                          Additional Notes
+                        </label>
+                        <textarea
+                          id="manual-additional-notes"
+                          rows={2}
+                          value={manualAdditionalNotes}
+                          onChange={(e) => setManualAdditionalNotes(e.target.value)}
+                          placeholder="Any additional notes shown on invoice (optional)"
+                          className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs text-white placeholder:text-[#BDBDBD] focus:border-[#00E5F0] focus:outline-none resize-y"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* C. PAYMENT INFORMATION */}
+                  <div className="rounded-xl bg-black/50 border border-[#252525] p-3.5 space-y-3">
+                    <h3 className="text-xs font-semibold uppercase tracking-wider text-[#00E5F0]">
+                      C. Payment Information
+                    </h3>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                      <div>
+                        <label
+                          htmlFor="manual-payment-status"
+                          className="mb-1 block text-[#BDBDBD] font-medium"
+                        >
+                          Payment Status *
+                        </label>
+                        <select
+                          id="manual-payment-status"
+                          value={manualPaymentStatus}
+                          onChange={(e) => {
+                            const nextStatus = e.target.value as MidDataInvoiceStatus;
+                            setManualPaymentStatus(nextStatus);
+                            if (nextStatus === 'Paid') {
+                              setManualAmountPaid(String(manualTotals.grandTotal));
+                            } else if (nextStatus === 'Unpaid') {
+                              setManualAmountPaid('0');
+                            }
+                            setEntryErrors((prev) => ({ ...prev, manual_amount_paid: undefined }));
+                          }}
+                          className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs font-medium text-white focus:border-[#00E5F0] focus:outline-none"
+                        >
+                          <option value="Paid">Paid</option>
+                          <option value="Partial">Partial</option>
+                          <option value="Unpaid">Unpaid</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="manual-amount-paid"
+                          className="mb-1 block text-[#BDBDBD] font-medium"
+                        >
+                          Amount Paid (₹)
+                        </label>
+                        <input
+                          id="manual-amount-paid"
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          disabled={manualPaymentStatus !== 'Partial'}
+                          value={
+                            manualPaymentStatus === 'Paid'
+                              ? String(manualTotals.grandTotal)
+                              : manualPaymentStatus === 'Unpaid'
+                                ? '0'
+                                : manualAmountPaid
+                          }
+                          onChange={(e) => {
+                            setManualAmountPaid(e.target.value);
+                            setEntryErrors((prev) => ({ ...prev, manual_amount_paid: undefined }));
+                          }}
+                          placeholder="0.00"
+                          className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs font-semibold text-white focus:border-[#00E5F0] focus:outline-none disabled:opacity-60"
+                        />
+                        {entryErrors.manual_amount_paid && (
+                          <p className="mt-1 text-[11px] text-red-400">
+                            {entryErrors.manual_amount_paid}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="rounded-lg bg-black border border-[#252525] px-3 py-2">
+                        <span className="block text-[10px] uppercase tracking-wider text-[#BDBDBD]">
+                          Remaining Amount
+                        </span>
+                        <span className="mt-0.5 block text-sm font-semibold text-amber-300 tabular-nums">
+                          {formatInr(manualTotals.remainingAmount)}
+                        </span>
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="manual-payment-date"
+                          className="mb-1 block text-[#BDBDBD] font-medium"
+                        >
+                          Payment Date
+                        </label>
+                        <input
+                          id="manual-payment-date"
+                          type="date"
+                          value={manualPaymentDate}
+                          onChange={(e) => setManualPaymentDate(e.target.value)}
+                          className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs text-white focus:border-[#00E5F0] focus:outline-none"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  {/* 3. Select Stored Project / Meta Folder */}
+                  <div>
+                    <label
+                      htmlFor="mid-data-stored-project"
+                      className="mb-1 block text-[#BDBDBD] font-medium"
+                    >
+                      3. Select Stored{' '}
+                      {projectType === 'student_project'
+                        ? 'Student Project'
+                        : projectType === 'maintenance'
+                          ? 'Maintenance Project'
+                          : projectType === 'meta'
+                            ? 'Meta Folder'
+                            : 'Project'}{' '}
+                      *
+                    </label>
+                    {loadingCurrentProjects ? (
+                      <div className="flex items-center gap-2 text-xs text-[#BDBDBD] py-1.5">
+                        <Loader2 className="h-4 w-4 animate-spin text-[#00E5F0]" />
+                        <span>Loading stored records...</span>
+                      </div>
+                    ) : (
+                      <select
+                        id="mid-data-stored-project"
+                        value={effectiveSelectedProjectId}
+                        onChange={(e) => handleSelectProjectChange(e.target.value)}
+                        className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs font-medium text-white focus:border-[#00E5F0] focus:outline-none"
+                      >
+                        <option value="">
+                          {currentProjectList.length === 0
+                            ? projectType === 'student_project'
+                              ? 'No saved Student Project records found'
+                              : projectType === 'maintenance'
+                                ? 'No saved Maintenance records found'
+                                : projectType === 'meta'
+                                  ? 'No saved Meta Folders found'
+                                  : regularProjects.length === 0
+                                    ? 'No saved Project records found'
+                                    : 'No active Project records found'
+                            : `Select a ${
+                                projectType === 'student_project'
+                                  ? 'Student Project'
+                                  : projectType === 'maintenance'
+                                    ? 'Maintenance Project'
+                                    : projectType === 'meta'
+                                      ? 'Meta Folder'
+                                      : 'Project'
+                              }...`}
+                        </option>
+                        {projectType === 'student_project'
+                          ? studentProjects.map((sp) => (
+                              <option key={sp.id} value={sp.id}>
+                                {sp.student_name} — {sp.project_title} ({sp.college_name} · {formatInr(sp.budget)})
+                              </option>
+                            ))
+                          : projectType === 'maintenance'
+                            ? maintenanceProjects.map((mnt) => (
+                                <option key={mnt.id} value={mnt.id}>
+                                  {mnt.company_name} ({mnt.maintenance_code} · {mnt.start_date} to {mnt.end_date})
+                                </option>
+                              ))
+                            : projectType === 'meta'
+                              ? metaFolders.map((folder) => (
+                                  <option key={folder.id} value={folder.id}>
+                                    {folder.company_name} —{' '}
+                                    {folder.meta_project || folder.meta_business_name}
+                                  </option>
+                                ))
+                              : activeRegularProjects.map((proj) => (
+                                  <option key={proj.id} value={proj.id}>
+                                    {proj.company_name} — {proj.project_name} ({formatInr(proj.total_amount)})
+                                  </option>
+                                ))}
+                      </select>
+                    )}
+                    {entryErrors.project_id && (
+                      <p className="mt-1 text-[11px] text-red-400">{entryErrors.project_id}</p>
+                    )}
+
+                    {selectedSnapshot && (
+                      <div className="mt-2 rounded-lg bg-black border border-[#252525] p-2.5 flex items-start gap-3 text-[11px] text-[#BDBDBD]">
+                        {projectType === 'meta' && (
+                          <div className="h-10 w-10 rounded-lg bg-[#0D0D0D] border border-[#252525] flex items-center justify-center overflow-hidden shrink-0">
+                            {selectedSnapshot.company_logo_url ? (
+                              <img
+                                src={selectedSnapshot.company_logo_url}
+                                alt={selectedSnapshot.primary_name}
+                                className="h-full w-full object-contain p-0.5"
+                              />
+                            ) : (
+                              <Building2 className="h-4 w-4 text-[#00E5F0]" />
+                            )}
+                          </div>
+                        )}
+                        <div className="flex-1 min-w-0 flex flex-wrap items-center justify-between gap-2">
+                          <div className="min-w-0">
+                            <span className="font-semibold text-white">
+                              {selectedSnapshot.primary_name}
+                            </span>
+                            {projectType === 'meta' && selectedSnapshot.meta_project && (
+                              <span className="text-[#00E5F0]">
+                                {' '}
+                                &middot; {selectedSnapshot.meta_project}
+                              </span>
+                            )}
+                            {projectType !== 'meta' &&
+                              selectedSnapshot.project_type !== 'maintenance' &&
+                              selectedSnapshot.secondary_name && (
+                                <span> &middot; {selectedSnapshot.secondary_name}</span>
+                              )}
+                            {selectedSnapshot.location && (
+                              <span> &middot; {selectedSnapshot.location}</span>
+                            )}
+                            {selectedSnapshot.college_name && (
+                              <span> &middot; {selectedSnapshot.college_name}</span>
+                            )}
+                          </div>
+                          {selectedSnapshot.mobile_number && (
+                            <span className="font-medium text-emerald-400 shrink-0">
+                              {selectedSnapshot.mobile_number}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* 4. Item Name & 5. Amount (with Quantity & Rate when Project Type = Meta) */}
+                  <div className="space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-[#BDBDBD] font-medium">
+                        {projectType === 'meta'
+                          ? '4. Invoice Items, Quantity, Rate & Amount (₹) *'
+                          : '4. Item Name & 5. Amount (₹) *'}
+                      </span>
+                      <div className="flex items-center gap-3">
+                        {items.length > 1 && (
+                          <span className="text-[11px] font-semibold text-[#00E5F0]">
+                            Total:{' '}
+                            {formatInr(
+                              items.reduce((sum, row) => sum + (parseFloat(row.amount) || 0), 0)
+                            )}
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setItems((prev) => [
+                              ...prev,
+                              { item_name: '', quantity: '1', rate: '', amount: '' },
+                            ])
+                          }
+                          className="flex items-center gap-1 rounded-lg bg-black border border-[#00E5F0] text-[#00E5F0] hover:bg-[#00E5F0]/10 px-2.5 py-1 text-[11px] font-medium cursor-pointer transition-colors"
+                        >
+                          <Plus className="h-3.5 w-3.5" />
+                          <span>Add Item</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    {items.map((row, idx) => {
+                      const rowError = entryErrors.items?.[idx];
+                      return (
+                        <div
+                          key={idx}
+                          className={cn(
+                            'grid grid-cols-1 gap-2.5 items-start',
+                            projectType === 'meta'
+                              ? 'sm:grid-cols-[1fr_140px_140px_auto]'
+                              : 'sm:grid-cols-[1fr_180px_auto]'
+                          )}
+                        >
+                          <div>
+                            <label
+                              htmlFor={`mid-data-invoice-item-${idx}`}
+                              className="mb-1 block text-[#BDBDBD] font-medium"
+                            >
+                              {items.length > 1 ? `Item ${idx + 1} Name *` : '4. Item Name *'}
+                            </label>
+                            <input
+                              id={`mid-data-invoice-item-${idx}`}
+                              type="text"
+                              value={row.item_name}
+                              onChange={(e) => {
+                                const nextVal = e.target.value;
+                                setItems((prev) =>
+                                  prev.map((item, i) =>
+                                    i === idx ? { ...item, item_name: nextVal } : item
+                                  )
+                                );
+                                setEntryErrors((prev) => {
+                                  if (!prev.items) return prev;
+                                  const nextItemErrs = prev.items.map((err, i) =>
+                                    i === idx ? { ...err, item_name: undefined } : err
+                                  );
+                                  return { ...prev, items: nextItemErrs };
+                                });
+                              }}
+                              placeholder={
+                                projectType === 'meta'
+                                  ? 'e.g. Meta Ads Management'
+                                  : 'e.g. Website Development Services'
+                              }
+                              className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs text-white placeholder:text-[#BDBDBD] focus:border-[#00E5F0] focus:outline-none"
+                            />
+                            {rowError?.item_name && (
+                              <p className="mt-1 text-[11px] text-red-400">
+                                {rowError.item_name}
+                              </p>
+                            )}
+                          </div>
+
+                          {projectType === 'meta' && (
+                            <div>
+                              <label
+                                htmlFor={`mid-data-invoice-rate-${idx}`}
+                                className="mb-1 block text-[#BDBDBD] font-medium"
+                              >
+                                Rate (₹)
+                              </label>
+                              <input
+                                id={`mid-data-invoice-rate-${idx}`}
+                                type="number"
+                                step="0.01"
+                                min="0"
+                                value={row.rate}
+                                onChange={(e) => {
+                                  const nextRate = e.target.value;
+                                  setItems((prev) =>
+                                    prev.map((item, i) => {
+                                      if (i !== idx) return item;
+                                      const r = parseFloat(nextRate);
+                                      const calcAmt =
+                                        !Number.isNaN(r) && r >= 0
+                                          ? r.toFixed(2)
+                                          : nextRate.trim() === ''
+                                            ? ''
+                                            : item.amount;
+                                      return { ...item, rate: nextRate, amount: calcAmt };
+                                    })
+                                  );
+                                }}
+                                placeholder="0.00"
+                                className="w-full rounded-lg bg-black border border-[#252525] px-2.5 py-2 text-xs text-white focus:border-[#00E5F0] focus:outline-none"
+                              />
+                              {rowError?.rate && (
+                                <p className="mt-1 text-[11px] text-red-400">{rowError.rate}</p>
+                              )}
+                            </div>
+                          )}
+
+                          <div>
+                            <label
+                              htmlFor={`mid-data-invoice-amount-${idx}`}
+                              className="mb-1 block text-[#BDBDBD] font-medium"
+                            >
+                              {items.length > 1 || projectType === 'meta'
+                                ? `Amount (₹) *`
+                                : '5. Amount (₹) *'}
+                            </label>
+                            <input
+                              id={`mid-data-invoice-amount-${idx}`}
+                              type="number"
+                              step="0.01"
+                              min="0.01"
+                              value={row.amount}
+                              onChange={(e) => {
+                                const nextVal = e.target.value;
+                                setItems((prev) =>
+                                  prev.map((item, i) =>
+                                    i === idx ? { ...item, amount: nextVal } : item
+                                  )
+                                );
+                                setEntryErrors((prev) => {
+                                  if (!prev.items) return prev;
+                                  const nextItemErrs = prev.items.map((err, i) =>
+                                    i === idx ? { ...err, amount: undefined } : err
+                                  );
+                                  return { ...prev, items: nextItemErrs };
+                                });
+                              }}
+                              placeholder="0.00"
+                              className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs font-semibold text-white placeholder:text-[#BDBDBD] focus:border-[#00E5F0] focus:outline-none"
+                            />
+                            {rowError?.amount && (
+                              <p className="mt-1 text-[11px] text-red-400">
+                                {rowError.amount}
+                              </p>
+                            )}
+                          </div>
+
+                          {items.length > 1 && (
+                            <div className="sm:pt-5">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setItems((prev) => prev.filter((_, i) => i !== idx));
+                                  setEntryErrors((prev) => ({ ...prev, items: undefined }));
+                                }}
+                                aria-label={`Remove item ${idx + 1}`}
+                                className="rounded-lg bg-black border border-[#252525] p-2 text-red-400 hover:border-red-500/40 cursor-pointer"
+                                title="Remove item"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
 
               {/* 6. Payment Method */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1278,22 +2298,36 @@ export function MidDataAdminSection({ taskId, resetSignal }: MidDataAdminSection
                                   ? 'bg-[#00E5F0]/15 text-[#00E5F0]'
                                   : inv.project_type === 'maintenance'
                                     ? 'bg-emerald-500/15 text-emerald-400'
-                                    : 'bg-[#0D0D0D] border border-[#252525] text-white'
+                                    : inv.project_type === 'manual'
+                                      ? 'bg-violet-500/15 text-violet-300'
+                                      : inv.project_type === 'meta'
+                                        ? 'bg-pink-500/15 text-pink-300'
+                                        : 'bg-[#0D0D0D] border border-[#252525] text-white'
                               )}
                             >
                               {inv.project_type === 'student_project'
                                 ? 'Student Project'
                                 : inv.project_type === 'maintenance'
                                   ? 'Maintenance'
-                                  : 'Project'}
+                                  : inv.project_type === 'manual'
+                                    ? 'Manual'
+                                    : inv.project_type === 'meta'
+                                      ? 'Meta'
+                                      : 'Project'}
                             </span>
                           </td>
                           <td className="py-2.5 px-3 font-medium text-white break-words">
                             {inv.project_snapshot?.primary_name}
-                            {inv.project_type !== 'maintenance' &&
-                            inv.project_snapshot?.secondary_name
-                              ? ` · ${inv.project_snapshot.secondary_name}`
-                              : ''}
+                            {inv.project_type === 'manual' &&
+                            inv.project_snapshot?.invoice_title
+                              ? ` · ${inv.project_snapshot.invoice_title}`
+                              : inv.project_type === 'meta' &&
+                                  inv.project_snapshot?.meta_project
+                                ? ` · ${inv.project_snapshot.meta_project}`
+                                : inv.project_type !== 'maintenance' &&
+                                    inv.project_snapshot?.secondary_name
+                                  ? ` · ${inv.project_snapshot.secondary_name}`
+                                  : ''}
                           </td>
                           <td className="py-2.5 px-3 text-[#BDBDBD] break-words">
                             {inv.item_name}

@@ -269,15 +269,44 @@ export const InvoiceDocument = forwardRef<HTMLDivElement, { data: InvoiceDocumen
       normalizeTextForComparison(resolvedWebsite) ===
         normalizeTextForComparison(DEFAULT_TEMPLATE_DEFAULTS.company_website);
 
-    const isDefaultTerms =
-      normalizeTextForComparison(template.terms_and_conditions) ===
-      normalizeTextForComparison(DEFAULT_TEMPLATE_DEFAULTS.terms_and_conditions);
+    const isManualInvoice = project_snapshot.project_type === 'manual';
+    const isMetaInvoice = project_snapshot.project_type === 'meta';
+    const supportsDetailedLinesAndPayment = isManualInvoice || isMetaInvoice;
+    const effectiveTermsText =
+      isManualInvoice && project_snapshot.payment_terms?.trim()
+        ? project_snapshot.payment_terms.trim()
+        : template.terms_and_conditions;
 
-    const termsLines = parseTermsLines(template.terms_and_conditions);
+    const isDefaultTerms =
+      !(isManualInvoice && project_snapshot.payment_terms?.trim()) &&
+      normalizeTextForComparison(effectiveTermsText) ===
+        normalizeTextForComparison(DEFAULT_TEMPLATE_DEFAULTS.terms_and_conditions);
+
+    const termsLines = parseTermsLines(effectiveTermsText);
     const resolvedTotal = computedTotal > 0 ? computedTotal : Number(amount || 0);
-    const formattedTotal = formatInrAmount(resolvedTotal);
-    const formattedPaidAmount = formatInrAmount(resolvedTotal);
+    const resolvedSubtotal = isManualInvoice
+      ? Number(project_snapshot.subtotal ?? resolvedTotal)
+      : resolvedTotal;
+    const resolvedGrandTotal = isManualInvoice
+      ? Number(project_snapshot.grand_total ?? resolvedTotal)
+      : resolvedTotal;
+    const resolvedPaid = supportsDetailedLinesAndPayment
+      ? Number(project_snapshot.paid_amount ?? resolvedGrandTotal)
+      : resolvedTotal;
+    const resolvedRemaining = supportsDetailedLinesAndPayment
+      ? Math.max(
+          0,
+          Number(project_snapshot.remaining_amount ?? resolvedGrandTotal - resolvedPaid)
+        )
+      : 0;
+    const formattedSubtotal = formatInrAmount(resolvedSubtotal);
+    const formattedPaidAmount = formatInrAmount(resolvedPaid);
+    const formattedTotal = formatInrAmount(resolvedGrandTotal);
     const formattedDate = formatInvoiceDate(invoice_date);
+    const formattedDueDate =
+      isManualInvoice && project_snapshot.due_date
+        ? formatInvoiceDate(project_snapshot.due_date)
+        : '';
 
     const activeRowKey =
       payment_method === 'UPI' || payment_method === 'Bank Transfer' || payment_method === 'Card'
@@ -482,9 +511,27 @@ export const InvoiceDocument = forwardRef<HTMLDivElement, { data: InvoiceDocumen
                 <span className="text-[13px] font-medium text-[#1E293B]">{formattedDate}</span>
               </div>
 
+              {formattedDueDate && (
+                <div
+                  className="absolute flex items-center"
+                  style={{
+                    left: '485px',
+                    top: '205px',
+                    width: '220px',
+                    height: '20px',
+                    backgroundColor: MASK_BG,
+                  }}
+                >
+                  <span className="text-[12px] font-semibold text-[#093E8A]">
+                    Due Date :{' '}
+                    <span className="font-medium text-[#1E293B]">{formattedDueDate}</span>
+                  </span>
+                </div>
+              )}
+
               {/* Bill To Dynamic Content */}
               <div
-                className="absolute space-y-1.5 overflow-hidden"
+                className="absolute space-y-1 overflow-hidden"
                 style={{
                   left: '36px',
                   top: '274px',
@@ -497,13 +544,17 @@ export const InvoiceDocument = forwardRef<HTMLDivElement, { data: InvoiceDocumen
                   {project_snapshot.primary_name}
                 </h3>
                 {project_snapshot.project_type !== 'maintenance' &&
-                  project_snapshot.secondary_name && (
-                  <p className="text-[12.5px] font-medium text-[#1E293B] break-words">
-                    {project_snapshot.secondary_name}
-                    {project_snapshot.college_name ? ` · ${project_snapshot.college_name}` : ''}
-                    {project_snapshot.studying_year ? ` (${project_snapshot.studying_year})` : ''}
-                  </p>
-                )}
+                  (project_snapshot.invoice_title ||
+                    project_snapshot.meta_project ||
+                    project_snapshot.secondary_name) && (
+                    <p className="text-[12.5px] font-medium text-[#1E293B] break-words">
+                      {project_snapshot.invoice_title ||
+                        project_snapshot.meta_project ||
+                        project_snapshot.secondary_name}
+                      {project_snapshot.college_name ? ` · ${project_snapshot.college_name}` : ''}
+                      {project_snapshot.studying_year ? ` (${project_snapshot.studying_year})` : ''}
+                    </p>
+                  )}
                 {project_snapshot.location && (
                   <p className="text-[12.5px] text-[#1E293B] whitespace-pre-line break-words">
                     {project_snapshot.location}
@@ -513,6 +564,12 @@ export const InvoiceDocument = forwardRef<HTMLDivElement, { data: InvoiceDocumen
                   <p className="flex items-center gap-1.5 text-[12.5px] text-[#1E293B] pt-0.5">
                     <Phone className="h-3.5 w-3.5 text-[#093E8A] shrink-0" />
                     <span>{project_snapshot.mobile_number}</span>
+                  </p>
+                )}
+                {isManualInvoice && project_snapshot.email && (
+                  <p className="flex items-center gap-1.5 text-[12.5px] text-[#1E293B]">
+                    <Mail className="h-3.5 w-3.5 text-[#093E8A] shrink-0" />
+                    <span>{project_snapshot.email}</span>
                   </p>
                 )}
               </div>
@@ -528,6 +585,9 @@ export const InvoiceDocument = forwardRef<HTMLDivElement, { data: InvoiceDocumen
                   {lineItems.map((row, idx) => {
                     const isEvenRow = idx % 2 === 1;
                     const isLastRow = idx === lineItems.length - 1;
+                    const rowRate = formatInrAmount(
+                      supportsDetailedLinesAndPayment && row.rate != null ? row.rate : row.amount
+                    );
                     const rowTotal = formatInrAmount(row.amount);
                     return (
                       <tr
@@ -540,10 +600,15 @@ export const InvoiceDocument = forwardRef<HTMLDivElement, { data: InvoiceDocumen
                           {idx + 1}
                         </td>
                         <td className="px-4 py-2.5 font-medium text-[#0F172A] break-words align-middle">
-                          {row.item_name}
+                          <span>{row.item_name}</span>
+                          {isManualInvoice && row.quantity != null && (
+                            <span className="ml-2 text-[11.5px] font-normal text-[#475569]">
+                              (Qty: {row.quantity})
+                            </span>
+                          )}
                         </td>
                         <td className="w-[140px] pr-6 py-2.5 text-right font-medium text-[#1E293B] whitespace-nowrap align-middle tabular-nums">
-                          {rowTotal}
+                          {rowRate}
                         </td>
                         <td className="w-[142px] pr-5 py-2.5 text-right font-medium text-[#0F172A] whitespace-nowrap align-middle tabular-nums">
                           {rowTotal}
@@ -553,6 +618,51 @@ export const InvoiceDocument = forwardRef<HTMLDivElement, { data: InvoiceDocumen
                   })}
                 </tbody>
               </table>
+
+              {isManualInvoice &&
+                ((Number(project_snapshot.discount || 0) > 0) ||
+                  (Number(project_snapshot.tax_amount || 0) > 0) ||
+                  resolvedRemaining > 0 ||
+                  Boolean(project_snapshot.additional_notes?.trim())) && (
+                  <div className="border-t border-[#CADAE9] bg-[#F8FAFC] px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-[#334155]">
+                    <div className="space-y-0.5 max-w-[380px]">
+                      {project_snapshot.additional_notes?.trim() && (
+                        <p className="break-words">
+                          <span className="font-semibold text-[#0F172A]">Notes: </span>
+                          {project_snapshot.additional_notes.trim()}
+                        </p>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5 tabular-nums ml-auto">
+                      {Number(project_snapshot.discount || 0) > 0 && (
+                        <span>
+                          Discount:{' '}
+                          <strong className="text-[#0F172A]">
+                            -{formatInrAmount(Number(project_snapshot.discount))}
+                          </strong>
+                        </span>
+                      )}
+                      {Number(project_snapshot.tax_amount || 0) > 0 && (
+                        <span>
+                          Tax / GST
+                          {project_snapshot.tax_percent ? ` (${project_snapshot.tax_percent}%)` : ''}
+                          :{' '}
+                          <strong className="text-[#0F172A]">
+                            +{formatInrAmount(Number(project_snapshot.tax_amount))}
+                          </strong>
+                        </span>
+                      )}
+                      {resolvedRemaining > 0 && (
+                        <span>
+                          Balance Due:{' '}
+                          <strong className="text-[#B45309]">
+                            {formatInrAmount(resolvedRemaining)}
+                          </strong>
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                )}
             </div>
 
             {/* BAND 3: Bottom Totals + Payment Method + Terms + Waves (exact pixels 584..1024) */}
@@ -579,7 +689,7 @@ export const InvoiceDocument = forwardRef<HTMLDivElement, { data: InvoiceDocumen
                 }}
               >
                 <span className="text-[13.5px] font-medium text-[#1E293B] tabular-nums pr-1">
-                  {formattedTotal}
+                  {formattedSubtotal}
                 </span>
               </div>
 
@@ -619,7 +729,7 @@ export const InvoiceDocument = forwardRef<HTMLDivElement, { data: InvoiceDocumen
                 style={{
                   left: '52px',
                   top: `${721 - BOTTOM_SLICE_START}px`,
-                  width: '280px',
+                  width: '320px',
                   height: '96px',
                   backgroundColor: MASK_BG,
                 }}
@@ -630,11 +740,26 @@ export const InvoiceDocument = forwardRef<HTMLDivElement, { data: InvoiceDocumen
                     row.key === 'Other' && isSelected && otherSelectedNote
                       ? `Other (${otherSelectedNote})`
                       : row.label;
+                  const statusText = supportsDetailedLinesAndPayment
+                    ? project_snapshot.invoice_status || 'Paid'
+                    : 'Paid';
+                  const statusBadgeLabel =
+                    statusText === 'Paid' ? '(Paid ✓)' : `(${statusText})`;
+                  const statusColorClass =
+                    statusText === 'Paid'
+                      ? 'text-[#16A34A]'
+                      : statusText === 'Partial'
+                        ? 'text-[#D97706]'
+                        : 'text-[#DC2626]';
+                  const payDateSuffix =
+                    isManualInvoice && project_snapshot.payment_date
+                      ? ` · ${formatInvoiceDate(project_snapshot.payment_date)}`
+                      : '';
 
                   return (
                     <div
                       key={row.key}
-                      className="absolute left-0 flex items-center gap-2.5 text-[12.5px]"
+                      className="absolute left-0 flex items-center gap-2 text-[12.5px] whitespace-nowrap"
                       style={{ top: `${row.top - 721}px`, height: '20px' }}
                     >
                       <span
@@ -660,7 +785,10 @@ export const InvoiceDocument = forwardRef<HTMLDivElement, { data: InvoiceDocumen
                       </span>
 
                       {isSelected && (
-                        <span className="text-[12px] font-bold text-[#16A34A]">(Paid ✓)</span>
+                        <span className={`text-[12px] font-bold ${statusColorClass}`}>
+                          {statusBadgeLabel}
+                          {payDateSuffix}
+                        </span>
                       )}
                     </div>
                   );

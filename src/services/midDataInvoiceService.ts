@@ -7,7 +7,12 @@ import {
   deleteMidFinanceEntry,
 } from '@/services/midFinanceService';
 
-export type MidDataInvoiceProjectType = 'student_project' | 'project' | 'maintenance';
+export type MidDataInvoiceProjectType =
+  | 'student_project'
+  | 'project'
+  | 'maintenance'
+  | 'manual'
+  | 'meta';
 export type MidDataInvoiceStatus = 'Paid' | 'Partial' | 'Unpaid';
 
 export const INVOICE_PAYMENT_METHODS = [
@@ -44,6 +49,8 @@ export interface MidDataInvoiceTemplate {
 export interface MidDataInvoiceItem {
   item_name: string;
   amount: number;
+  quantity?: number;
+  rate?: number;
 }
 
 export interface MidDataInvoiceProjectSnapshot {
@@ -55,14 +62,29 @@ export interface MidDataInvoiceProjectSnapshot {
   studying_year?: string;
   location?: string;
   mobile_number?: string;
+  email?: string;
   project_domain?: string;
   items?: MidDataInvoiceItem[];
   finance_description?: string;
   finance_entry_id?: string;
   maintenance_id?: string;
   maintenance_code?: string;
+  meta_folder_id?: string;
+  meta_project?: string;
+  company_logo_url?: string;
   paid_amount?: number;
   invoice_status?: MidDataInvoiceStatus;
+  due_date?: string;
+  invoice_title?: string;
+  discount?: number;
+  tax_percent?: number;
+  tax_amount?: number;
+  subtotal?: number;
+  grand_total?: number;
+  remaining_amount?: number;
+  payment_terms?: string;
+  additional_notes?: string;
+  payment_date?: string;
 }
 
 export interface MidDataInvoiceRecord {
@@ -73,6 +95,7 @@ export interface MidDataInvoiceRecord {
   project_type: MidDataInvoiceProjectType;
   project_id: string;
   maintenance_id?: string | null;
+  meta_folder_id?: string | null;
   paid_amount?: number | null;
   invoice_status?: MidDataInvoiceStatus;
   project_snapshot: MidDataInvoiceProjectSnapshot;
@@ -90,11 +113,14 @@ export interface MidDataInvoiceRecord {
 
 export interface CreateMidDataInvoiceInput {
   invoice_date: string;
+  custom_invoice_number?: string;
   project_type: MidDataInvoiceProjectType;
   project_id: string;
   maintenance_id?: string | null;
+  meta_folder_id?: string | null;
   paid_amount?: number | null;
   invoice_status?: MidDataInvoiceStatus;
+  grand_total?: number;
   project_snapshot: MidDataInvoiceProjectSnapshot;
   items: MidDataInvoiceItem[];
   description?: string;
@@ -356,6 +382,8 @@ function normalizeInvoiceRow(row: MidDataInvoiceRecord): MidDataInvoiceRecord {
     ? row.project_snapshot.items.map((it) => ({
         item_name: String(it.item_name || ''),
         amount: Number(it.amount || 0),
+        ...(it.quantity != null ? { quantity: Number(it.quantity) } : {}),
+        ...(it.rate != null ? { rate: Number(it.rate) } : {}),
       }))
     : null;
 
@@ -363,6 +391,8 @@ function normalizeInvoiceRow(row: MidDataInvoiceRecord): MidDataInvoiceRecord {
     ? (row as MidDataInvoiceRecord).items.map((it) => ({
         item_name: String(it.item_name || ''),
         amount: Number(it.amount || 0),
+        ...(it.quantity != null ? { quantity: Number(it.quantity) } : {}),
+        ...(it.rate != null ? { rate: Number(it.rate) } : {}),
       }))
     : null;
 
@@ -405,6 +435,10 @@ function normalizeInvoiceRow(row: MidDataInvoiceRecord): MidDataInvoiceRecord {
       row.maintenance_id ??
       row.project_snapshot?.maintenance_id ??
       (row.project_type === 'maintenance' ? row.project_id : null),
+    meta_folder_id:
+      row.meta_folder_id ??
+      row.project_snapshot?.meta_folder_id ??
+      (row.project_type === 'meta' ? row.project_id : null),
     paid_amount: clampedPaid,
     invoice_status: derivedStatus,
     amount: totalAmt,
@@ -414,7 +448,7 @@ function normalizeInvoiceRow(row: MidDataInvoiceRecord): MidDataInvoiceRecord {
   };
 }
 
-function buildNextInvoiceNumber(existing: MidDataInvoiceRecord[], invoiceDate: string): string {
+export function buildNextInvoiceNumber(existing: MidDataInvoiceRecord[], invoiceDate: string): string {
   const year =
     (invoiceDate || new Date().toISOString().slice(0, 10)).slice(0, 4) ||
     String(new Date().getFullYear());
@@ -620,7 +654,11 @@ async function syncInvoiceToMidDataFinance(
       ''
     ).trim();
     const isMaintenance = invoice.project_type === 'maintenance';
+    const isManual = invoice.project_type === 'manual';
+    const isMeta = invoice.project_type === 'meta';
     const mntCode = invoice.project_snapshot?.maintenance_code;
+    const metaProject = invoice.project_snapshot?.meta_project;
+    const manualTitle = invoice.project_snapshot?.invoice_title;
     const descriptionText = isMaintenance
       ? [
           mntCode ? `[Maintenance ${mntCode}]` : '[Maintenance]',
@@ -628,7 +666,16 @@ async function syncInvoiceToMidDataFinance(
         ]
           .filter(Boolean)
           .join(' ')
-      : rawDesc;
+      : isMeta
+        ? [
+            metaProject ? `[Meta · ${metaProject}]` : '[Meta]',
+            rawDesc,
+          ]
+            .filter(Boolean)
+            .join(' ')
+        : isManual
+          ? ['[Manual]', manualTitle, rawDesc].filter(Boolean).join(' ')
+          : rawDesc;
     const finalAmount = Number(invoice.amount || 0);
 
     const existingEntries = await getMidFinanceEntries(taskId);
@@ -694,12 +741,29 @@ export async function createMidDataInvoice(
   const existing = await getMidDataInvoices(taskId);
   const now = new Date().toISOString();
   const id = crypto.randomUUID();
-  const invoiceNumber = buildNextInvoiceNumber(existing, input.invoice_date);
+  const resolvedProjectId =
+    input.project_type === 'manual' && !isUUID(input.project_id) ? id : input.project_id;
+  const customNum = input.custom_invoice_number?.trim();
+  if (customNum) {
+    const dup = existing.find(
+      (inv) => inv.invoice_number.trim().toLowerCase() === customNum.toLowerCase()
+    );
+    if (dup) {
+      throw new Error(`Invoice Number "${customNum}" already exists. Please use a unique number.`);
+    }
+  }
+  const invoiceNumber = customNum || buildNextInvoiceNumber(existing, input.invoice_date);
   const normalizedItems = input.items.map((it) => ({
     item_name: it.item_name.trim(),
     amount: Number(it.amount),
+    ...(it.quantity != null ? { quantity: Number(it.quantity) } : {}),
+    ...(it.rate != null ? { rate: Number(it.rate) } : {}),
   }));
-  const totalAmount = normalizedItems.reduce((sum, it) => sum + it.amount, 0);
+  const itemsTotal = normalizedItems.reduce((sum, it) => sum + it.amount, 0);
+  const totalAmount =
+    input.project_type === 'manual' && input.grand_total != null
+      ? Math.max(0, Number(Number(input.grand_total).toFixed(2)))
+      : itemsTotal;
   const primaryItemSummary =
     normalizedItems.length === 1
       ? normalizedItems[0].item_name
@@ -707,7 +771,10 @@ export async function createMidDataInvoice(
   const descriptionText = (input.description || '').trim();
   const maintenanceId =
     input.maintenance_id ??
-    (input.project_type === 'maintenance' ? input.project_id : null);
+    (input.project_type === 'maintenance' ? resolvedProjectId : null);
+  const metaFolderId =
+    input.meta_folder_id ??
+    (input.project_type === 'meta' ? resolvedProjectId : null);
   const resolvedPaid =
     input.paid_amount != null
       ? Math.max(0, Math.min(totalAmount, Number(input.paid_amount)))
@@ -721,11 +788,19 @@ export async function createMidDataInvoice(
         : 'Unpaid');
   const snapshotWithItems: MidDataInvoiceProjectSnapshot = {
     ...input.project_snapshot,
+    project_id: resolvedProjectId,
     items: normalizedItems,
     finance_description: descriptionText,
     ...(maintenanceId ? { maintenance_id: maintenanceId } : {}),
+    ...(metaFolderId ? { meta_folder_id: metaFolderId } : {}),
     paid_amount: resolvedPaid,
     invoice_status: resolvedStatus,
+    ...(input.project_type === 'manual'
+      ? {
+          grand_total: totalAmount,
+          remaining_amount: Math.max(0, Number((totalAmount - resolvedPaid).toFixed(2))),
+        }
+      : {}),
   };
 
   let record: MidDataInvoiceRecord = {
@@ -734,8 +809,9 @@ export async function createMidDataInvoice(
     invoice_number: invoiceNumber,
     invoice_date: input.invoice_date,
     project_type: input.project_type,
-    project_id: input.project_id,
+    project_id: resolvedProjectId,
     maintenance_id: maintenanceId,
+    meta_folder_id: metaFolderId,
     paid_amount: resolvedPaid,
     invoice_status: resolvedStatus,
     project_snapshot: snapshotWithItems,
@@ -755,58 +831,75 @@ export async function createMidDataInvoice(
   let nextLocalList = [record, ...existing];
   setLocalItem(`${INVOICES_KEY_PREFIX}${taskId}`, nextLocalList);
 
-  if (isUUID(taskId) && isUUID(input.project_id)) {
-    try {
-      const insertPayload: Record<string, unknown> = {
-        id: record.id,
-        task_id: taskId,
-        invoice_number: record.invoice_number,
-        invoice_date: record.invoice_date,
-        project_type: record.project_type,
-        project_id: record.project_id,
-        maintenance_id: maintenanceId,
-        paid_amount: resolvedPaid,
-        invoice_status: resolvedStatus,
-        project_snapshot: snapshotWithItems,
-        item_name: record.item_name,
-        amount: record.amount,
-        payment_method: record.payment_method,
-        payment_method_custom: record.payment_method_custom,
-        template_snapshot: record.template_snapshot,
-        created_by: record.created_by,
-      };
+  if (isUUID(taskId) && isUUID(resolvedProjectId)) {
+    const insertPayload: Record<string, unknown> = {
+      id: record.id,
+      task_id: taskId,
+      invoice_number: record.invoice_number,
+      invoice_date: record.invoice_date,
+      project_type: record.project_type,
+      project_id: record.project_id,
+      maintenance_id: maintenanceId,
+      meta_folder_id: metaFolderId,
+      paid_amount: resolvedPaid,
+      invoice_status: resolvedStatus,
+      project_snapshot: snapshotWithItems,
+      item_name: record.item_name,
+      amount: record.amount,
+      payment_method: record.payment_method,
+      payment_method_custom: record.payment_method_custom,
+      template_snapshot: record.template_snapshot,
+      created_by: record.created_by,
+    };
 
-      let { data, error } = await supabase
+    let { data, error } = await supabase
+      .from('mid_data_invoices')
+      .insert(insertPayload)
+      .select('*')
+      .single();
+
+    // Fallback cleanly if optional migration columns aren't added yet
+    if (error && (error.code === '42703' || error.code === 'PGRST204')) {
+      delete insertPayload.maintenance_id;
+      delete insertPayload.meta_folder_id;
+      delete insertPayload.paid_amount;
+      delete insertPayload.invoice_status;
+      const retry = await supabase
         .from('mid_data_invoices')
         .insert(insertPayload)
         .select('*')
         .single();
+      data = retry.data;
+      error = retry.error;
+    }
 
-      // Fallback cleanly if optional migration columns aren't added yet
-      if (error && (error.code === '42703' || error.code === 'PGRST204')) {
-        delete insertPayload.maintenance_id;
-        delete insertPayload.paid_amount;
-        delete insertPayload.invoice_status;
-        const retry = await supabase
-          .from('mid_data_invoices')
-          .insert(insertPayload)
-          .select('*')
-          .single();
-        data = retry.data;
-        error = retry.error;
+    if (error && error.code === '23514') {
+      setLocalItem(`${INVOICES_KEY_PREFIX}${taskId}`, existing);
+      if (input.project_type === 'meta') {
+        throw new Error(
+          'Database setup required for Meta invoices: Run migration 066_mid_data_meta_project_and_finance.sql in Supabase SQL Editor.'
+        );
       }
+      if (input.project_type === 'manual') {
+        throw new Error(
+          'Database setup required for Manual invoices: Run migration 065_mid_data_manual_invoices.sql in Supabase SQL Editor.'
+        );
+      }
+    }
 
-      if (!error && data) {
-        record = normalizeInvoiceRow({
-          ...(data as MidDataInvoiceRecord),
-          description: descriptionText,
-          template_snapshot: record.template_snapshot,
-        });
-        nextLocalList = [record, ...existing];
-        setLocalItem(`${INVOICES_KEY_PREFIX}${taskId}`, nextLocalList);
-      }
-    } catch {
-      // Fallback persisted locally and synced below
+    if (error && error.code === '23505') {
+      setLocalItem(`${INVOICES_KEY_PREFIX}${taskId}`, existing);
+      throw new Error(`Invoice Number "${record.invoice_number}" already exists.`);
+    }
+
+    if (!error && data) {
+      record = normalizeInvoiceRow({
+        ...(data as MidDataInvoiceRecord),
+        description: descriptionText,
+        template_snapshot: record.template_snapshot,
+      });
+      nextLocalList = [record, ...existing];
+      setLocalItem(`${INVOICES_KEY_PREFIX}${taskId}`, nextLocalList);
     }
   }
 
@@ -857,11 +950,33 @@ export async function updateMidDataInvoice(
   }
 
   const now = new Date().toISOString();
+  const resolvedProjectId =
+    input.project_type === 'manual' && !isUUID(input.project_id)
+      ? previous.project_id || invoiceId
+      : input.project_id;
+  const customNum = input.custom_invoice_number?.trim();
+  if (customNum) {
+    const dup = existing.find(
+      (inv) =>
+        inv.id !== invoiceId &&
+        inv.invoice_number.trim().toLowerCase() === customNum.toLowerCase()
+    );
+    if (dup) {
+      throw new Error(`Invoice Number "${customNum}" already exists. Please use a unique number.`);
+    }
+  }
+  const invoiceNumber = customNum || previous.invoice_number;
   const normalizedItems = input.items.map((it) => ({
     item_name: it.item_name.trim(),
     amount: Number(it.amount),
+    ...(it.quantity != null ? { quantity: Number(it.quantity) } : {}),
+    ...(it.rate != null ? { rate: Number(it.rate) } : {}),
   }));
-  const totalAmount = normalizedItems.reduce((sum, it) => sum + it.amount, 0);
+  const itemsTotal = normalizedItems.reduce((sum, it) => sum + it.amount, 0);
+  const totalAmount =
+    input.project_type === 'manual' && input.grand_total != null
+      ? Math.max(0, Number(Number(input.grand_total).toFixed(2)))
+      : itemsTotal;
   const primaryItemSummary =
     normalizedItems.length === 1
       ? normalizedItems[0].item_name
@@ -869,7 +984,10 @@ export async function updateMidDataInvoice(
   const descriptionText = (input.description || '').trim();
   const maintenanceId =
     input.maintenance_id ??
-    (input.project_type === 'maintenance' ? input.project_id : null);
+    (input.project_type === 'maintenance' ? resolvedProjectId : null);
+  const metaFolderId =
+    input.meta_folder_id ??
+    (input.project_type === 'meta' ? resolvedProjectId : null);
   const resolvedPaid =
     input.paid_amount != null
       ? Math.max(0, Math.min(totalAmount, Number(input.paid_amount)))
@@ -885,20 +1003,30 @@ export async function updateMidDataInvoice(
         : 'Unpaid');
   const snapshotWithItems: MidDataInvoiceProjectSnapshot = {
     ...input.project_snapshot,
+    project_id: resolvedProjectId,
     items: normalizedItems,
     finance_description: descriptionText,
     finance_entry_id: previous.project_snapshot?.finance_entry_id,
     ...(maintenanceId ? { maintenance_id: maintenanceId } : {}),
+    ...(metaFolderId ? { meta_folder_id: metaFolderId } : {}),
     paid_amount: resolvedPaid,
     invoice_status: resolvedStatus,
+    ...(input.project_type === 'manual'
+      ? {
+          grand_total: totalAmount,
+          remaining_amount: Math.max(0, Number((totalAmount - resolvedPaid).toFixed(2))),
+        }
+      : {}),
   };
 
   let updatedRecord: MidDataInvoiceRecord = {
     ...previous,
+    invoice_number: invoiceNumber,
     invoice_date: input.invoice_date,
     project_type: input.project_type,
-    project_id: input.project_id,
+    project_id: resolvedProjectId,
     maintenance_id: maintenanceId,
+    meta_folder_id: metaFolderId,
     paid_amount: resolvedPaid,
     invoice_status: resolvedStatus,
     project_snapshot: snapshotWithItems,
@@ -917,55 +1045,73 @@ export async function updateMidDataInvoice(
   setLocalItem(`${INVOICES_KEY_PREFIX}${taskId}`, nextLocalList);
 
   if (isUUID(taskId) && isUUID(invoiceId)) {
-    try {
-      const updatePayload: Record<string, unknown> = {
-        invoice_date: updatedRecord.invoice_date,
-        project_type: updatedRecord.project_type,
-        project_id: updatedRecord.project_id,
-        maintenance_id: maintenanceId,
-        paid_amount: resolvedPaid,
-        invoice_status: resolvedStatus,
-        project_snapshot: snapshotWithItems,
-        item_name: updatedRecord.item_name,
-        amount: updatedRecord.amount,
-        payment_method: updatedRecord.payment_method,
-        payment_method_custom: updatedRecord.payment_method_custom,
-        template_snapshot: updatedRecord.template_snapshot,
-        updated_at: now,
-      };
+    const updatePayload: Record<string, unknown> = {
+      invoice_number: updatedRecord.invoice_number,
+      invoice_date: updatedRecord.invoice_date,
+      project_type: updatedRecord.project_type,
+      project_id: updatedRecord.project_id,
+      maintenance_id: maintenanceId,
+      meta_folder_id: metaFolderId,
+      paid_amount: resolvedPaid,
+      invoice_status: resolvedStatus,
+      project_snapshot: snapshotWithItems,
+      item_name: updatedRecord.item_name,
+      amount: updatedRecord.amount,
+      payment_method: updatedRecord.payment_method,
+      payment_method_custom: updatedRecord.payment_method_custom,
+      template_snapshot: updatedRecord.template_snapshot,
+      updated_at: now,
+    };
 
-      let { data, error } = await supabase
+    let { data, error } = await supabase
+      .from('mid_data_invoices')
+      .update(updatePayload)
+      .eq('id', invoiceId)
+      .select('*')
+      .single();
+
+    if (error && (error.code === '42703' || error.code === 'PGRST204')) {
+      delete updatePayload.maintenance_id;
+      delete updatePayload.meta_folder_id;
+      delete updatePayload.paid_amount;
+      delete updatePayload.invoice_status;
+      const retry = await supabase
         .from('mid_data_invoices')
         .update(updatePayload)
         .eq('id', invoiceId)
         .select('*')
         .single();
+      data = retry.data;
+      error = retry.error;
+    }
 
-      if (error && (error.code === '42703' || error.code === 'PGRST204')) {
-        delete updatePayload.maintenance_id;
-        delete updatePayload.paid_amount;
-        delete updatePayload.invoice_status;
-        const retry = await supabase
-          .from('mid_data_invoices')
-          .update(updatePayload)
-          .eq('id', invoiceId)
-          .select('*')
-          .single();
-        data = retry.data;
-        error = retry.error;
+    if (error && error.code === '23514') {
+      setLocalItem(`${INVOICES_KEY_PREFIX}${taskId}`, existing);
+      if (input.project_type === 'meta') {
+        throw new Error(
+          'Database setup required for Meta invoices: Run migration 066_mid_data_meta_project_and_finance.sql in Supabase SQL Editor.'
+        );
       }
+      if (input.project_type === 'manual') {
+        throw new Error(
+          'Database setup required for Manual invoices: Run migration 065_mid_data_manual_invoices.sql in Supabase SQL Editor.'
+        );
+      }
+    }
 
-      if (!error && data) {
-        updatedRecord = normalizeInvoiceRow({
-          ...(data as MidDataInvoiceRecord),
-          description: descriptionText,
-          template_snapshot: updatedRecord.template_snapshot,
-        });
-        nextLocalList = existing.map((inv) => (inv.id === invoiceId ? updatedRecord : inv));
-        setLocalItem(`${INVOICES_KEY_PREFIX}${taskId}`, nextLocalList);
-      }
-    } catch {
-      // Fallback persisted locally and synced below
+    if (error && error.code === '23505') {
+      setLocalItem(`${INVOICES_KEY_PREFIX}${taskId}`, existing);
+      throw new Error(`Invoice Number "${updatedRecord.invoice_number}" already exists.`);
+    }
+
+    if (!error && data) {
+      updatedRecord = normalizeInvoiceRow({
+        ...(data as MidDataInvoiceRecord),
+        description: descriptionText,
+        template_snapshot: updatedRecord.template_snapshot,
+      });
+      nextLocalList = existing.map((inv) => (inv.id === invoiceId ? updatedRecord : inv));
+      setLocalItem(`${INVOICES_KEY_PREFIX}${taskId}`, nextLocalList);
     }
   }
 
@@ -1092,5 +1238,24 @@ export async function deleteMidDataInvoice(taskId: string, invoiceId: string): P
     }
   } catch {
     // Non-blocking finance reconciliation
+  }
+}
+
+/**
+ * Deletes all invoices (and their linked Finance rows) belonging to a deleted Meta folder.
+ */
+export async function deleteInvoicesForMetaFolder(
+  taskId: string,
+  metaFolderId: string
+): Promise<void> {
+  if (!taskId || !metaFolderId) return;
+  const allInvoices = await getMidDataInvoices(taskId);
+  const matching = allInvoices.filter(
+    (inv) =>
+      inv.project_type === 'meta' &&
+      (inv.meta_folder_id === metaFolderId || inv.project_id === metaFolderId)
+  );
+  for (const inv of matching) {
+    await deleteMidDataInvoice(taskId, inv.id);
   }
 }

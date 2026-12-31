@@ -11,6 +11,8 @@ import {
   createMidDataMetaEntry,
   updateMidDataMetaEntry,
   deleteMidDataMetaEntry,
+  calculateMetaFolderServiceTotalPaid,
+  calculateMetaFolderActiveBudget,
   refreshMetaMediaUrl,
   normalizeMetaUrl,
   isValidMobileNumber,
@@ -20,6 +22,13 @@ import {
   type MidMetaObjective,
   type MidMetaEntryStatus,
 } from '@/services/midDataMetaFolderService';
+import {
+  getMidDataInvoices,
+  getMidDataInvoiceTemplate,
+  getDefaultInvoiceTemplate,
+  type MidDataInvoiceRecord,
+} from '@/services/midDataInvoiceService';
+import { InvoiceDocument, exportInvoiceToPdf, printInvoiceSheet } from './InvoiceDocument';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { formatDate } from '@/utils';
 import {
@@ -43,6 +52,9 @@ import {
   Eye,
   FolderOpen,
   Filter,
+  FileText,
+  Printer,
+  Download,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -118,6 +130,13 @@ function computeOverviewStats(
   };
 }
 
+interface FolderOverviewMode {
+  serviceTotalPaid: number;
+  activeBudget: number;
+  invoiceCount: number;
+  onOpenInvoices: () => void;
+}
+
 /**
  * Reusable Overview KPI + Filter Bar matching the MID DATA Meta dashboard design.
  */
@@ -126,11 +145,13 @@ function MetaOverviewSection({
   subtitle,
   stats,
   totalLabel = 'TOTAL CAMPAIGNS',
+  folderMode,
 }: {
   title: string;
   subtitle?: string;
   stats: OverviewKpiStats;
   totalLabel?: string;
+  folderMode?: FolderOverviewMode;
 }) {
   return (
     <section className="space-y-2">
@@ -162,23 +183,58 @@ function MetaOverviewSection({
           </p>
         </div>
 
-        <div className="rounded-lg bg-[#0D0D0D] border border-[#252525] px-3 py-2">
-          <span className="text-[10px] font-semibold uppercase tracking-wider text-[#BDBDBD]">
-            ACTIVE MANAGEMENT
-          </span>
-          <p className="mt-0.5 text-sm sm:text-base font-semibold text-[#00E5F0]">
-            {stats.activeManagement}
-          </p>
-        </div>
+        {folderMode ? (
+          <>
+            <button
+              type="button"
+              onClick={folderMode.onOpenInvoices}
+              className="rounded-lg bg-[#0D0D0D] border border-[#252525] hover:border-[#00E5F0] px-3 py-2 text-left transition-colors cursor-pointer group"
+              title="Click to view Meta invoice list"
+            >
+              <div className="flex items-center justify-between gap-1.5">
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-[#BDBDBD] group-hover:text-white">
+                  SERVICE TOTAL PAID
+                </span>
+                <span className="inline-flex items-center gap-1 rounded bg-[#00E5F0]/10 px-1.5 py-0.5 text-[9px] font-semibold text-[#00E5F0] shrink-0">
+                  <FileText className="h-2.5 w-2.5" />
+                  <span>{folderMode.invoiceCount}</span>
+                </span>
+              </div>
+              <p className="mt-0.5 text-sm sm:text-base font-semibold text-[#00E5F0] tabular-nums">
+                {formatInr(folderMode.serviceTotalPaid)}
+              </p>
+            </button>
 
-        <div className="rounded-lg bg-[#0D0D0D] border border-[#252525] px-3 py-2">
-          <span className="text-[10px] font-semibold uppercase tracking-wider text-[#BDBDBD]">
-            TOTAL MONTHLY BUDGET
-          </span>
-          <p className="mt-0.5 text-sm sm:text-base font-semibold text-[#00E5F0]">
-            {formatInr(stats.totalMonthlyBudget)}
-          </p>
-        </div>
+            <div className="rounded-lg bg-[#0D0D0D] border border-[#252525] px-3 py-2">
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-[#BDBDBD]">
+                BUDGET
+              </span>
+              <p className="mt-0.5 text-sm sm:text-base font-semibold text-[#00E5F0] tabular-nums">
+                {formatInr(folderMode.activeBudget)}
+              </p>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="rounded-lg bg-[#0D0D0D] border border-[#252525] px-3 py-2">
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-[#BDBDBD]">
+                ACTIVE MANAGEMENT
+              </span>
+              <p className="mt-0.5 text-sm sm:text-base font-semibold text-[#00E5F0]">
+                {stats.activeManagement}
+              </p>
+            </div>
+
+            <div className="rounded-lg bg-[#0D0D0D] border border-[#252525] px-3 py-2">
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-[#BDBDBD]">
+                TOTAL MONTHLY BUDGET
+              </span>
+              <p className="mt-0.5 text-sm sm:text-base font-semibold text-[#00E5F0]">
+                {formatInr(stats.totalMonthlyBudget)}
+              </p>
+            </div>
+          </>
+        )}
       </div>
     </section>
   );
@@ -357,6 +413,7 @@ export function MidDataMetaAdsSection({ taskId, resetSignal }: MidDataMetaAdsSec
   const [deletingFolder, setDeletingFolder] = useState<MidDataMetaFolderRecord | null>(null);
 
   const [companyName, setCompanyName] = useState('');
+  const [metaProject, setMetaProject] = useState('');
   const [companyAddress, setCompanyAddress] = useState('');
   const [mobileNumber, setMobileNumber] = useState('');
   const [logoFile, setLogoFile] = useState<File | null>(null);
@@ -461,6 +518,7 @@ export function MidDataMetaAdsSection({ taskId, resetSignal }: MidDataMetaAdsSec
       if (!q) return true;
       return (
         f.company_name.toLowerCase().includes(q) ||
+        (f.meta_project || '').toLowerCase().includes(q) ||
         f.company_address.toLowerCase().includes(q) ||
         f.mobile_number.toLowerCase().includes(q) ||
         f.meta_business_name.toLowerCase().includes(q) ||
@@ -471,6 +529,7 @@ export function MidDataMetaAdsSection({ taskId, resetSignal }: MidDataMetaAdsSec
 
   const resetFolderForm = () => {
     setCompanyName('');
+    setMetaProject('');
     setCompanyAddress('');
     setMobileNumber('');
     setLogoFile(null);
@@ -496,6 +555,7 @@ export function MidDataMetaAdsSection({ taskId, resetSignal }: MidDataMetaAdsSec
   const openEditFolderModal = (folder: MidDataMetaFolderRecord) => {
     setEditingFolder(folder);
     setCompanyName(folder.company_name);
+    setMetaProject(folder.meta_project || '');
     setCompanyAddress(folder.company_address);
     setMobileNumber(folder.mobile_number);
     setLogoFile(null);
@@ -533,6 +593,7 @@ export function MidDataMetaAdsSection({ taskId, resetSignal }: MidDataMetaAdsSec
     mutationFn: async () => {
       const payload = {
         company_name: companyName,
+        meta_project: metaProject,
         company_address: companyAddress,
         mobile_number: mobileNumber,
         logo_file: logoFile,
@@ -551,6 +612,7 @@ export function MidDataMetaAdsSection({ taskId, resetSignal }: MidDataMetaAdsSec
     },
     onSuccess: (saved) => {
       queryClient.invalidateQueries({ queryKey: ['midDataMetaFolders', taskId] });
+      queryClient.invalidateQueries({ queryKey: ['midDataInvoices', taskId] });
       setFolderModalOpen(false);
       setEditingFolder(null);
       resetFolderForm();
@@ -569,10 +631,13 @@ export function MidDataMetaAdsSection({ taskId, resetSignal }: MidDataMetaAdsSec
   });
 
   const deleteFolderMutation = useMutation({
-    mutationFn: (folder: MidDataMetaFolderRecord) => deleteMidDataMetaFolder(folder),
+    mutationFn: (folder: MidDataMetaFolderRecord) => deleteMidDataMetaFolder(folder, taskId),
     onSuccess: (_, deleted) => {
       queryClient.invalidateQueries({ queryKey: ['midDataMetaFolders', taskId] });
       queryClient.invalidateQueries({ queryKey: ['midDataMetaAllEntries', taskId] });
+      queryClient.invalidateQueries({ queryKey: ['midDataMetaExpenses', deleted.id] });
+      queryClient.invalidateQueries({ queryKey: ['midDataInvoices', taskId] });
+      queryClient.invalidateQueries({ queryKey: ['midFinanceEntries'] });
       setDeletingFolder(null);
       if (openedFolderId === deleted.id) setOpenedFolderId('');
       if (selectedFolderFilter === deleted.id) setSelectedFolderFilter('ALL');
@@ -590,6 +655,10 @@ export function MidDataMetaAdsSection({ taskId, resetSignal }: MidDataMetaAdsSec
 
     if (!companyName.trim()) {
       setFolderFormError('Company Name is required.');
+      return;
+    }
+    if (!metaProject.trim()) {
+      setFolderFormError('Meta Project is required.');
       return;
     }
     if (!companyAddress.trim()) {
@@ -629,6 +698,8 @@ export function MidDataMetaAdsSection({ taskId, resetSignal }: MidDataMetaAdsSec
             editing={Boolean(editingFolder)}
             companyName={companyName}
             setCompanyName={setCompanyName}
+            metaProject={metaProject}
+            setMetaProject={setMetaProject}
             companyAddress={companyAddress}
             setCompanyAddress={setCompanyAddress}
             mobileNumber={mobileNumber}
@@ -903,6 +974,8 @@ export function MidDataMetaAdsSection({ taskId, resetSignal }: MidDataMetaAdsSec
           editing={Boolean(editingFolder)}
           companyName={companyName}
           setCompanyName={setCompanyName}
+          metaProject={metaProject}
+          setMetaProject={setMetaProject}
           companyAddress={companyAddress}
           setCompanyAddress={setCompanyAddress}
           mobileNumber={mobileNumber}
@@ -956,6 +1029,8 @@ function FolderFormModal({
   editing,
   companyName,
   setCompanyName,
+  metaProject,
+  setMetaProject,
   companyAddress,
   setCompanyAddress,
   mobileNumber,
@@ -984,6 +1059,8 @@ function FolderFormModal({
   editing: boolean;
   companyName: string;
   setCompanyName: (v: string) => void;
+  metaProject: string;
+  setMetaProject: (v: string) => void;
   companyAddress: string;
   setCompanyAddress: (v: string) => void;
   mobileNumber: string;
@@ -1061,6 +1138,20 @@ function FolderFormModal({
                   className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs text-white focus:border-[#00E5F0] focus:outline-none"
                 />
               </div>
+            </div>
+
+            <div className="space-y-1">
+              <label className="block text-[11px] text-[#BDBDBD]">
+                Meta Project <span className="text-red-400">*</span>
+              </label>
+              <input
+                type="text"
+                required
+                value={metaProject}
+                onChange={(e) => setMetaProject(e.target.value)}
+                placeholder="Enter Meta project name"
+                className="w-full rounded-lg bg-black border border-[#252525] px-3 py-2 text-xs text-white focus:border-[#00E5F0] focus:outline-none"
+              />
             </div>
 
             <div className="space-y-1">
@@ -1248,6 +1339,7 @@ function MetaFolderWorkspace({
   const queryClient = useQueryClient();
   const mediaInputRef = useRef<HTMLInputElement | null>(null);
   const entrySaveLockRef = useRef(false);
+  const invoiceDocRef = useRef<HTMLDivElement | null>(null);
 
   const [entrySearch, setEntrySearch] = useState('');
   const [objectiveFilter, setObjectiveFilter] = useState<'ALL' | MidMetaObjective>('ALL');
@@ -1256,6 +1348,12 @@ function MetaFolderWorkspace({
   const [editingEntry, setEditingEntry] = useState<MidDataMetaEntryRecord | null>(null);
   const [viewingEntry, setViewingEntry] = useState<MidDataMetaEntryRecord | null>(null);
   const [deletingEntry, setDeletingEntry] = useState<MidDataMetaEntryRecord | null>(null);
+
+  // Meta Invoice list modal (triggered by clicking SERVICE TOTAL PAID card) & single invoice viewer
+  const [invoiceListModalOpen, setInvoiceListModalOpen] = useState(false);
+  const [viewingInvoice, setViewingInvoice] = useState<MidDataInvoiceRecord | null>(null);
+  const [exportingPdf, setExportingPdf] = useState(false);
+  const [printingInvoice, setPrintingInvoice] = useState(false);
 
   // Advertising Information form state
   const [campaignName, setCampaignName] = useState('');
@@ -1292,6 +1390,68 @@ function MetaFolderWorkspace({
     refetchOnWindowFocus: true,
     refetchOnReconnect: true,
   });
+
+  const { data: allInvoices = [], isLoading: loadingInvoices } = useQuery({
+    queryKey: ['midDataInvoices', taskId],
+    queryFn: () => getMidDataInvoices(taskId),
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
+  });
+
+  const { data: invoiceTemplate } = useQuery({
+    queryKey: ['midDataInvoiceTemplate', taskId],
+    queryFn: () => getMidDataInvoiceTemplate(taskId),
+  });
+
+  const folderInvoices = useMemo(() => {
+    const seen = new Set<string>();
+    const list: MidDataInvoiceRecord[] = [];
+    for (const inv of allInvoices) {
+      if (!inv?.id || inv.project_type !== 'meta') continue;
+      const linkedFolderId =
+        inv.meta_folder_id || inv.project_snapshot?.meta_folder_id || inv.project_id;
+      if (linkedFolderId !== folder.id) continue;
+      if (seen.has(inv.id)) continue;
+      seen.add(inv.id);
+      list.push(inv);
+    }
+    return list;
+  }, [allInvoices, folder.id]);
+
+  const serviceTotalPaid = useMemo(
+    () => calculateMetaFolderServiceTotalPaid(folder.id, folderInvoices),
+    [folder.id, folderInvoices]
+  );
+
+  const activeBudget = useMemo(
+    () => calculateMetaFolderActiveBudget(folder.id, entries),
+    [folder.id, entries]
+  );
+
+  const handleExportViewingPdf = async () => {
+    if (!viewingInvoice || !invoiceDocRef.current || exportingPdf) return;
+    setExportingPdf(true);
+    try {
+      await exportInvoiceToPdf(invoiceDocRef.current, viewingInvoice.invoice_number);
+      toast.success('PDF downloaded');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to export PDF.');
+    } finally {
+      setExportingPdf(false);
+    }
+  };
+
+  const handlePrintViewingInvoice = async () => {
+    if (!viewingInvoice || !invoiceDocRef.current || printingInvoice) return;
+    setPrintingInvoice(true);
+    try {
+      await printInvoiceSheet(invoiceDocRef.current, viewingInvoice.invoice_number);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to print invoice.');
+    } finally {
+      setPrintingInvoice(false);
+    }
+  };
 
   // Scoped Folder Overview KPIs (strictly for this company folder)
   const folderOverviewStats = useMemo(
@@ -1510,9 +1670,16 @@ function MetaFolderWorkspace({
           </div>
 
           <div className="min-w-0 space-y-0.5">
-            <h2 className="text-sm sm:text-base font-semibold text-white truncate">
-              {folder.company_name}
-            </h2>
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-sm sm:text-base font-semibold text-white truncate">
+                {folder.company_name}
+              </h2>
+              {folder.meta_project && (
+                <span className="rounded-md bg-[#00E5F0]/10 border border-[#00E5F0]/30 px-2 py-0.5 text-[11px] font-medium text-[#00E5F0]">
+                  Meta Project: {folder.meta_project}
+                </span>
+              )}
+            </div>
             <p className="text-xs text-[#00E5F0] truncate">
               {folder.meta_business_name}
               {folder.meta_business_id ? ` · ID: ${folder.meta_business_id}` : ''}
@@ -1570,6 +1737,12 @@ function MetaFolderWorkspace({
         subtitle={`${folder.company_name} performance summary`}
         stats={folderOverviewStats}
         totalLabel={`${folder.company_name.toUpperCase()} CAMPAIGNS`}
+        folderMode={{
+          serviceTotalPaid,
+          activeBudget,
+          invoiceCount: folderInvoices.length,
+          onOpenInvoices: () => setInvoiceListModalOpen(true),
+        }}
       />
 
       {/* Inside Folder Search & Objective Filter */}
@@ -2072,6 +2245,302 @@ function MetaFolderWorkspace({
         confirmVariant="danger"
         loading={deleteEntryMutation.isPending}
       />
+
+      {/* Click SERVICE TOTAL PAID -> Meta Invoice List Modal */}
+      {invoiceListModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4">
+          <div
+            className="absolute inset-0 bg-black/80"
+            onClick={() => setInvoiceListModalOpen(false)}
+          />
+          <div className="relative z-10 w-full max-w-5xl max-h-[90vh] rounded-xl bg-[#0D0D0D] border border-[#252525] flex flex-col overflow-hidden">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3.5 border-b border-[#252525]">
+              <div>
+                <h2 className="text-sm font-semibold text-white">
+                  Meta Invoices ({folderInvoices.length})
+                </h2>
+                <p className="text-[11px] text-[#00E5F0]">
+                  {folder.company_name}
+                  {folder.meta_project ? ` · ${folder.meta_project}` : ''} · Service Total Paid:{' '}
+                  {formatInr(serviceTotalPaid)}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setInvoiceListModalOpen(false)}
+                className="rounded-lg p-1.5 bg-black border border-[#252525] text-[#BDBDBD] hover:text-white cursor-pointer"
+                aria-label="Close Meta invoice list"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+
+            <div className="overflow-y-auto p-4 sm:p-5 space-y-3">
+              {loadingInvoices ? (
+                <div className="flex h-28 items-center justify-center rounded-lg bg-black border border-[#252525]">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#00E5F0]" />
+                </div>
+              ) : folderInvoices.length === 0 ? (
+                <div className="rounded-lg bg-black border border-[#252525] p-6 text-center text-xs text-[#BDBDBD]">
+                  No Meta invoices found for {folder.company_name}. Create one under MID DATA → Admin → Invoice Creation using Project Type &quot;Meta&quot;.
+                </div>
+              ) : (
+                <>
+                  {/* Desktop Table */}
+                  <div className="hidden md:block overflow-x-auto rounded-lg border border-[#252525] bg-black">
+                    <table className="w-full text-left text-xs">
+                      <thead className="border-b border-[#252525] text-[10px] uppercase tracking-wider text-[#BDBDBD]">
+                        <tr>
+                          <th className="px-3 py-2.5">Invoice Number</th>
+                          <th className="px-3 py-2.5">Invoice Date</th>
+                          <th className="px-3 py-2.5">Company Name</th>
+                          <th className="px-3 py-2.5">Meta Project</th>
+                          <th className="px-3 py-2.5 text-right">Invoice Amount</th>
+                          <th className="px-3 py-2.5">Payment Status</th>
+                          <th className="px-3 py-2.5 text-right">Amount Paid</th>
+                          <th className="px-3 py-2.5 text-right">Remaining Amount</th>
+                          <th className="px-3 py-2.5 text-right">Action</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#252525]">
+                        {folderInvoices.map((inv) => {
+                          const totalAmt = Math.max(0, Number(inv.amount || 0));
+                          const paidAmt = Math.max(
+                            0,
+                            Math.min(
+                              totalAmt,
+                              Number(
+                                inv.paid_amount ??
+                                  inv.project_snapshot?.paid_amount ??
+                                  (inv.invoice_status === 'Unpaid' ? 0 : totalAmt)
+                              )
+                            )
+                          );
+                          const remAmt = Math.max(0, totalAmt - paidAmt);
+                          const statusLabel =
+                            inv.invoice_status ||
+                            inv.project_snapshot?.invoice_status ||
+                            (remAmt <= 0 ? 'Paid' : paidAmt > 0 ? 'Partial' : 'Unpaid');
+                          const statusClass =
+                            statusLabel === 'Paid'
+                              ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+                              : statusLabel === 'Partial'
+                                ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                                : 'bg-rose-500/15 text-rose-400 border-rose-500/30';
+
+                          return (
+                            <tr key={inv.id} className="hover:bg-[#141414]">
+                              <td className="px-3 py-2.5 font-semibold text-[#00E5F0] whitespace-nowrap">
+                                {inv.invoice_number}
+                              </td>
+                              <td className="px-3 py-2.5 text-[#BDBDBD] whitespace-nowrap">
+                                {formatDate(inv.invoice_date)}
+                              </td>
+                              <td className="px-3 py-2.5 text-white">
+                                {inv.project_snapshot?.primary_name || folder.company_name}
+                              </td>
+                              <td className="px-3 py-2.5 text-[#BDBDBD]">
+                                {inv.project_snapshot?.meta_project || folder.meta_project || '—'}
+                              </td>
+                              <td className="px-3 py-2.5 text-right font-semibold text-white whitespace-nowrap tabular-nums">
+                                {formatInr(totalAmt)}
+                              </td>
+                              <td className="px-3 py-2.5 whitespace-nowrap">
+                                <span
+                                  className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-semibold ${statusClass}`}
+                                >
+                                  {statusLabel}
+                                </span>
+                              </td>
+                              <td className="px-3 py-2.5 text-right font-semibold text-emerald-400 whitespace-nowrap tabular-nums">
+                                {formatInr(paidAmt)}
+                              </td>
+                              <td className="px-3 py-2.5 text-right font-semibold text-amber-300 whitespace-nowrap tabular-nums">
+                                {formatInr(remAmt)}
+                              </td>
+                              <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                                <button
+                                  type="button"
+                                  onClick={() => setViewingInvoice(inv)}
+                                  className="inline-flex items-center gap-1 rounded px-2.5 py-1 bg-[#0D0D0D] border border-[#252525] hover:border-[#00E5F0] text-[10px] font-medium text-white cursor-pointer"
+                                >
+                                  <Eye className="h-3 w-3 text-[#00E5F0]" />
+                                  <span>View / PDF</span>
+                                </button>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  {/* Mobile Cards */}
+                  <div className="md:hidden space-y-2.5">
+                    {folderInvoices.map((inv) => {
+                      const totalAmt = Math.max(0, Number(inv.amount || 0));
+                      const paidAmt = Math.max(
+                        0,
+                        Math.min(
+                          totalAmt,
+                          Number(
+                            inv.paid_amount ??
+                              inv.project_snapshot?.paid_amount ??
+                              (inv.invoice_status === 'Unpaid' ? 0 : totalAmt)
+                          )
+                        )
+                      );
+                      const remAmt = Math.max(0, totalAmt - paidAmt);
+                      const statusLabel =
+                        inv.invoice_status ||
+                        inv.project_snapshot?.invoice_status ||
+                        (remAmt <= 0 ? 'Paid' : paidAmt > 0 ? 'Partial' : 'Unpaid');
+                      const statusClass =
+                        statusLabel === 'Paid'
+                          ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+                          : statusLabel === 'Partial'
+                            ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                            : 'bg-rose-500/15 text-rose-400 border-rose-500/30';
+
+                      return (
+                        <div
+                          key={inv.id}
+                          className="rounded-lg bg-black border border-[#252525] p-3 space-y-2 text-xs"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <div className="font-semibold text-[#00E5F0]">
+                                {inv.invoice_number}
+                              </div>
+                              <div className="text-[11px] text-[#BDBDBD]">
+                                {formatDate(inv.invoice_date)} ·{' '}
+                                {inv.project_snapshot?.primary_name || folder.company_name}
+                              </div>
+                              {(inv.project_snapshot?.meta_project || folder.meta_project) && (
+                                <div className="text-[11px] text-white">
+                                  {inv.project_snapshot?.meta_project || folder.meta_project}
+                                </div>
+                              )}
+                            </div>
+                            <span
+                              className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-semibold shrink-0 ${statusClass}`}
+                            >
+                              {statusLabel}
+                            </span>
+                          </div>
+
+                          <div className="grid grid-cols-3 gap-2 text-[11px]">
+                            <div className="rounded bg-[#0D0D0D] border border-[#252525] p-2">
+                              <span className="block text-[9px] text-[#BDBDBD]">Invoice Amount</span>
+                              <span className="font-semibold text-white tabular-nums">
+                                {formatInr(totalAmt)}
+                              </span>
+                            </div>
+                            <div className="rounded bg-[#0D0D0D] border border-[#252525] p-2">
+                              <span className="block text-[9px] text-[#BDBDBD]">Amount Paid</span>
+                              <span className="font-semibold text-emerald-400 tabular-nums">
+                                {formatInr(paidAmt)}
+                              </span>
+                            </div>
+                            <div className="rounded bg-[#0D0D0D] border border-[#252525] p-2">
+                              <span className="block text-[9px] text-[#BDBDBD]">Remaining</span>
+                              <span className="font-semibold text-amber-300 tabular-nums">
+                                {formatInr(remAmt)}
+                              </span>
+                            </div>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => setViewingInvoice(inv)}
+                            className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#0D0D0D] border border-[#252525] hover:border-[#00E5F0] py-1.5 text-xs font-medium text-white cursor-pointer"
+                          >
+                            <Eye className="h-3.5 w-3.5 text-[#00E5F0]" />
+                            <span>View / Download PDF</span>
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Invoice View / PDF Download / Print Modal */}
+      {viewingInvoice && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-4">
+          <div className="absolute inset-0 bg-black/80" onClick={() => setViewingInvoice(null)} />
+          <div className="relative z-10 w-full max-w-4xl max-h-[94vh] rounded-xl bg-[#0D0D0D] border border-[#252525] flex flex-col overflow-hidden">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3.5 border-b border-[#252525]">
+              <div>
+                <h2 className="text-sm font-semibold text-white">
+                  Invoice {viewingInvoice.invoice_number}
+                </h2>
+                <p className="text-[11px] text-[#00E5F0]">
+                  {viewingInvoice.project_snapshot?.primary_name || folder.company_name}
+                  {viewingInvoice.project_snapshot?.meta_project
+                    ? ` · ${viewingInvoice.project_snapshot.meta_project}`
+                    : ''}
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={exportingPdf}
+                  onClick={() => void handleExportViewingPdf()}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#00E5F0] text-black hover:bg-[#00E5F0]/90 px-3 py-1.5 text-xs font-semibold cursor-pointer disabled:opacity-50"
+                >
+                  {exportingPdf ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Download className="h-3.5 w-3.5" />
+                  )}
+                  <span>Download PDF</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={printingInvoice}
+                  onClick={() => void handlePrintViewingInvoice()}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-black border border-[#252525] hover:border-[#00E5F0] px-3 py-1.5 text-xs text-white cursor-pointer disabled:opacity-50"
+                >
+                  {printingInvoice ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Printer className="h-3.5 w-3.5 text-[#00E5F0]" />
+                  )}
+                  <span>Print</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewingInvoice(null)}
+                  className="rounded-lg p-1.5 bg-black border border-[#252525] text-[#BDBDBD] hover:text-white cursor-pointer"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+            <div className="overflow-y-auto p-4 sm:p-6 bg-[#141414]">
+              <InvoiceDocument
+                ref={invoiceDocRef}
+                data={{
+                  invoice_number: viewingInvoice.invoice_number,
+                  invoice_date: viewingInvoice.invoice_date,
+                  item_name: viewingInvoice.item_name,
+                  amount: viewingInvoice.amount,
+                  items: viewingInvoice.items,
+                  payment_method: viewingInvoice.payment_method,
+                  payment_method_custom: viewingInvoice.payment_method_custom,
+                  project_snapshot: viewingInvoice.project_snapshot,
+                  template: invoiceTemplate || getDefaultInvoiceTemplate(taskId),
+                }}
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
